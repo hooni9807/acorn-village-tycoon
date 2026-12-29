@@ -1,0 +1,88 @@
+# 도토리 마을 아트 제작 기록
+
+그림 8종은 내장 이미지 생성 도구(image_gen)로 만들었습니다. 저장소 안의 경로를 기준으로 적었습니다. 마을과 농장 배경, 첫인사 외의 파일은 투명 배경입니다. `public/sprites.js`는 스프라이트 시트에서 필요한 영역을 골라 그립니다. 바탕화면 아이콘 `public/acorn.ico`는 게임의 도토리 아이콘을 사용합니다.
+
+`public/art/collect-burst.png`는 [pixelfx](https://github.com/patch-gg/pixelfx)의 pickups/collect-burst 효과를 렌더링했습니다. 배포 조건은 [MIT 라이선스](public/art/pixelfx-license.txt)에 있습니다. [Jua](https://github.com/google/fonts/tree/main/ofl/jua)는 WOFF2로 변환했으며 [글꼴 라이선스](public/Jua-OFL.txt)를 함께 제공합니다.
+
+## 최종 생성 프롬프트
+
+### `public/art/meadow.png`
+
+```text
+Use case: stylized-concept. Asset type: full bleed 16:9 landscape environment tile map for a cozy high-end pixel art village management game. Generate ONLY the beautiful playable meadow environment. Aerial 3/4 overhead orthographic old-school garden RPG view looking down at the grass, NO horizon or sky. A very large sunny empty spring apple-green grassy woodland clearing occupies most of the image, especially the central 70% width and 75% height, with a SINGLE straight warm light honey sandy footpath crossing horizontally from edge to edge at exactly the vertical midpoint, 8% height, little pebbles. Continuous grass on either side of that road. Exactly at the FAR LEFT along the edge (x 5-11%) is a winding narrow sparkling turquoise creek, descending a tiny waterfall near upper left then running down the left margin with a charming horizontal wooden bridge where the path crosses. Richly detailed borders on all four edges with layers of lush round deciduous trees and leafy bushes, darker teal shadows, a few pink cherry blossom trees and cream dogwood trees, tree stumps, tiny mushrooms, fireflies, clusters of little white daisy and peach flower pixels, a few small rocks, short stretches of wooden picket fences on periphery. Subtle dappled sunlight. Center must remain VERY open, clean, light low contrast grass, a few scattered tiny grass blades. Deliberate graphic shapes, meticulous hand-placed chunky square pixels in clusters, reminiscent of a beautifully art directed 32-bit farm RPG at 640x360 enlarged with nearest neighbor. Sunlight from upper left, colorful jewel greens, turquoise shadow, mint and buttery gold light. Heartwarming, slightly whimsical. No buildings whatsoever, no additional paths, no large objects in center, no objects interrupting path, no characters, no lettering, no UI, no grid, no plots, no watermark. Wide horizontal format.
+```
+
+### `public/art/shops.png`
+
+```text
+Use case: stylized-concept. Production sprite sheet for a cozy woodland tycoon game on a TRANSPARENT background. Landscape canvas 3:2. Precisely SIX isolated miniatures in an aligned grid of 3 columns by 2 rows, each centered in its own equal square cell with ample transparent gutter all around. No borders or gridlines. Absolutely no text. Every sprite is separate, fully visible and disconnected. Straight on from front slightly top down, see the front and roof, no side walls, orthographic. Professional richly shaded hand drawn chunky 32-bit pixel art like a beautiful classic farming game, distinct large pixel clusters, crisp dark plum brown pixel outlines, charming, round, handcrafted, high silhouette readability when tiny, warm afternoon sunlight, vibrant harmonious colors. Art direction oak wood beams, glowing windows, whimsical, botanicals, flower pots by stairs. No ground plane except a tiny tuft of grass at each base.
+Top row left: an acorn seller's rustic market stall with red and vanilla striped scalloped awning and a giant acorn roof sign, trays of browns and golden acorns and produce overflowing.
+Top row middle: a cottage garden full to bursting with magenta coral and yellow flowers inside low white picket fence with a rose arch trellis in back.
+Top row right: a cute substantial cafe cottage with a steep teal turquoise tiled roof, a giant coffee cup sign, chimney, yellow striped awning and a table.
+Bottom row left: honey shop cottage with a round golden beehive shaped roof, and tiny bees.
+Bottom row middle: a tall beautiful timber observation tower with violet tiled roof and a gold telescope, tiny pennant flag.
+Bottom row right: empty building site with ONLY low wooden pegs, ropes, short log stack, tufts of grass and a blank wooden construction sign in the center showing crossed hammer and saw icon.
+Keep sprite footprints equally wide, 80% of each square. No people, no backdrop, no landscapes, no typography, no extra floating items. Transparent alpha.
+```
+
+### `public/art/welcome.png`
+
+```text
+Use case: illustration-story. A very wide panoramic 2.5:1 storybook pixel art header illustration for a cozy village simulation game's welcome dialog. A single irresistibly cute fluffy orange squirrel village ranger with giant curled tail, round cream cheeks and white belly, glossy black eyes, tiny open smiling mouth, pink cheeks, teal scarf and a little brown acorn cap with a green sprout. Facing the viewer and waving with one paw, holding a golden acorn in the other. Centered portrait fills the middle third of the banner, upper body peeking above a wooden fence in a gorgeous, lush sunny countryside, with a tiny red-roof timber cottage on the left, river glimmering and a small wooden bridge on the right, rolling green hills, daisies, blue sky, puffy clouds and sunbeams through the framing oak branches, golden leaf motes. Looks like a premium hand-pixeled 32bit cozy RPG opening. Very clear bold graphic silhouette, crisp dark brown pixel outline, chunky visible square pixels, vibrant grass green, teal shadows and warm amber. Whimsical cheerful spring afternoon. Edge to edge. Keep ears 10% away from top edge. No text, no buttons or UI, no logo or watermark, no speech bubble, no borders.
+```
+
+### `public/art/orchard.png`
+
+```text
+Use case: stylized-concept. A game sprite atlas with a transparent background, landscape 3:2. Exactly SIX well-separated individual pixel art sprites in 3 columns and 2 rows. Each square cell 512x512 of 1536x1024 with a single centered subject and transparent padding. Each subject is a matching growth stage of a miniature magical oak tree farm plot. Charming sunny classic farming RPG. See front and top surface looking slightly down, directly from front, NOT isometric. All six sprites have the SAME wide oblong raised oval farm bed of rich chocolate soil edged with round stones, tiny grass tufts and tiny white flowers at their baseline. Lush, detailed, clean hand placed chunky pixels with warm dark brown outlines and vibrant green leaves.
+Upper left: JUST an empty wide soil bed with little ridges, nothing planted.
+Upper middle: one small two-leaf bright green sprout emerging from a large golden acorn in the soil bed.
+Upper right: one young sapling with a slender stem and two small clusters of green leaves on soil bed.
+Lower left: a stout medium oak tree with a thick trunk and round crown with lush green foliage but NO nuts on a soil bed.
+Lower middle: a gorgeously full, lush round oak tree heavy with many large, very visible bright golden orange acorns with brown caps, stout gnarled trunk on soil bed.
+Lower right: overgrown soil bed covered in grass and a short rustic wooden picket fence across it with a big golden padlock.
+Keep full silhouettes well separated, empty space between, no grid lines, no text, no background, no ground beyond each oval. Transparent.
+```
+
+### `public/art/icons.png`
+
+```text
+Use case: stylized-concept. A square 4x4 item sprite sheet with perfectly transparent alpha, 16 isolated iconic highly legible item icons for an original cozy forest farm tycoon game. Perfectly aligned exactly FOUR columns and FOUR rows, one isolated icon in the center of each equal square. No grid lines or tiles. 15% padding per icon. Each icon fills its own cell. Each asset simple, instantly recognizable at 40 pixels, thick crispy dark cocoa pixel outlines, meticulously hand placed pixels in graphic clusters. Chunky and charming 32-bit retro game inventory pixel art. Warm rich colors, golden accents, highlights upper left, punchy saturation, nice volumetric shading. Rows are as follows left to right:
+row 1) shiny gold coin embossed with a star; plump golden acorn brown cap two green leaves; single chocolate chip cookie; yellow sun with small rays.
+row 2) potted two leaf seedling; parchment scroll with red wax seal; cute red roof bakery oven with two loaves of bread; wicker basket full of fruit and veggies.
+row 3) hammer and wrench crossed; round gold compass with red needle and blue face; closed green diary with gold clasp; traditional red post box with letter sticking out.
+row 4) tiny blue roof cottage; green and gold medal with star; orange squirrel ranger head with acorn cap and teal scarf; small wooden treasure chest full of gold.
+Maintain perfect separation of all sixteen items. Transparent background with NO frames, NO letters, no text, no numbers, no UI.
+```
+
+### `public/art/friends.png`
+
+```text
+Use case: stylized-concept. Production pixel art game character sprite sheet on transparent background. SIX separate and different cute woodland animal villagers, one per cell, exactly 3 columns and 2 rows, on a widescreen 3:2 canvas. Each full body in a simple walk pose, facing RIGHT, slightly turned towards us so we see both eyes and both feet. Cute chibi silhouettes, big round heads, short limbs, inviting bright eyes, blush. Premium 32 bit farming RPG sprite art, crisp chunky pixels, deep cocoa outline, warm sunlight from upper left, colorful. Clear graphic readability when reduced to 50 pixels. NO shadows, no background, no surroundings or props except what they hold.
+Top row left: fluffy orange squirrel with a curved tail, cute little acorn cap with sprout and teal scarf.
+Top row middle: ivory bunny girl with pink ears, rose dress holding a basket of carrots.
+Top row right: cheerful russet fox with orange coat, white-tipped tail, dark blue overalls and a straw hat.
+Bottom row left: cute round brown bear in a mint apron with a loaf of bread.
+Bottom row middle: bright little yellow chick wearing a light blue scarf.
+Bottom row right: white and black calf with a yellow bell and a tiny red backpack.
+Six independent sprites well separated by transparent margins. Centered in each cell, 10% padding each. No grids, no labels, no text, no lines separating them.
+```
+
+### `public/art/decor.png`
+
+```text
+Use case: stylized-concept. A horizontal 3:2 game sprite atlas, transparent alpha, six independent isolated props, three columns by two rows in exact even grid with 10% transparent padding in each cell, no borders. Premium hand-pixelled retro woodland farming RPG pixel art, bright warm sunlight, clean dark brown outlines, high contrast golden glow. Chunky pixel clusters, readable silhouettes, charming. Straight front view slightly from above, no ground or backdrop, no lettering.
+Top left: colorful wooden planter box bursting with small pink and white and yellow flowers.
+Top middle: rustic oak arrow road signpost pointing to right decorated with green vines and a carved acorn medallion, absolutely no text.
+Top right: enchanted tall black iron Victorian street lantern on a pole, lit glowing golden yellow light inside and a leafy vine, romantic.
+Bottom left: cute floating bright red and cream striped round hot air balloon carrying a tiny gold present with red ribbon instead of basket. Golden gleams.
+Bottom middle: charming small gypsy market caravan with two big wooden wheels, sage green canvas canopy, sells produce from the open counter, little pennants.
+Bottom right: beautiful golden straw scarecrow with a cheerful smile, straw sunhat, blue overalls, patches and red scarf.
+Sprites must be totally separate, clear space between them, no grid signs no watermark. Alpha background.
+```
+
+### `public/art/farm.png`
+
+```text
+Use case: stylized-concept. Background map for a cozy pixel-art farming simulation game for growing acorn trees. Wide 16:9 aerial 3/4 overhead orthographic top down view looking at the ground, NO horizon or sky. A welcoming serene EMPTY level soft spring green grass clearing occupying the central 74% width and 72% height. A SINGLE STRAIGHT narrow sandy golden dirt footpath crosses from left to right edge going horizontally at EXACTLY the vertical midpoint of the whole picture, height 8%. Tiny pebbles. Entire middle must remain wide open grass with no objects, just a few tiny clovers and little blades. Borders ONLY at the FAR edges, beautiful rustic farm fences and bundles of hay; far left edge a barn with a red roof and wooden rain barrel partly cropped off; far right edge a small windmill tower amid golden wheat; uppermost and bottommost 12% of frame wooden fences and clusters of rich oak tree canopies with thick leaves, foreground framing sunflowers in corners, golden wheat and tiny daisies. Light and airy. Very detailed, deliberate pixel clusters, distinct chunky square pixels, gorgeous professional hand-placed classic 32-bit countryside RPG scene 640x360 enlarged, gentle warm morning sunlight from left, apple greens and yellow gold, soft teal shadows; no large marks on central grass. Keep all middle EMPTY for gameplay objects to be added. No characters, no buildings in central area, no trees in central grass, no plots or soil beds in the clearing, no other roads, no UI, no logos, no lettering or text. Edge to edge.
+```

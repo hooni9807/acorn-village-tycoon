@@ -1,15 +1,51 @@
-<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name="description" content="도토리를 수확하고 쿠키를 구워 손님을 맞이하는 픽셀 마을 경영 게임"><title>Acorn Village Tycoon</title>
-<style>
-@font-face{font-family:D;src:url(title.woff)}*{box-sizing:border-box;touch-action:manipulation}body{margin:0;background:#ace05a;color:#502e1b;font:28px/1 D,sans-serif;overflow:hidden;user-select:none}main{height:100dvh;position:relative}canvas{image-rendering:pixelated}#land,#plots{position:absolute;inset:0;width:100%;height:100%}header,nav,button,.badge,footer,.row,.title{display:flex;align-items:center;justify-content:center;gap:10px}header{position:absolute;top:3%;left:3%;right:3%;justify-content:space-between;pointer-events:none}button,.badge,dialog,footer,#hint{border:3px solid #58321e;border-radius:17px;box-shadow:inset 0 4px #fffde2,inset 0 -5px #ebbc79,0 4px #60331c,0 8px #48261533;background:#fff3cc;color:inherit;font:inherit;padding:8px 15px}button{cursor:pointer;pointer-events:auto;transition:transform .14s}button:hover{transform:translateY(-3px);filter:brightness(1.06)}button:active{transform:translateY(3px)}button:disabled{filter:grayscale(.65);opacity:.7;cursor:default}button canvas,.badge canvas{width:34px}header button{padding:8px}.title{font-size:clamp(38px,4vw,62px);color:#fff9cf;-webkit-text-stroke:6px #512e20;paint-order:stroke fill;text-shadow:0 5px #512e20;letter-spacing:-1px}.title canvas{width:1.15em}.badge{min-width:105px;font-size:32px}#day{position:absolute;left:4%;top:110%;font-size:23px;padding:4px 14px;border-radius:30px}#day canvas{width:22px}
-footer,#hint{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}footer{bottom:3%;background:#db9050;box-shadow:inset 0 5px #ffd088,inset 0 -6px #a3542c,0 5px #51291b,0 9px #50281033;border-radius:23px;padding:10px 12px 16px}footer button{flex-direction:column;gap:2px;width:clamp(92px,10vw,137px);padding:5px 0 7px;position:relative}footer canvas{width:clamp(32px,5.6vh,56px)}#hint{bottom:calc(3% + clamp(32px,5.6vh,56px) + 94px);background:#55351df2;color:#fff7d7;border:2px solid #ffdc8e;box-shadow:0 3px #4b2a1b66;border-radius:32px;padding:7px 23px;font-size:26px;pointer-events:none}
-#plots{display:grid;grid-template-columns:repeat(3,1fr);width:min(64%,99vh);height:41%;left:50%;transform:translateX(-50%);top:32%}
-.plot{border:0;background:none;box-shadow:none;position:relative;padding:0;align-items:end;min-width:0}.plot canvas{width:100%;height:100%;position:absolute;inset:0}.plot span{position:absolute;bottom:1%;font-size:23px;background:#fff4cc;border:2px solid #572e1b;border-radius:20px;padding:3px 14px;box-shadow:0 3px #64381f;white-space:nowrap}.plot.ready span,.green{background:#b8ef64;box-shadow:inset 0 -4px #83c73b,0 3px #533019}.plot.lock span{background:#83543b;color:#ffefc6}.dot{position:absolute;right:-4px;top:-7px;border:2px solid #643515;background:#fc6041;color:white;border-radius:50%;min-width:24px;font-size:21px}
-dialog{width:min(94%,465px);padding:16px 20px 25px;text-align:center;max-height:88dvh}dialog::backdrop{background:#24332a88}h2{margin:5px 0 16px;font-size:40px}.row{justify-content:space-between;text-align:left;border-top:2px dashed #deb984;padding:14px 0;line-height:1.1}small{display:block;font-size:22px;color:#896140}dialog button{white-space:nowrap;padding:7px 13px;font-size:24px}dialog>button{margin:12px auto 0}p{margin:10px 0;font-size:24px;line-height:1.2}
-@media(max-aspect-ratio:11/10){#plots{width:96%;height:38%;top:33%}.plot span{font-size:20px;padding:4px 9px}header{flex-wrap:wrap;top:2%}nav{width:100%;gap:5px}.badge{font-size:24px;min-width:0;padding:5px 8px;gap:4px}header canvas:not(.title canvas){width:23px}header button{padding:5px}#day{left:auto;right:0;top:0;font-size:20px}.title{font-size:34px}footer{gap:5px;padding:7px 7px 12px}footer button{width:21vw;font-size:23px}#hint{font-size:22px;bottom:calc(3% + clamp(32px,5.6vh,56px) + 76px);padding:6px 12px}}
-@media(max-height:700px){#plots{height:36%;top:32%}footer button{flex-direction:row;font-size:21px}footer canvas{width:24px}footer{padding:5px 7px 10px}#hint{bottom:calc(3% + 72px);font-size:20px;padding:3px 10px}.plot span{font-size:18px;padding:1px 7px}}
-i{position:absolute;pointer-events:none;width:6px;height:6px;bottom:40%;border-radius:2px}.fire{background:#ffffbc;box-shadow:0 0 8px #fff18a;animation:fly 6s infinite;z-index:0}header,footer,#plots,#hint{z-index:1}.rain .fire{height:22px;width:3px;background:#e5fdff;box-shadow:none;animation:fall .8s infinite linear}.rain #land{filter:saturate(.74) brightness(.94)}@keyframes fly{0%,100%{opacity:0}50%{transform:translate(15px,-32px);opacity:.95}}@keyframes fall{from{transform:translate(30px,-45vh)}to{transform:translate(-30px,55vh)}}
-@media(max-height:770px) and (min-aspect-ratio:11/10){#plots{height:35%;top:31%}}
-@media(max-height:530px){header{top:1%;transform:scale(.8);transform-origin:top center}#plots{top:22%;height:47%}#hint{display:none}footer{bottom:2%}#day{display:none}.plot span{font-size:17px}}
-@media(prefers-reduced-motion:reduce){.fire{display:none}}
-</style>
-<link rel=stylesheet href="village.css"><link rel="stylesheet" href="forest.css"><main class="town"><canvas id="map"></canvas><section id="lots"></section><aside></aside><canvas id=land></canvas><div id=plots></div><header><div class=title><canvas></canvas>Acorn Village Tycoon</div><div id=day class=badge><canvas></canvas><span></span></div><nav></nav></header><div id=hint role=status></div><footer></footer></main><dialog></dialog><script src=farm.js></script><script src="village.js"></script><dialog id="forest" aria-label="숲길 안내"></dialog><script src="art.js"></script><script src="forest.js"></script></html>
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#295645" />
+    <meta
+      name="description"
+      content="도토리를 수확하고 쿠키를 구워 숲속 이웃과 함께 마을을 키우는 픽셀 경영 게임"
+    />
+    <title>도토리 마을 타이쿤 · Acorn Village Tycoon</title>
+    <link rel="icon" href="acorn.svg" />
+    <link rel="preload" href="art/meadow.png" as="image" />
+    <link rel="preload" href="art/icons.png" as="image" />
+    <link rel="stylesheet" href="forest.css" />
+    <link rel="stylesheet" href="village.css" />
+    <link rel="stylesheet" href="journal.css" />
+  </head>
+  <body>
+    <main class="town">
+      <div id="land"></div>
+      <canvas id="map" aria-hidden="true"></canvas>
+      <section id="lots" aria-label="마을 시설"></section>
+      <section id="plots" aria-label="도토리 밭"></section>
+      <header>
+        <div class="sign">
+          <div class="title"><canvas></canvas><span>도토리 마을</span></div>
+          <div id="day">
+            <canvas></canvas><span></span>
+            <div id="daylight"></div>
+          </div>
+        </div>
+        <nav aria-label="보유 자원"></nav>
+        <div class="tools"></div>
+      </header>
+      <aside aria-label="마을 관리"></aside>
+      <section class="quests" aria-label="활동과 보상"></section>
+      <div id="tip"><div id="hint" role="status"></div></div>
+      <footer aria-label="주요 활동"></footer>
+    </main>
+    <dialog id="book" aria-label="마을 메뉴"></dialog>
+    <dialog id="forest" aria-label="숲길 안내"></dialog>
+    <dialog id="journal" aria-label="숲지기 수첩"></dialog>
+    <script src="art.js"></script>
+    <script src="sprites.js"></script>
+    <script src="farm.js"></script>
+    <script src="village.js"></script>
+    <script src="forest.js"></script>
+    <script src="journal.js"></script>
+  </body>
+</html>

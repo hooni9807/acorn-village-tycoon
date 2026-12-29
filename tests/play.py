@@ -3,11 +3,11 @@ from playwright.sync_api import sync_playwright
 import os, shutil
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=shutil.which("chromium"))
+    browser = p.chromium.launch(executable_path=os.getenv("CHROME_PATH") or shutil.which("chromium"))
     page = browser.new_page(viewport={"width":390,"height":844})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(os.getenv("GAME_URL", "http://127.0.0.1:3000/"))
+    page.goto(os.getenv("GAME_URL", "http://localhost:8000/"))
     page.set_default_timeout(10000)
     js = page.evaluate
     def click(selector):

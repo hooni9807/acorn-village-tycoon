@@ -24,7 +24,7 @@
   })
   const seasons = ['봄', '여름', '가을', '겨울']
   const season = () => Math.floor((day() - 1) / 4) % 4
-  const names = {
+  const names = window.trailItems = {
     fish: '버들붕어',
     trout: '노을송어',
     moon: '별빛잉어',
@@ -77,7 +77,7 @@
     scenery = '',
     lastSeason = -1
   const explore = button($('footer'), 0, '탐험', () => open(0))
-  explore.firstChild.replaceWith(Art.icon('compass'))
+  Paint.item(9, explore.firstChild)
   const node = (tag, cls, txt) => {
     let el = document.createElement(tag)
     el.className = cls || ''
@@ -97,6 +97,13 @@
     return el
   }
   function cover(kind) {
+    if (kind === 'guide') {
+      const photo = node('img','cover portrait')
+      photo.src = 'art/welcome.png'
+      photo.alt = '숲지기 토리가 손을 흔들며 반겨요'
+      panel.append(photo)
+      return
+    }
     let cv = node('canvas', 'cover')
     panel.append(cv)
     scenery = kind
@@ -327,6 +334,7 @@
               : 'fish'
         gain(k)
         F.catch++
+        recordTask('fish')
         result(names[k] + ' 한 마리를 낚았어요!')
       },
       'cta',
@@ -396,6 +404,7 @@
           }
           const n = 1 + F.tools[1] + Math.floor(F.depth / 5)
           gain(rock.k, n)
+          recordTask('mine')
           result(names[rock.k] + ' +' + n)
         },
         '',
@@ -443,6 +452,7 @@
           if (now() < F.gate) return
           const n = 2 + F.tools[2] + (season() === i ? 1 : 0)
           F.gate = now() + 3500
+          recordTask('gather')
           gain(k, n)
           let msg = names[k] + ' +' + n
           if (Math.random() < 0.3) {
@@ -473,6 +483,7 @@
           () => {
             if (now() < bed.end) return
             gain(bed.k, bed.qty)
+            recordTask('crop')
             F.beds[i] = null
             result(names[bed.k] + ' +' + bed.qty)
           },
@@ -529,6 +540,7 @@
           if (now() >= t) {
             gain(k, 2)
             F.animals[i] = -1
+            recordTask('ranch')
             result(names[k] + ' +2')
           }
         },
@@ -558,6 +570,7 @@
           payItems(r)
           gain(k)
           F.cooked++
+          recordTask('cook')
           result(names[k] + ' 완성!')
         },
         can(r),
@@ -609,6 +622,7 @@
         '대화',
         () => {
           F.talk[i] = day()
+          recordTask('talk')
           F.bond[i]++
           result(name + ' 『' + (F.bond[i] >= 4 ? b : a) + '』')
         },
@@ -621,6 +635,7 @@
         () => {
           gain(k, -1)
           F.gifts[i] = day()
+          recordTask('gift')
           F.bond[i] += 3
           S.gold += 30
           result('호감도 +3 · 답례 30골드!')
@@ -797,16 +812,7 @@
     else if (!mark) explore.append(node('span', 'dot', ready))
     else mark.textContent = ready
     if (!panel.open) return
-    if (lesson >= 0) {
-      if (scenery === 'guide' && panel.querySelector('.cover')) {
-        const frame = Math.floor(now() / 400) % 9 === 0 ? 1 : 0
-        if (panel.dataset.frame !== String(frame)) {
-          Art.paint(panel.querySelector('.cover'), 'guide', season(), frame)
-          panel.dataset.frame = frame
-        }
-      }
-      return
-    }
+    if (lesson >= 0) return
     const set = (q, str) => {
       let el = panel.querySelector(q)
       if (el && el.textContent !== str) el.textContent = str
@@ -851,6 +857,7 @@
       Art.paint(panel.querySelector('.cover'), scenery, lastSeason)
     }
   }
+  window.openTrail = open
   window.forestTick = tick
   if (!F.intro) guide(0)
   save()

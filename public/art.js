@@ -390,12 +390,8 @@ const Art = (() => {
   function icon(id) {
     let el = document.createElement('canvas')
     pen = el.getContext('2d')
-    if (typeof id === 'number') {
-      el.width = 52
-      el.height = 48
-      pen.translate(23, 44)
-      animal(id)
-    } else {
+    if (typeof id === 'number') return Paint.friend(id)
+    else {
       el.width = el.height = 25
       pen.translate(12, 12)
       spr(id)

@@ -1,0 +1,353 @@
+dialog,
+#forest {
+  padding: 0;
+  width: min(94%, 510px);
+  max-height: 92dvh;
+  color: var(--ink);
+  background: #fff4d3;
+  border: 4px solid #502a1f;
+  border-radius: 22px;
+  box-shadow:
+    0 6px #482519,
+    0 18px 48px #30141a6b,
+    inset 0 -6px #ecb974;
+  text-align: center;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+dialog::backdrop,
+#forest::backdrop {
+  background: #13291fad;
+  backdrop-filter: blur(3px);
+}
+dialog[open] {
+  animation: appear 0.2s ease-out;
+}
+dialog:focus {
+  outline: none;
+}
+dialog button {
+  font-size: 22px;
+  white-space: nowrap;
+  border-width: 2px;
+  padding: 8px 14px;
+  border-radius: 12px;
+}
+p {
+  font-size: 23px;
+  line-height: 1.28;
+  margin: 10px 0 15px;
+  word-break: keep-all;
+}
+h2 {
+  font-size: 34px;
+  margin: 0 0 10px;
+  font-weight: 400;
+}
+small {
+  display: block;
+  font-size: 19px;
+  line-height: 1.25;
+  color: #805235;
+  word-break: keep-all;
+}
+#forest {
+  width: min(94%, 570px);
+}
+#forest .portrait {
+  aspect-ratio: 2.5;
+  object-fit: cover;
+  height: auto;
+}
+#forest .ribbon {
+  margin-top: -38px;
+}
+#forest .cta {
+  box-shadow:
+    inset 0 3px #ffe989,
+    inset 0 -5px #dd741f,
+    0 4px #5e321f;
+}
+#forest .paper {
+  padding-bottom: 24px;
+}
+#forest .practice canvas {
+  image-rendering: auto;
+}
+#forest .bar,
+#journal .journal-head,
+#book h2 {
+  background: linear-gradient(#32806b, #176052);
+  color: #fff6cd;
+  border-bottom: 3px solid #512b22;
+  text-shadow: 0 2px #123a34;
+}
+#forest .line canvas,
+#forest .cards canvas,
+.materials canvas,
+.row canvas {
+  image-rendering: auto;
+}
+#forest .quiet {
+  color: #704e31;
+}
+#forest .cards button {
+  gap: 5px;
+}
+#book {
+  padding: 0 21px 24px;
+}
+#book h2 {
+  margin: 0 -21px 16px;
+  padding: 9px 12px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+#book h2 canvas {
+  width: 42px;
+}
+#book .row,
+.challenge {
+  display: flex;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 2px dashed #dfbd83;
+  text-align: left;
+  font-size: 25px;
+  gap: 10px;
+  line-height: 1.16;
+}
+.row > canvas,
+.challenge > canvas {
+  width: 43px;
+  flex: none;
+}
+.row > canvas.shop {
+  image-rendering: auto;
+}
+.row > div,
+.challenge > div {
+  flex: 1;
+}
+.row button {
+  flex: none;
+}
+#book > button {
+  margin: 18px auto 0;
+  min-width: 108px;
+}
+.stamps {
+  background: #f6dc9e;
+  padding: 10px;
+  border: 2px solid #c88843;
+  border-radius: 14px;
+  gap: 7px;
+  text-align: left;
+  margin: 12px 0;
+}
+.stamps div {
+  flex: 1;
+}
+.stamps b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px dashed #ac774a;
+  border-radius: 50%;
+  font: inherit;
+  color: #976742;
+}
+.stamps .filled {
+  background: #20826b;
+  color: #ffdf74;
+  border: 2px solid #135542;
+}
+.footnote {
+  margin: 8px 0;
+}
+#journal .journal-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.journal-head h2 {
+  margin: 0;
+  flex: 1;
+}
+.journal-head canvas {
+  width: 42px;
+  margin-left: 16px;
+}
+.journal-head button {
+  color: var(--ink);
+  padding: 6px 11px;
+}
+.switches {
+  display: flex;
+  padding: 15px 18px;
+  gap: 10px;
+}
+.switches button {
+  flex: 1;
+  font-size: 25px;
+}
+.switches .selected {
+  background: #227969;
+  color: #fff4d6;
+  box-shadow:
+    inset 0 2px #51ad89,
+    inset 0 -3px #176052,
+    0 3px var(--ink);
+}
+.pages {
+  padding: 0 20px 22px;
+}
+.headline {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+}
+.headline canvas {
+  width: 46px;
+}
+.headline strong {
+  margin-left: auto;
+  color: var(--pine);
+  font-size: 19px;
+  font-weight: 400;
+}
+.challenge progress {
+  display: block;
+  width: 95%;
+  height: 9px;
+  margin-top: 4px;
+  accent-color: #24806d;
+}
+.challenge button {
+  min-width: 85px;
+}
+.help {
+  margin: 6px auto 12px;
+}
+.mail {
+  margin: 14px auto 3px;
+}
+.project {
+  border-top: 2px dashed #d7ad76;
+  padding: 12px 0 4px;
+}
+.materials {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.materials button {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 20px;
+  padding: 5px 0 8px;
+}
+.materials small {
+  font-size: 17px;
+  color: #5f4129;
+}
+.materials canvas {
+  width: 30px;
+}
+.status {
+  background: var(--pine);
+  color: #fffae4;
+  border-radius: 12px;
+  padding: 8px;
+  margin: 3px 14px 12px;
+  position: sticky;
+  top: 65px;
+  font-size: 22px;
+  z-index: 1;
+}
+@media (max-width: 520px) {
+  dialog button {
+    font-size: 20px;
+    padding: 7px 9px;
+  }
+  #book .row,
+  .challenge {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .row > canvas,
+  .challenge > canvas {
+    width: 34px;
+  }
+  #book,
+  .pages {
+    padding-inline: 13px;
+  }
+  #book h2 {
+    margin-inline: -13px;
+    font-size: 30px;
+  }
+  .stamps {
+    font-size: 22px;
+    padding: 7px;
+    gap: 4px;
+  }
+  .stamps b {
+    width: 27px;
+    height: 27px;
+    font-size: 20px;
+  }
+  small {
+    font-size: 17px;
+  }
+  p {
+    font-size: 21px;
+  }
+  .headline {
+    gap: 8px;
+    font-size: 22px;
+  }
+  .headline canvas {
+    width: 34px;
+  }
+  .journal-head h2 {
+    font-size: 28px;
+  }
+  .materials {
+    gap: 5px;
+  }
+  .materials button {
+    font-size: clamp(15px, 4.8vw, 20px);
+  }
+  .materials small {
+    font-size: 15px;
+  }
+  #forest .ribbon {
+    font-size: 20px;
+    margin-top: -31px;
+  }
+  #forest h2 {
+    font-size: clamp(28px, 8.6vw, 37px);
+  }
+  #forest .cta {
+    font-size: 24px;
+    padding-inline: 14px;
+  }
+}
+@media (max-height: 500px) {
+  #forest .portrait {
+    height: 26dvh;
+    object-position: 50% 38%;
+  }
+}
