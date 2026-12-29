@@ -5,7 +5,7 @@ const staff=['농부 모리','제빵사 보리','안내원 솔'],pay=[100,160,22
 const around=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(x=>x>=0&&x<6)
 const match=(a,b)=>pairs.some(p=>p.includes(a)&&p.includes(b)&&a!==b)
 const bonus=i=>around(i).filter(j=>match(V.lots[i],V.lots[j])).length
-const charm=()=>V.lots.reduce((sum,id,i)=>sum+(id?4+id+4*bonus(i):0),0)+(V.staff[2]?10:0)
+const charm=()=>V.lots.reduce((sum,id,i)=>sum+(id?4+id+4*bonus(i):0),0)+(V.staff[2]?10:0)+(S.forest?.rebuilt===3?15:0)
 const rate=()=>V.visits?Math.round(100*V.happy/V.visits):0
 let view=true,slot=0,swap=-1,base,points=[],unit,mw,mh,arrival=now()+8000,work=now()+6000,baker=now()+7000,historyMsg='',historyEnd=0
 let toggle=button($('footer'),3,'농장',()=>{view=!view;main.classList.toggle('town',view);toggle.lastChild.data=view?'농장':'마을';icon(toggle.firstChild,view?3:8);swap=-1;until=0;render()})
@@ -41,13 +41,13 @@ function rebuild(){
 let w=innerWidth,h=innerHeight,small=w/h<1.1
 unit=Math.min(w/320,h/324)
 mw=map.width=Math.round(w/unit);mh=map.height=Math.round(h/unit)
-base=document.createElement('canvas');base.width=mw;base.height=mh;c=base.getContext('2d');c.imageSmoothingEnabled=false;seed=12
+map.dataset.painted='';base=document.createElement('canvas');base.width=mw;base.height=mh;c=base.getContext('2d');c.imageSmoothingEnabled=false;seed=12
 let x=mw/2,top=small?Math.max(140/unit,mh*.23):mh*.19,bot=mh-(h<530?65:h<=700?105:small?153:182)/unit
 let gap=Math.min(122,(bot-top)*.48),dx=Math.min(137,mw*.305),mid=(top+bot)/2+gap*.19
 points=V.lots.map((id,i)=>[Math.round(x+(i%3-1)*dx),Math.round(mid+(i<3?-.5:.5)*gap)])
-rect(0,0,mw,mh,'#a9dc54')
+const landscapeColors=palette();rect(0,0,mw,mh,landscapeColors[0])
 for(let i=0;i<mw*mh/95;i++){
-let a=rand(mw),b=rand(mh);rect(a,b,rand(10)+2,2,['#bcec61','#9ace41','#cce968'][rand(3)])
+let a=rand(mw),b=rand(mh);rect(a,b,rand(10)+2,2,landscapeColors[1+rand(3)])
 if(i%7===0){rect(a,b,1,4,'#599c36');oval(a,b,2,2,['#fff9ea','#ff9947','#ff7592'][rand(3)]);rect(a,b,1,1,'#ffdc33')}}
 let road=points[0][1]+gap*.34
 for(let [pad,col] of [[3,'#95b641'],[2,'#da9e56'],[0,'#f9d58b']]){
@@ -73,7 +73,8 @@ e.innerHTML='<span></span>';e.className=V.lots[i]?bonus(i)?'combo':'':'empty';e.
 e.onclick=()=>{if(swap>=0){let j=swap;swap=-1;[V.lots[i],V.lots[j]]=[V.lots[j],V.lots[i]];rebuild();say('배치 완료 · 매력 '+charm());return}slot=i;openPage(8)};lots.append(e)})
 }
 function animateTown(){
-if(!view)return
+if(!view||document.querySelector('#forest[open]')&&map.dataset.painted)return
+map.dataset.painted='1'
 let t=performance.now()/1000;c=map.getContext('2d');c.drawImage(base,0,0)
 let gap=points[3][1]-points[0][1],road=points[0][1]+gap*.34
 for(let i=0;i<5+(V.staff[2]?3:0);i++){
@@ -89,10 +90,11 @@ let good=false,money=0,item=''
 if(V.lots.includes(3)&&!V.keep&&S.cookies){S.cookies--;money=75;item='쿠키';good=true}
 else if(V.lots.includes(1)&&S.nuts>V.reserve){S.nuts--;money=21;item='도토리';good=true}
 else {money=V.lots.includes(5)?13:3;item='입장료';good=V.lots.includes(5)}
-money+=Math.floor(charm()/10);V.visits++;V.happy+=Number(good);V.income+=money;S.gold+=money
+money+=Math.floor(charm()/10)+(S.forest?.rebuilt?3:0);V.visits++;V.happy+=Number(good);V.income+=money;S.gold+=money
 logLine(item+' +'+money+'골드 · '+(good?'손님이 만족했어요':'판매할 간식이 부족해요'))
 }
 function operate(){
+if(window.lessonActive)return
 let t=now(),changed=false
 if(t>=work&&V.staff[0]){
 let i=S.trees.findIndex(x=>x>0&&x<=t)

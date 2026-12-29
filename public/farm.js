@@ -21,7 +21,16 @@ if(id==4){rect(2,9,9,8,ink);for(let i=0;i<7;i++)rect(6+i,9-i,2,8+i*2,ink);rect(4
 if(id==5){rect(3,3,19,20,ink);rect(5,5,15,16,'#fff8cc');rect(4,2,18,17,ink);rect(6,4,14,13,'#b86330');rect(8,4,1,13,'#773c20');oval(14,10,3,4,'#ffdc70');rect(11,8,7,2,'#7d4329')}
 }
 const greens=['#216147','#328549','#58aa38','#8dcc36','#c4e957']
-function foliage(x,y,r,p=greens){
+function palette(){
+  const season=Math.floor((day()-1)/4)%4
+  return [
+    ['#a9dc54','#bcec61','#9ace41','#cce968',greens],
+    ['#92ce56','#ace256','#7cbd48','#c9e763',['#165444','#287851','#2e9b48','#61be45','#95da45']],
+    ['#eeb351','#efc45f','#de9d44','#ffd576',['#7f3931','#b34323','#dd6129','#fa9926','#ffcd40']],
+    ['#d4eeff','#def7ff','#b6daed','#ffffff',['#295776','#4c86a6','#7cb4d2','#b8e3f8','#f8ffff']]
+  ][season]
+}
+function foliage(x,y,r,p=palette()[4]){
 for(let i=0;i<5;i++){
 let a=Math.ceil(r*(1-.115*i)),b=Math.ceil(a*.65),v=y-i*r*.16
 oval(x,v,a,b,p[i])
@@ -40,9 +49,9 @@ H=300;W=Math.round(innerWidth/innerHeight*H);X=W/2;land.width=W;land.height=H;c=
 let g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#57bcff');g.addColorStop(1,'#fffad6');rect(0,0,W,130,g)
 for(let x=0;x<W;x+=103){let y=45+rand(22);oval(x,y,39,5,'#fffdee');oval(x-8,y-6,14,11,'#fffdee');oval(x+9,y-4,12,8,'#fffdee')}
 for(let j=0;j<3;j++)for(let i=0;i<W;i+=2)rect(i,71+j*9+Math.sin(i/30+j)*9+rand(3),2,50,['#86ccbd','#5cb89e','#469875'][j])
-rect(0,101,W,200,'#a6db4b')
+rect(0,101,W,200,palette()[0])
 for(let i=0;i<W;i+=15)foliage(i,99+rand(7),12+rand(12))
-for(let i=0;i<W*3;i++){let x=rand(W),y=109+rand(190);rect(x,y,rand(11)+2,2,['#bbe653','#96d043','#c6ee63'][rand(3)]);if(i%6===0){rect(x,y,1,4,'#49993e');rect(x-2,y-1,5,2,'#fffbe7');rect(x,y-2,2,4,i%4?'#ffcf27':'#ff8c72')}}
+for(let i=0;i<W*3;i++){let x=rand(W),y=109+rand(190);rect(x,y,rand(11)+2,2,palette()[1+rand(3)]);if(i%6===0){rect(x,y,1,4,'#49993e');rect(x-2,y-1,5,2,'#fffbe7');rect(x,y-2,2,4,i%4?'#ffcf27':'#ff8c72')}}
 for(let y of [111,118]){rect(0,y,W,5,'#884830');rect(0,y,W,3,'#ffca79')}
 for(let x=0;x<W;x+=19){rect(x,107,6,19,'#743e29');rect(x+1,106,4,17,'#efab5f');rect(x+1,106,4,3,'#ffe19c')}
 for(let x=0;x<W;x+=22)foliage(x,296+rand(18),30)
@@ -140,6 +149,7 @@ let n=orders().filter(x=>x.ok).length
 ;[n,S.oven?(S.oven<=now()?'!':Math.ceil((S.oven-now())/1000)):0].forEach((v,i)=>{let e=tabs[i].querySelector('.dot');if(!v)return e?.remove();if(!e){e=document.createElement('span');e.className='dot';tabs[i].append(e)}e.textContent=v})
 hint.textContent=now()<until?notice:S.oven&&S.oven<=now()?'쿠키 완성! 제과점에서 꺼내세요':S.oven&&!n?'쿠키를 굽고 있어요 · '+Math.ceil((S.oven-now())/1000)+'초':n?'납품 가능한 주문이 '+n+'건 있어요!':S.trees.some(x=>x>0&&x<=now())?'열매가 열린 나무를 눌러 수확해요!':S.nuts>=3?'제과점에서 쿠키를 구워 보세요':S.trees.includes(0)?'빈 밭에 도토리를 심어 보세요':'물을 주면 5초씩 빨라져요!'
 if(window.updateVillage)window.updateVillage()
+if(window.forestTick)window.forestTick()
 if(book.open)menu()
 }
 onresize=scene;scene();render();save();setInterval(render,400)
