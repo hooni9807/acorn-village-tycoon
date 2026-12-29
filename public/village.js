@@ -29,7 +29,8 @@ const charm = () =>
   V.lots.reduce((sum, id, i) => sum + (id ? 4 + id + 4 * bonus(i) : 0), 0) +
   (V.staff[2] ? 10 : 0) +
   (S.forest?.rebuilt === 3 ? 15 : 0) +
-  (hasDecor(2) ? 8 : 0)
+  (hasDecor(2) ? 8 : 0) +
+  3 * (S.raid?.progress.filter(p => p.wins > 0).length || 0)
 const rate = () => (V.visits ? Math.round((100 * V.happy) / V.visits) : 0)
 let view = true,
   slot = 0,

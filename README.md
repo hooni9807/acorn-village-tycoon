@@ -4,6 +4,18 @@
 농장에서 나무를 키우고 마을에서 직원과 상점을 관리하세요.
 직판장 옆에 꽃밭을 두면 마을의 매력이 올라갑니다.
 
+## 수호단의 다섯 시련
+
+마을 왼쪽의 토벌 버튼을 누르거나 키보드에서 B를 누르세요. 처음에는 120골드로 새벽검을 사거나 이끼숲에서 참나무 2개와 동굴에서 철광석 2개를 모아 42골드로 만들 수 있습니다. 새로 마련한 무기와 방어구는 바로 착용합니다.
+
+각 보스의 결계를 깨면 일단 마을로 돌아옵니다. 그다음 출전에서 본체를 쓰러뜨리면 새 단계가 열립니다. 한 번의 출전은 최대 8턴이고 한 번에 줄 수 있는 피해는 각 체력의 3분의 1을 올림한 값까지입니다. 쓰러져도 상대가 입은 피해는 남습니다. 창을 닫으면 그 턴부터 이어 가고 귀환을 선택하면 출전을 마칩니다.
+
+방어로 기력을 두 칸 모은 뒤 필살기를 쓰세요. 새벽검은 반격을 줄이고 홍련 도끼는 큰 피해를 주는 대신 반격에 취약합니다. 솔바람 활로 반격을 피하거나 달수정 지팡이로 체력을 회복할 수도 있어요. 보급소에서 물약을 사거나 이끼숲의 산딸기와 솔잎으로 만들어 한 출전에 두 번까지 쓰세요.
+
+무기와 방어구는 강화 상한이 없습니다. 현재 강화 단계를 n이라고 할 때 시도 비용은 85 + 50n + 14n² 골드입니다. +3부터 하락할 수 있고, 보호석 한 개를 쓰면 하락 대신 단계를 유지합니다. 같은 장비에서 네 번 연속 실패하면 다음 시도는 반드시 성공합니다.
+
+보스를 처치하면 단계에 따라 보호석을 1개에서 5개까지 받습니다. 종류별 첫 트로피는 마을 매력을 3 올려요. 다시 도전하면 보스가 강해지고 원정 비용이 오릅니다.
+
 ## 빠른 시작
 
 `public/index.html`을 크롬에서 열면 서버 설치 없이 바로 플레이할 수 있습니다. 처음에는 **바로 시작 → 농장 → 수확 → 도전** 순서로 눌러 보세요. **같이 배우기**를 고르면 토리와 첫 납품을 연습합니다.
@@ -83,9 +95,11 @@ Python과 Playwright, Chromium이 설치된 환경에서 저장소 최상위 폴
 python tests/play.py
 python tests/upgrade.py
 python tests/harbor.py
+node tests/raid.js
+GAME_URL=http://localhost:8000 python tests/raid.py
 ```
 
-기본값으로 첫 번째 테스트는 http://localhost:8000 을, 나머지 테스트는 `public/index.html`을 직접 엽니다. 사용자 프로필과 분리된 새 프로필에서 실행됩니다.
+기본 주소는 숲길 테스트가 8000번 포트, 토벌 테스트가 3000번 포트입니다. 항구와 도전 테스트는 기본으로 `public/index.html`을 직접 엽니다. 사용자 프로필과 분리된 새 프로필에서 실행됩니다.
 
 ## 참고한 게임과 자료
 
@@ -100,5 +114,7 @@ python tests/harbor.py
 | 타운십의 항구와 선박 | 섬마다 다른 화물, 선단 확장과 쿠키 보급 | [공식 도움말](https://playrix.helpshift.com/hc/en/3-township/faq/15036-port-and-ships/) · [유튜브 출항 사례](https://www.youtube.com/watch?v=se9Dk3yhxMA) |
 | 헤이데이의 동물 보호구역 | 보금자리 마련과 돌봄, 활동별 동행 효과 | [공식 계곡 이벤트](https://support.supercell.com/hay-day/en/articles/valley-events.html) · [유튜브 보호구역 가이드](https://www.youtube.com/watch?v=_ZY5UqA23wg) |
 | 스타듀 밸리 극장의 유료 놀이와 친목 활동 | 별을 모으는 짝 맞추기와 주민 초대 축제 | [위키](https://stardewvalleywiki.com/Movie_Theater) · [유튜브 극장 가이드](https://www.youtube.com/watch?v=WYSIeNvoR0o) |
+
+수호단은 [옥토패스 트래블러 2 공식 전투 소개](https://www.jp.square-enix.com/octopathtraveler2/)의 자원 축적 방식과 [검은사막 공식 강화 안내](https://www.naeu.playblackdesert.com/en-US/Wiki?wikiNo=48)의 실패 보정과 하락 방지를 참고했습니다. [공식 영상 목록](https://www.jp.square-enix.com/octopathtraveler2/movie/)은 확인했지만 유튜브 직접 검색은 차단돼 영상 내용은 반영하지 않았습니다.
 
 그림과 글꼴, 효과의 출처와 생성 프롬프트는 [아트 제작 기록](ARTWORK.md)에 정리했습니다.

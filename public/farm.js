@@ -401,6 +401,7 @@ function render() {
   if (book.open) menu()
   window.Journal?.tick()
   window.Port?.tick()
+  window.raidTick?.()
 }
 scene()
 render()

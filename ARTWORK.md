@@ -114,3 +114,9 @@ Upper row left: playful chestnut brown sea otter holding a pink seashell, teal s
 Lower row left: pretty golden honey-colored fawn with little twig antlers, white spots and green leaf scarf. Middle: baby lavender owl with crescent forehead and golden stars on wings. Right: fluffy arctic fox with icy blue tail, dark blue starry cape and golden brooch.
 No shadows or scenery. No lettering, no numbers, no labels or frames, no lines separating the animals. No ground. Transparent alpha.
 ```
+
+## 수호단 원화
+
+수호단을 위해 이미지 생성 도구로 픽셀 아트 시트 세 장을 만들었습니다. 게임은 각 시트의 칸을 배경 위치로 선택하고, 전투 효과와 결계는 CSS와 웹 애니메이션으로 그립니다.
+
+`public/art/guardians.png`에는 숲의 나무 거인, 얼음 게, 여왕벌, 그림자 늑대, 불꽃 용왕, 다람쥐 기사를 가로 3칸과 세로 2칸으로 배치했습니다. `public/art/arenas.png`는 숲 사원과 빙굴, 화산의 가로 풍경을 위에서부터 담았습니다. 황금 수림과 보랏빛 협곡은 색조를 바꿔 표시합니다. `public/art/arms.png`에는 무기와 방어구, 전투 도구를 가로 4칸과 세로 3칸으로 담았습니다.
