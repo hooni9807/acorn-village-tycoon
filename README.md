@@ -17,12 +17,14 @@ python3 -m http.server 8000 --directory public
 
 ## 파이어베이스 호스팅
 
-파이어베이스 명령줄 도구로 로그인하고 배포할 프로젝트를 선택하세요.
-아래 예시의 프로젝트 아이디를 실제 아이디로 바꿔 실행하세요.
+[구글 클라우드 셸에서 열기](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https%3A%2F%2Fgithub.com%2Fhooni9807%2Facorn-village-tycoon.git&cloudshell_open_in_editor=README.md)
+
+터미널에서 아래 명령을 실행하고 구글 계정 사용을 승인하세요.
+처음 실행할 때 새 프로젝트를 만들고 게임 파일만 호스팅에 올립니다.
+같은 폴더에서 다시 실행하면 호스팅만 갱신합니다.
 
 ```sh
-firebase login
-firebase deploy --only hosting --project acorn-village-tycoon
+bash deploy.sh
 ```
 
 글꼴은 동글을 사용했습니다. 이용 조건은 public/OFL.txt에서 확인할 수 있습니다.
