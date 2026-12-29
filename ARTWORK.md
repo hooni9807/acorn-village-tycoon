@@ -1,6 +1,6 @@
 # 도토리 마을 아트 제작 기록
 
-그림 8종은 내장 이미지 생성 도구(image_gen)로 만들었습니다. 저장소 안의 경로를 기준으로 적었습니다. 마을과 농장 배경, 첫인사 외의 파일은 투명 배경입니다. `public/sprites.js`는 스프라이트 시트에서 필요한 영역을 골라 그립니다. 바탕화면 아이콘 `public/acorn.ico`는 게임의 도토리 아이콘을 사용합니다.
+마을과 농장 그림 8종은 내장 이미지 생성 도구(image_gen)로 만들었습니다. 저장소 안의 경로를 기준으로 적었습니다. 마을과 농장 배경, 첫인사 외의 파일은 투명 배경입니다. `public/sprites.js`는 스프라이트 시트에서 필요한 영역을 골라 그립니다. 바탕화면 아이콘 `public/acorn.ico`는 게임의 도토리 아이콘을 사용합니다.
 
 `public/art/collect-burst.png`는 [pixelfx](https://github.com/patch-gg/pixelfx)의 pickups/collect-burst 효과를 렌더링했습니다. 배포 조건은 [MIT 라이선스](public/art/pixelfx-license.txt)에 있습니다. [Jua](https://github.com/google/fonts/tree/main/ofl/jua)는 WOFF2로 변환했으며 [글꼴 라이선스](public/Jua-OFL.txt)를 함께 제공합니다.
 
@@ -85,4 +85,32 @@ Sprites must be totally separate, clear space between them, no grid signs no wat
 
 ```text
 Use case: stylized-concept. Background map for a cozy pixel-art farming simulation game for growing acorn trees. Wide 16:9 aerial 3/4 overhead orthographic top down view looking at the ground, NO horizon or sky. A welcoming serene EMPTY level soft spring green grass clearing occupying the central 74% width and 72% height. A SINGLE STRAIGHT narrow sandy golden dirt footpath crosses from left to right edge going horizontally at EXACTLY the vertical midpoint of the whole picture, height 8%. Tiny pebbles. Entire middle must remain wide open grass with no objects, just a few tiny clovers and little blades. Borders ONLY at the FAR edges, beautiful rustic farm fences and bundles of hay; far left edge a barn with a red roof and wooden rain barrel partly cropped off; far right edge a small windmill tower amid golden wheat; uppermost and bottommost 12% of frame wooden fences and clusters of rich oak tree canopies with thick leaves, foreground framing sunflowers in corners, golden wheat and tiny daisies. Light and airy. Very detailed, deliberate pixel clusters, distinct chunky square pixels, gorgeous professional hand-placed classic 32-bit countryside RPG scene 640x360 enlarged, gentle warm morning sunlight from left, apple greens and yellow gold, soft teal shadows; no large marks on central grass. Keep all middle EMPTY for gameplay objects to be added. No characters, no buildings in central area, no trees in central grass, no plots or soil beds in the clearing, no other roads, no UI, no logos, no lettering or text. Edge to edge.
+```
+
+## 별빛 항구
+
+내장 이미지 생성 도구(image_gen)로 항구 배경 1종과 투명 스프라이트 시트 2종을 만들었습니다. `public/art/firework-burst.png`는 [pixelfx](https://github.com/patch-gg/pixelfx)의 explosions/firework-burst 효과를 렌더링했습니다. [MIT 라이선스](public/art/pixelfx-license.txt)를 함께 제공합니다.
+
+### `public/art/harbor.png`
+
+```text
+Use case: illustration-story. Make a stunning very wide 3:1 panoramic location illustration for a premium Korean pixel art woodland village game. A sunny golden late afternoon at a whimsical miniature seaport called the starlight harbor. Richly detailed classical farming RPG 32-bit pixel art, visible crisp square pixels, hand-placed highlights in clusters, bold plum outlines, warm orange highlights with deep teal shadows. Charming wooden fishing sailboat with a large striped cream and vermilion sail and golden star pennant on the left, moored to a wooden pier with barrels and baskets in foreground left, a very cute tiny brown otter sailor waving from the boat. Sparkling turquoise water in middle, lush islands with pink flowers on horizon, puffy clouds and distant seagulls, tall ivory-and-red candy-striped lighthouse glowing on a grassy rocky bluff in right third next to a small village with green teal roofs. Beautiful inviting sunlight. Rich saturated colors. Landscape wide format, edge-to-edge. No letters, no text, no logos or interface elements.
+```
+
+### `public/art/voyage.png`
+
+```text
+Use case: stylized-concept. Original pixel art production asset sheet for a premium cozy harbor tycoon farming RPG on fully transparent alpha. 3:2 landscape sheet 1536x1024. Exactly SIX separate game item sprites, 3 columns by 2 rows, one centered in each equal square cell. Each sprite has at least 10% transparent margin on all sides. No grid lines. Clean bold dark cocoa outline, saturated rich colors, warm sunlight, clearly visible chunky square pixels as if 64px icons, highly readable at small sizes, charming and detailed, 32bit pixel art. Clear empty space between each subject.
+TOP row: left, a little wooden sailboat with cream red striped sail and yellow pennant; center, an isolated tiny lush tropical coral island with a palm and pink corals; right, a tiny isolated golden island with amber crystals and an autumn tree.
+BOTTOM row: left, an isolated dark blue mystical moon island with a giant glowing golden crescent ornament and purple night pine trees; middle, a cute red roof white lighthouse shining bright gold light; right, a colorful carnival booth with a blue white striped canopy golden star pennant and a red ticket.
+No people, typography, numbers, backgrounds, checkerboard or shading outside each sprite. Transparent.
+```
+
+### `public/art/haven.png`
+
+```text
+Use case: stylized-concept. Character sprite atlas for a woodland harbor village game, transparent background. Landscape canvas ratio 3:2, exactly six isolated different VERY cute baby animal chibi sprites in 3 columns and 2 rows. Each animal centered in its own equal square with 12% transparent margin all around, silhouettes fully separated. All facing to the right in three-quarter view, both eyes visible. Clear, rich, warm 32 bit pixel art with visible chunky pixels, thick dark cocoa outlines. Adorable big glossy eyes, rosy cheeks.
+Upper row left: playful chestnut brown sea otter holding a pink seashell, teal scarf. Middle: snowy white plump seal pup with a blue sailor hat. Right: little spiky hedgehog with apple on spines.
+Lower row left: pretty golden honey-colored fawn with little twig antlers, white spots and green leaf scarf. Middle: baby lavender owl with crescent forehead and golden stars on wings. Right: fluffy arctic fox with icy blue tail, dark blue starry cape and golden brooch.
+No shadows or scenery. No lettering, no numbers, no labels or frames, no lines separating the animals. No ground. Transparent alpha.
 ```

@@ -1,7 +1,7 @@
 // All sheets are local. Use source rectangles so each sprite keeps its native proportions.
 const Paint = (() => {
   const files = {}
-  for (const name of ['icons', 'shops', 'orchard', 'collect-burst', 'friends', 'decor']) {
+  for (const name of ['icons', 'shops', 'orchard', 'collect-burst', 'friends', 'decor', 'voyage']) {
     const img = new Image()
     img.src = 'art/' + name + '.png'
     files[name] = img
@@ -68,6 +68,17 @@ const Paint = (() => {
     else img.addEventListener('load', draw, { once: true })
     return el
   }
+  function portIcon(id, pet = false) {
+    const name = pet ? 'haven' : 'voyage'
+    if (!files[name]) {
+      files[name] = new Image()
+      files[name].src = 'art/haven.png'
+      files[name].addEventListener('load', () => animateTown())
+    }
+    const row = pet ? 482 : 512
+    const box = [(id % 3) * 512, id < 3 ? 0 : row, 512, id < 3 ? row : 1024 - row]
+    return stamp(document.createElement('canvas'), name, box, 160, 160)
+  }
   function item(id, el = document.createElement('canvas')) {
     return stamp(el, 'icons', icons[id], 112, 112)
   }
@@ -131,7 +142,7 @@ const Paint = (() => {
     }
     requestAnimationFrame(play)
   }
-  return { item, shop, tree, reward, still, friend, prop }
+  return { item, shop, tree, reward, still, friend, prop, portIcon }
 })()
 const tile = Paint.tree
 function icon(el, id) {

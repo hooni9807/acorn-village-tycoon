@@ -139,7 +139,7 @@ function animateTown() {
     ctx.ellipse(0, 0, size * 0.34, size * 0.065, 0, 0, Math.PI * 2)
     ctx.fill()
     ctx.drawImage(
-      castSprites[i % 6],
+      (i === 0 && window.Port?.companion()) || castSprites[i % 6],
       -Math.round(size * 0.52),
       -size - Math.round(bounce * 3),
       size,
@@ -147,6 +147,7 @@ function animateTown() {
     )
     ctx.restore()
   }
+  if (view && window.Port) window.Port.paint(ctx, w, h)
   // 장식은 빈 부지를 차지하지 않는다.
   for (const side of [-1, 1]) {
     const portrait = w / h < 1.2

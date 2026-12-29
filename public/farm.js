@@ -22,6 +22,7 @@ const S = state,
   rain = () => day() % 3 === 0,
   price = () => [9, 12, 8, 14][day() % 4]
 let sound = S.sound ?? true
+const travelsWith = (id) => S.harbor?.companion === id
 const recordTask = (key, n = 1) => window.Journal?.track(key, n)
 const hasDecor = (i) => !!S.album?.decor?.[i]
 const harvestCount = () => 4 + S.up[0] + Number(hasDecor(0))
@@ -399,6 +400,7 @@ function render() {
   if (window.forestTick) window.forestTick()
   if (book.open) menu()
   window.Journal?.tick()
+  window.Port?.tick()
 }
 scene()
 render()

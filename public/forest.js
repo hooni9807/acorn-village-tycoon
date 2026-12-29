@@ -24,7 +24,7 @@
   })
   const seasons = ['봄', '여름', '가을', '겨울']
   const season = () => Math.floor((day() - 1) / 4) % 4
-  const names = window.trailItems = {
+  const names = (window.trailItems = {
     fish: '버들붕어',
     trout: '노을송어',
     moon: '별빛잉어',
@@ -41,7 +41,7 @@
     milk: '우유',
     pie: '숲 파이',
     soup: '강가 스튜',
-  }
+  })
   const values = [18, 36, 95, 9, 65, 42, 6, 10, 8, 14, 21, 33, 22, 35, 145, 130]
   const items = Object.keys(names)
   const get = (k) => F.items[k] || 0
@@ -98,7 +98,7 @@
   }
   function cover(kind) {
     if (kind === 'guide') {
-      const photo = node('img','cover portrait')
+      const photo = node('img', 'cover portrait')
       photo.src = 'art/welcome.png'
       photo.alt = '숲지기 토리가 손을 흔들며 반겨요'
       panel.append(photo)
@@ -302,7 +302,7 @@
     target.id = 'target'
     const pointer = text(track, '', 'div')
     pointer.id = 'cursor'
-    let area = cast || { left: 36, width: 28 + F.tools[0] * 6 }
+    let area = cast || { left: 36, width: 28 + F.tools[0] * 6 + (travelsWith(0) ? 8 : 0) }
     target.style.left = area.left + '%'
     target.style.width = area.width + '%'
     const flex = text(p, '', 'div', 'flex')
@@ -402,7 +402,7 @@
             F.energy = Math.max(0, F.energy - 1)
             return result('돌벌레를 피해 달렸어요. 기력 1 추가 소모!')
           }
-          const n = 1 + F.tools[1] + Math.floor(F.depth / 5)
+          const n = 1 + Number(travelsWith(1)) + F.tools[1] + Math.floor(F.depth / 5)
           gain(rock.k, n)
           recordTask('mine')
           result(names[rock.k] + ' +' + n)
@@ -450,7 +450,7 @@
         '',
         () => {
           if (now() < F.gate) return
-          const n = 2 + F.tools[2] + (season() === i ? 1 : 0)
+          const n = 2 + Number(travelsWith(2)) + F.tools[2] + (season() === i ? 1 : 0)
           F.gate = now() + 3500
           recordTask('gather')
           gain(k, n)
@@ -500,7 +500,9 @@
             () => {
               F.beds[i] = {
                 k,
-                end: now() + [15000, 24000, 36000][j] / (F.rebuilt >= 2 ? 2 : 1),
+                end:
+                  now() +
+                  ([15000, 24000, 36000][j] / (F.rebuilt >= 2 ? 2 : 1)) * (travelsWith(3) ? 0.7 : 1),
                 qty: season() === j || season() === 3 ? 4 : 2,
               }
               result(names[k] + ' 씨앗을 심었어요.')
@@ -534,7 +536,7 @@
           }
           if (t === -1) {
             gain('herb', -1)
-            F.animals[i] = now() + [18000, 30000][i]
+            F.animals[i] = now() + [18000, 30000][i] * (travelsWith(4) ? 0.5 : 1)
             return result('배부르게 먹고 쉬고 있어요.')
           }
           if (now() >= t) {
@@ -636,9 +638,9 @@
           gain(k, -1)
           F.gifts[i] = day()
           recordTask('gift')
-          F.bond[i] += 3
+          F.bond[i] += travelsWith(5) ? 5 : 3
           S.gold += 30
-          result('호감도 +3 · 답례 30골드!')
+          result('호감도 +' + (travelsWith(5) ? 5 : 3) + ' · 답례 30골드!')
         },
         'green',
         F.gifts[i] !== day() && get(k) > 0,
