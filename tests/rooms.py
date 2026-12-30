@@ -33,6 +33,7 @@ with sync_playwright() as pw:
     observer = player(430, 870)
     c = player(600, 820)
     try:
+        a.evaluate("S.cast=[9]")
         a.click("#my-actor")
         assert a.locator("#wardrobe .avatar").count() == 10
         a.locator(".avatar").nth(9).click()

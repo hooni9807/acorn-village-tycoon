@@ -417,9 +417,11 @@ window.Port = (() => {
         grid,
         '',
         () => flip(i),
-        !visible && !g.until,
+        true,
         visible ? (found ? 'found' : 'flipped') : 'back',
       )
+      // disabled를 쓰면 뒤집은 카드에서 키보드 초점이 사라진다.
+      b.ariaDisabled = String(visible || !!g.until)
       b.ariaLabel = i + 1 + '번 카드 · ' + (visible ? faces[id] : '뒤집기')
       if (visible) b.append(id < 6 ? Paint.portIcon(id, true) : Paint.portIcon(id === 6 ? 0 : 4))
       else b.append(Paint.item(1))

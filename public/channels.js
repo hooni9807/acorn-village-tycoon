@@ -37,7 +37,8 @@ const steps = [
   '햇빛 모으기',
   '함께 수확',
 ]
-const requested = location.hash.match(/^#channel=(r[1-9][0-9]{0,3})-([a-f0-9]{16})$/)
+const invitation = () => location.hash.match(/^#channel=(r[1-9][0-9]{0,3})-([a-f0-9]{16})$/)
+let requested = invitation()
 const label = document.createElement('span')
 launch.lastChild.replaceWith(label)
 let api,
@@ -378,6 +379,8 @@ function waitHunt() {
   return h && Date.now() + offset - h.at < (h.hp <= 0 || h.life <= 0 ? 2400 : 650)
 }
 
+// 직접 나간 방은 진행 중에 다시 들어갈 수 없다.
+const departed = new Set()
 function reset() {
   solo = undefined
   mining = false
@@ -406,6 +409,11 @@ function receive(data, id, skew) {
   all = data
   uid = id
   offset = skew
+  // 연결이 끊긴 사이 방을 되살리면 자리 번호가 바뀔 수 있다.
+  if (room && uid && all[room]?.tag === channelTag && all[room].players?.[seat]?.uid !== uid) {
+    const moved = players(room).find(([, p]) => p.uid === uid)
+    if (moved) seat = moved[0]
+  }
   if (
     room &&
     (!uid ||
@@ -716,12 +724,16 @@ function join(id, create, tag) {
 }
 function leave() {
   perform(async () => {
+    departed.add(channelTag)
     await api.leave()
     reset()
+    // 직접 나간 경우에는 자리를 잃었다는 안내를 지운다.
+    warning = ''
     hintText = ''
     pane.scrollTop = 0
     if (location.hash.startsWith('#channel='))
       history.replaceState(null, '', location.pathname + location.search)
+    requested = null
   })
 }
 function contribute() {
@@ -881,13 +893,16 @@ function drawLobby(root) {
     for (const id of ids) {
       const { topic, tag, started } = all[id]
       const n = players(id).length
+      // 새로고침이나 끊김으로 빠진 참가자는 진행 중인 방의 자기 자리로 돌아온다.
+      const back =
+        !!started && !departed.has(tag) && Object.entries(started).some(([k, v]) => k < 6 && v === uid)
       const invited = requested?.[1] === id && requested[2] === tag
       const line = button(
         root,
         '',
         () => join(id, null, tag),
         'room-row enter' + (invited ? ' invited' : ''),
-        !!api && connected && !busy && n < 6 && !started,
+        !!api && connected && !busy && (started ? back : n < 6),
       )
       line.append(activityIcon(topic))
       const name = el(line, 'div', '', activities[topic][0])
@@ -897,7 +912,7 @@ function drawLobby(root) {
         '',
         (invited ? '초대 · ' : '') + '채널 ' + id.slice(1) + ' · ' + n + ' / 6명',
       )
-      el(line, 'span', 'enter-label', started ? '진행 중' : n === 6 ? '가득 참' : '입장 ›')
+      el(line, 'span', 'enter-label', back ? '돌아가기 ›' : started ? '진행 중' : n === 6 ? '가득 참' : '입장 ›')
     }
   }
   if (!api && !connecting) button(root, '다시 연결', connect, 'retry')
@@ -1260,6 +1275,13 @@ function paint() {
   pane.querySelectorAll('button')[focus]?.focus({ preventScroll: true })
   pane.scrollTop = scroll
 }
+addEventListener('hashchange', () => {
+  requested = invitation()
+  if (!requested) return
+  signature = ''
+  show()
+  paint()
+})
 if (requested) {
   if (document.querySelector('#forest[open]'))
     document.querySelector('#forest').addEventListener('close', show, { once: true })

@@ -13,7 +13,9 @@ let api,
   leaving = false,
   frozen = false,
   online = true,
-  playing = false
+  playing = false,
+  conflicted = false,
+  choosing = false
 let version = 0,
   latest = '',
   confirmed = '',
@@ -97,8 +99,19 @@ function block(message) {
   element('backup').hidden = !latest
   if (!element('blocked').open) element('blocked').showModal()
 }
-element('blocked').oncancel = element('choose-save').oncancel = (e) => e.preventDefault()
-element('restore').onclick = () => location.reload()
+// Esc를 거듭 누르면 브라우저가 취소를 막지 못하고 창을 닫으므로 선택할 때까지 다시 연다.
+for (const id of ['blocked', 'choose-save']) {
+  const dialog = element(id)
+  dialog.oncancel = (e) => e.preventDefault()
+  dialog.addEventListener('close', () => {
+    if (id === 'blocked' ? frozen && !leaving : choosing) dialog.showModal()
+  })
+}
+element('restore').onclick = () => {
+  // 서버 기록을 고른 뒤에는 충돌한 기기 기록으로 되돌아가지 않는다.
+  if (conflicted) localStorage.removeItem(cacheKey)
+  location.reload()
+}
 element('backup').onclick = () => {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([latest], { type: 'application/json' }))
@@ -124,8 +137,9 @@ async function commit() {
       await api.write(user.uid, version + 1, data)
     } catch (e) {
       if (!online) return
+      conflicted = /permission_denied/i.test(String(e))
       block(
-        /permission_denied/i.test(String(e))
+        conflicted
           ? '다른 기기에서 저장했거나 저장 권한이 바뀌었어요. 이 기기의 기록은 따로 내려받을 수 있어요.'
           : '마을을 저장하지 못했어요. 연결을 확인한 뒤 다시 불러오세요.',
       )
@@ -189,6 +203,22 @@ function profile() {
     '<svg viewBox="0 0 28 28" width="28" aria-hidden="true" fill="#24695b" stroke="#4a2e20" stroke-width="1.5"><circle cx="14" cy="8" r="5.4"/><path d="M3 24c1-12 21-12 22 0Z"/></svg>'
   b.onclick = () => {
     status()
+    element('player-face').replaceChildren(Actors.sprite())
+    element('player-facts').replaceChildren(
+      ...[
+        ['보유 골드', S.gold.toLocaleString('ko-KR')],
+        ['누적 납품', S.sold + '건'],
+        ['캐릭터', Actors.owned() + '/' + Actors.names.length],
+      ].map(([label, value]) => {
+        const box = document.createElement('div')
+        const dt = document.createElement('dt')
+        const dd = document.createElement('dd')
+        dt.textContent = label
+        dd.textContent = value
+        box.append(dt, dd)
+        return box
+      }),
+    )
     element('profile').showModal()
   }
   document.querySelector('.tools').append(b)
@@ -228,14 +258,17 @@ function chooseImport(raw, old) {
   element('legacy-summary').textContent =
     old.gold.toLocaleString('ko-KR') + '골드 · 도토리 ' + old.nuts + '개'
   const d = element('choose-save')
+  choosing = true
   d.showModal()
   return new Promise((resolve) => {
     element('import-save').onclick = () => {
       legacy = raw
+      choosing = false
       d.close()
       resolve(old)
     }
     element('create-save').onclick = () => {
+      choosing = false
       d.close()
       resolve(null)
     }
@@ -271,6 +304,15 @@ async function enter(person) {
   if (pending && pending.payload !== confirmed && (pending.version === version || previousArrived)) {
     account.initial = parse(pending.payload)
     latest = pending.payload
+  }
+  else if (pending && pending.payload !== confirmed) {
+    // 다른 기기에서 먼저 저장했다면 이 기기의 기록을 지우지 않고 선택하게 한다.
+    latest = pending.payload
+    conflicted = true
+    block(
+      '이 기기에 저장하지 못한 기록이 있어요. 필요하면 먼저 내려받은 뒤 다른 기기에서 저장한 마을을 불러오세요.',
+    )
+    return
   }
   if (!account.initial && !preview) {
     const raw = localStorage.getItem('tycoon')

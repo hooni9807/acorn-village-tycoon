@@ -53,7 +53,7 @@
   const payItems = (recipe) => Object.entries(recipe).forEach(([k, n]) => gain(k, -n))
   const ingredients = (recipe) =>
     Object.entries(recipe)
-      .map(([k, n]) => names[k] + ' ' + get(k) + '/' + n)
+      .map(([k, n]) => names[k] + '\u00a0' + get(k) + '/' + n)
       .join(' · ')
   const pick = (list) => list[Math.floor(Math.random() * list.length)]
   const areas = [
@@ -241,12 +241,13 @@
   }
   function draw() {
     let scroll = panel.scrollTop
+    const refocus = keepFocus(panel)
     panel.replaceChildren()
     scenery = ''
     let bar = text(panel, '', 'div', 'bar')
-    action(bar, screen ? '‹ 지도' : '닫기', () => (screen ? open(0) : closePanel()), '')
+    action(bar, screen ? '‹ 지도' : '닫기', () => (screen ? open(0) : closePanel()), screen ? '' : 'at-end')
     text(bar, areas[screen], 'div')
-    text(bar, S.gold + '골드', 'span', 'cash')
+    text(bar, won(S.gold), 'span', 'cash')
     if ([1, 2, 3, 4, 5].includes(screen))
       cover(
         screen === 1
@@ -272,6 +273,7 @@
         },
         'quiet',
       )
+    refocus()
     panel.scrollTop = scroll
     tick()
   }
@@ -562,6 +564,7 @@
         },
         !t ? S.gold >= cost : t === -1 ? get('herb') > 0 : true,
       )
+      if (t === 0) btn.dataset.cost = cost
       if (t > 0) {
         btn.dataset.ready = t
         btn.dataset.verb = '받기'
@@ -846,7 +849,8 @@
       let el = panel.querySelector(q)
       if (el && el.textContent !== str) el.textContent = str
     }
-    set('.cash', S.gold + '골드')
+    set('.cash', won(S.gold))
+    panel.querySelectorAll('[data-cost]').forEach((b) => (b.disabled = S.gold < b.dataset.cost))
     if (screen === 10) set('.deadline', time + '초')
     if (screen === 0) {
       const state = panel.querySelectorAll('.cards small')

@@ -29,6 +29,31 @@ const harvestCount = () => 4 + S.up[0] + Number(hasDecor(0))
 const bakeTime = () => 12 - S.up[1] * 3
 const orderPay = (a, b) => a * 17 + b * 65 + (hasDecor(1) ? 10 : 0)
 const stampBonus = () => (S.sold % 3 === 2 ? 45 : 0)
+// 금액 표기는 모든 화면에서 이 함수를 함께 쓴다.
+const won = (n) => n.toLocaleString('ko-KR') + '골드'
+// 그림은 drawBook에서 순서대로 넣는다.
+const purse = () =>
+  '<div class="purse">' +
+  [
+    ['골드', S.gold],
+    ['도토리', S.nuts],
+    ['쿠키', S.cookies],
+  ]
+    .map(([name, n]) => '<span title="' + name + '"><b>' + n.toLocaleString('ko-KR') + '</b></span>')
+    .join('') +
+  '</div>'
+// 화면을 다시 그린 뒤 같은 순서의 버튼으로 키보드 초점을 돌려준다.
+function keepFocus(root) {
+  const index = [...root.querySelectorAll('button')].indexOf(document.activeElement)
+  return () => {
+    if (index < 0) return
+    const list = [...root.querySelectorAll('button')]
+    const next =
+      list.slice(index).find((b) => !b.disabled) || list.slice(0, index).findLast((b) => !b.disabled)
+    next?.focus({ preventScroll: true })
+  }
+}
+let tipText = ''
 let page = -1,
   until = 0,
   notice = ''
@@ -153,13 +178,8 @@ function menu() {
   let html =
       '<h2>' +
       ['마을 주문서', '숲속 제과점', '오늘의 시장', '시설 강화', '농장 일지', '밭 확장'][page] +
-      '</h2><p>' +
-      S.gold +
-      '골드　도토리 ' +
-      S.nuts +
-      '　쿠키 ' +
-      S.cookies +
-      '</p>',
+      '</h2>' +
+      purse(),
     actions = []
   function row(title, sub, label, ok, fn) {
     html +=
@@ -189,7 +209,7 @@ function menu() {
         [a ? '도토리 ' + S.nuts + '/' + a : '', b ? '쿠키 ' + S.cookies + '/' + b : '']
           .filter(Boolean)
           .join(' · '),
-        ok ? '납품 +' + (p + extra) + '골드' : p + extra + '골드',
+        ok ? '납품 +' + won(p + extra) : won(p + extra),
         ok,
         () => {
           if (S.nuts < a || S.cookies < b) return render()
@@ -246,7 +266,7 @@ function menu() {
         let total = S[key] * p
         S.gold += total
         S[key] = 0
-        say('판매 완료! +' + total + '골드')
+        say('판매 완료! +' + won(total))
       })
     html += '<p>시세는 매일 바뀌어요. 주문서로 납품하면 더 비싸게 팔 수 있어요.</p>'
     window.Journal.offer(row)
@@ -282,17 +302,64 @@ function menu() {
         say('자동 급수 시작!')
       },
     )
-  if (page === 4)
+  if (page === 4) {
+    const opened = S.trees.filter((x) => x >= 0).length
+    const goal = (label, n, max) =>
+      '<div><span>' +
+      label +
+      ' <b>' +
+      Math.min(n, max) +
+      '/' +
+      max +
+      '</b></span><progress max="' +
+      max +
+      '" value="' +
+      n +
+      '" aria-label="' +
+      label +
+      '"></progress></div>'
     html +=
-      '<p>농장 등급 ' +
+      '<section class="rank"><b>농장 등급 ' +
       (1 + Math.floor(S.sold / 3)) +
-      ' · 누적 납품 ' +
-      S.sold +
-      '건<br>' +
-      (S.sold >= 10 && S.trees.every((x) => x >= 0)
-        ? '★ 마을 대표 농장 달성!'
-        : '목표 · 밭 6칸 개방과 주문 10건 납품') +
-      '</p><p>빈 밭에서 종자를 골라 심어요.<br>나무마다 물을 한 번 주면 5초 빨리 자라요.<br>성장 45%에 병충해가 드러나요.<br>미리 예방하거나 수확 전에 치료하세요.<br>땅심과 수익은 경영 → 재배 수첩에서 확인해요.</p><p>경영 → 주문서에서 도토리와 쿠키를 납품해<br>시설을 강화하고 밭을 늘려 보세요.</p><p>하루는 90초예요. 3일마다 비가 내려<br>새로 심은 나무가 8초 빨리 자라요.</p><p>매일 길가의 선물 풍선을 눌러 보세요.<br>시장에선 이동 상인이 새 재료를 팔아요.</p><small>숫자 1~5 · 하단 메뉴　Q · 도전　D · 꾸미기</small>'
+      '</b><small>' +
+      (S.sold >= 10 && opened === 6
+        ? '★ 마을 대표 농장이에요 · 누적 납품 ' + S.sold + '건'
+        : '두 목표를 채우면 마을 대표 농장이 돼요') +
+      '</small>' +
+      goal('밭 개방', opened, 6) +
+      goal('주문 납품', S.sold, 10) +
+      '</section>' +
+      [
+        [
+          '나무 돌보기',
+          '빈 밭에서 종자를 골라 심어요.',
+          '물을 한 번 주면 5초 빨리 자라요.',
+          '성장 45%에 병충해가 드러나요. 미리 예방하거나 수확 전에 치료하세요.',
+        ],
+        [
+          '납품과 강화',
+          '경영 → 주문서에서 도토리와 쿠키를 납품해요.',
+          '번 골드로 시설을 강화하고 밭을 늘려요.',
+          '땅심과 수익은 경영 → 재배 수첩에서 봐요.',
+        ],
+        [
+          '날씨와 선물',
+          '하루는 90초예요. 3일마다 내리는 비에 심으면 8초 빨리 자라요.',
+          '매일 길가의 선물 풍선을 눌러 보세요.',
+          '시장에서는 이동 상인이 새 재료를 팔아요.',
+        ],
+      ]
+        .map(
+          ([title, ...lines]) =>
+            '<section class="guide"><h3>' +
+            title +
+            '</h3><ul>' +
+            lines.map((line) => '<li>' + line + '</li>').join('') +
+            '</ul></section>',
+        )
+        .join('') +
+      '<small class="keys"><kbd>1</kbd>~<kbd>5</kbd> 하단 메뉴 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
+  }
   if (page === 5) {
     let p = selected === 4 ? 160 : 280
     row(selected + 1 + '번 밭', '영구적으로 사용할 수 있어요', p + '골드', S.gold >= p, () => {
@@ -303,15 +370,23 @@ function menu() {
     })
   }
   if (now() < until) html += '<small>' + notice + '</small>'
-  html += '<button>닫기</button>'
+  html += '<button class="book-close">닫기</button>'
   drawBook(html, actions)
 }
+let pressing = false
+book.addEventListener('pointerdown', () => (pressing = true))
+book.addEventListener('click', () => (pressing = false), true)
+for (const type of ['pointerup', 'pointercancel'])
+  addEventListener(type, () => setTimeout(() => (pressing = false), 60))
 function drawBook(html, actions) {
-  if (book.dataset.html === html) return
+  // 누르는 도중에 버튼을 새로 그리면 클릭이 사라진다.
+  if (book.dataset.html === html || pressing) return
   const focus = [...book.querySelectorAll('button')].indexOf(document.activeElement)
   book.dataset.html = html
   book.innerHTML = html
   book.querySelector('h2').prepend(Paint.item([5, 6, 7, 8, 10, 4, 13, 14, 12][page]))
+  book.querySelectorAll('.purse span').forEach((e, i) => e.prepend(Paint.item(i)))
+  book.querySelectorAll('.guide h3').forEach((e, i) => e.prepend(Paint.item((page === 6 ? [12, 10] : [4, 5, 14])[i])))
   book.querySelectorAll('.row').forEach((line, i) => {
     const id = page === 0 ? [0, 1, 3][i] : page === 7 ? [3, 1, 2, 4][i] : null
     if (id !== null) line.prepend(Art.icon(id))
@@ -394,13 +469,13 @@ function render() {
     }
     e.textContent = v
   })
-  hint.textContent =
+  tipText =
     now() < until
       ? notice
       : S.oven && S.oven <= now()
         ? '쿠키 완성! 제과점에서 꺼내세요'
         : S.oven && !n
-          ? '쿠키를 굽고 있어요 · ' + Math.ceil((S.oven - now()) / 1000) + '초'
+          ? '쿠키를 굽고 있어요'
           : n
             ? '납품 가능한 주문이 ' + n + '건 있어요!'
             : S.trees.some((x) => x > 0 && x <= now())
@@ -411,6 +486,8 @@ function render() {
                   ? '빈 밭에 도토리를 심어 보세요'
                   : '나무를 눌러 병충해와 땅심을 확인해요!'
   if (window.updateVillage) window.updateVillage()
+  // 같은 안내를 반복해서 읽지 않도록 내용이 바뀔 때만 쓴다.
+  if (hint.textContent !== tipText) hint.textContent = tipText
   if (window.forestTick) window.forestTick()
   if (book.open) menu()
   window.Journal?.tick()

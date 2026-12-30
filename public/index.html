@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="actors.css" />
     <link rel="stylesheet" href="rooms.css" />
     <link rel="stylesheet" href="workshop.css" />
+    <link rel="stylesheet" href="shared.css" />
   </head>
   <body>
     <section id="welcome" aria-labelledby="game-name">
@@ -74,8 +75,14 @@
         <button id="close-profile">닫기</button>
       </div>
       <div class="account-body">
-        <h3 id="player-name"></h3>
-        <small id="player-email"></small>
+        <div class="passport">
+          <div id="player-face" aria-hidden="true"></div>
+          <div>
+            <h3 id="player-name"></h3>
+            <small id="player-email"></small>
+          </div>
+        </div>
+        <dl class="facts" id="player-facts"></dl>
         <button id="my-title">업적과 칭호</button>
         <p id="cloud-info" role="status"></p>
         <button id="sync-now" class="green">지금 저장하기</button>
