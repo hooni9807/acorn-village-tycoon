@@ -44,6 +44,7 @@ const scripts = [
   'rest',
   'feats',
   'tales',
+  'realm',
   'status',
   'friends',
   'roads',
