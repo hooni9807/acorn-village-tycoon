@@ -19,12 +19,6 @@
 #forest[open] {
   animation: appear 0.22s ease-out;
 }
-@keyframes appear {
-  from {
-    opacity: 0.6;
-    transform: translateY(10px);
-  }
-}
 #forest .cover {
   display: block;
   width: 100%;

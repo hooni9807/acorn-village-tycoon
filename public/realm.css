@@ -125,16 +125,16 @@
     transform: translateY(-9px);
   }
 }
-:is([data-scene='crystal'], [data-scene='dungeon'], [data-scene='mine']) :is(.strip-road, .far, .near, .journey-road) {
+:is([data-scene='crystal'], [data-scene='dungeon'], [data-scene='mine']) :is(.trip-road, .trip-strip.far, .trip-strip.near, .journey-road) {
   filter: brightness(0.5) hue-rotate(118deg) saturate(0.7);
 }
-:is([data-scene='moon'], [data-scene='market'], [data-scene='fortune']) :is(.strip-road, .far, .near, .journey-road) {
+:is([data-scene='moon'], [data-scene='market'], [data-scene='fortune']) :is(.trip-road, .trip-strip.far, .trip-strip.near, .journey-road) {
   filter: brightness(0.5) hue-rotate(170deg) saturate(0.6);
 }
-:is([data-scene='snow'], [data-scene='sled'], [data-scene='spa']) :is(.strip-road, .far, .near, .journey-road) {
+:is([data-scene='snow'], [data-scene='sled'], [data-scene='spa']) :is(.trip-road, .trip-strip.far, .trip-strip.near, .journey-road) {
   filter: grayscale(1) brightness(1.65) contrast(0.7) sepia(0.25) hue-rotate(170deg);
 }
-:is([data-scene='ember'], [data-scene='smith']) :is(.strip-road, .far, .near, .journey-road) {
+:is([data-scene='ember'], [data-scene='smith']) :is(.trip-road, .trip-strip.far, .trip-strip.near, .journey-road) {
   filter: hue-rotate(-24deg) saturate(0.75) brightness(0.5);
 }
 .journey .equipment {
@@ -535,7 +535,7 @@
   bottom: 24%;
   width: 56%;
 }
-.purse {
+.night-purse {
   position: absolute;
   top: 8px;
   right: 10px;

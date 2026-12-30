@@ -509,6 +509,7 @@
         )
         b.dataset.ready = bed.end
         b.dataset.verb = '수확'
+        b.dataset.grown = bed.qty
       } else {
         let wrap = text(p, '', 'div', 'line')
         text(wrap, i + 1 + '번', 'div')
@@ -891,6 +892,7 @@
       let s = remaining(+b.dataset.ready)
       b.disabled = !!s
       b.textContent = s ? s + '초' : b.dataset.verb
+      if (b.dataset.grown) b.closest('.line').querySelector('small').textContent = b.dataset.grown + (s ? '개 자라는 중' : '개 다 자랐어요')
     })
     if (scenery && lastSeason !== season()) {
       lastSeason = season()

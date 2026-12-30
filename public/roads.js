@@ -542,9 +542,9 @@ window.Roads = (() => {
     const { ride, pass } = scenes[key]
     const world = make('div', 'journey-world')
     const layer = (cls, arts) => {
-      const box = make('div', 'strip ' + cls)
+      const box = make('div', 'trip-strip ' + cls)
       for (const [x, art, size = 1] of arts) {
-        const item = make('span', 'strip-item')
+        const item = make('span', 'trip-item')
         item.append(art)
         item.style.cssText = `--x:${x};--size:${size}`
         box.append(item)
@@ -566,10 +566,10 @@ window.Roads = (() => {
       [1.94, right, 1.12],
       ...(rightSide ? [[2.24, rightSide, 0.8]] : []),
     ])
-    land.prepend(make('div', 'strip-road'))
+    land.prepend(make('div', 'trip-road'))
     const far = layer('far', woods([[0, 0.6], [0.24, 0.45], [0.52, 0.62], [0.8, 0.42], [1.02, 0.6], [1.3, 0.5], [1.56, 0.62]]))
     const near = layer('near', woods([[0.45, 1.5], [1.35, 1.7], [2.3, 1.5], [3.2, 1.6]]))
-    const party = make('div', 'party ride-' + ride)
+    const party = make('div', 'trip-party ride-' + ride)
     const add = (cls, art) => {
       const box = make('span', cls)
       box.append(art)
@@ -593,8 +593,8 @@ window.Roads = (() => {
     if (ride === 'run') for (let i = 0; i < 3; i++) add('dust', '')
     add('me', cast())
     world.append(far)
-    if (ride === 'balloon') for (let i = 0; i < 4; i++) world.append(Object.assign(markup(cloud), { className: 'cloud c' + i }))
-    if (ride === 'deer') for (let i = 0; i < 3; i++) world.append(Object.assign(markup(butterfly), { className: 'flutter f' + i }))
+    if (ride === 'balloon') for (let i = 0; i < 4; i++) world.append(Object.assign(markup(cloud), { className: 'trip-cloud c' + i }))
+    if (ride === 'deer') for (let i = 0; i < 3; i++) world.append(Object.assign(markup(butterfly), { className: 'trip-flutter f' + i }))
     world.append(land, party, near)
     stage.append(world)
   }

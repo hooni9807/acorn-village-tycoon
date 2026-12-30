@@ -522,7 +522,7 @@ window.Realm = (() => {
       stall.append(Actors.sprite(who))
       stall.insertAdjacentHTML('beforeend', art('<path d="M6 30L16 6H84L94 30Z" fill="#8a5bd0"/><path d="M28 6L22 30M50 6V30M72 6L78 30" stroke-width="2.4"/><path d="M6 30Q14 42 22 30Q31 42 40 30Q50 42 60 30Q69 42 78 30Q86 42 94 30" fill="#ffe9b0"/><path d="M12 74H88V96H12Z" fill="#b87543"/><path d="M8 66H92V76H8Z" fill="#e0a460"/><path d="M12 34V66M88 34V66" stroke-width="5"/>'))
     }
-    el(scene, 'span', 'purse', comma(S.gold) + '골드')
+    el(scene, 'span', 'night-purse', comma(S.gold) + '골드')
     for (const [title, tip, list, row] of [
       ['오늘 찾는 물건', '배낭 물건을 비싸게 사 줘요', wanted, (box, { k, price }) => {
         const n = D.market.sold[k] || 0
