@@ -328,13 +328,13 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   position: absolute;
   z-index: 4;
   top: -34px;
-  animation: drift 2s linear infinite;
+  animation: leaf-fall 2s linear infinite;
 }
 .journey-air .rise {
   top: 100%;
   animation-name: float-up;
 }
-@keyframes drift {
+@keyframes leaf-fall {
   to {
     transform: translate(-90px, 112dvh) rotate(300deg);
   }
@@ -365,14 +365,14 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   z-index: 2;
   top: 34%;
   width: 62px;
-  animation: fly 1.9s linear both;
+  animation: wing-by 1.9s linear both;
 }
 .journey .bird.b {
   top: 43%;
   width: 42px;
   animation-delay: 0.25s;
 }
-@keyframes fly {
+@keyframes wing-by {
   from {
     left: 104%;
   }
@@ -566,9 +566,9 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   left: -7%;
   right: -7%;
   width: auto;
-  animation: drift var(--time) ease-in-out both;
+  animation: sky-drift var(--time) ease-in-out both;
 }
-@keyframes drift {
+@keyframes sky-drift {
   from {
     transform: translateX(5%);
   }
@@ -580,10 +580,10 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
 [data-scene='roads'] .journey-sky {
   height: 92%;
 }
-.back :is(.journey-sky, .journey-world) {
+.journey.back :is(.journey-sky, .journey-world) {
   scale: -1 1;
 }
-.strip {
+.trip-strip {
   position: absolute;
   left: 0;
   bottom: 0;
@@ -595,7 +595,7 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
     transform: translateX(calc(var(--w) * var(--go) * var(--speed, 1)));
   }
 }
-.strip-item {
+.trip-item {
   position: absolute;
   bottom: 21%;
   left: calc(var(--w) * var(--x));
@@ -603,11 +603,11 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   translate: -50%;
   filter: drop-shadow(0 6px 2px #2f4d1b55);
 }
-.strip-item > * {
+.trip-item > * {
   display: block;
   width: 100%;
 }
-.strip-road {
+.trip-road {
   position: absolute;
   left: calc(var(--w) * -0.6);
   bottom: 0;
@@ -616,22 +616,22 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   background: url(art/roads/path.webp) 0 0 / auto 100% repeat-x;
   box-shadow: 0 -8px 20px #1d3d1a55;
 }
-.strip.far {
+.trip-strip.far {
   --speed: 0.42;
   filter: brightness(0.94) saturate(0.75);
   opacity: 0.92;
 }
-.strip.far .strip-item {
+.trip-strip.far .trip-item {
   bottom: 23.5%;
 }
-.strip.near {
+.trip-strip.near {
   --speed: 1.75;
 }
-.strip.near .strip-item {
+.trip-strip.near .trip-item {
   bottom: calc(var(--house) * -0.92);
   filter: brightness(0.62) blur(1.5px);
 }
-.party {
+.trip-party {
   position: absolute;
   z-index: 3;
   left: 42%;
@@ -639,28 +639,28 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   width: clamp(96px, min(27vw, 21dvh), 190px);
   translate: -50%;
 }
-.party > span {
+.trip-party > span {
   position: absolute;
   bottom: 0;
   display: block;
   width: 100%;
 }
-.party > span > * {
+.trip-party > span > * {
   display: block;
   width: 100%;
 }
-.party .me,
-.party .friend {
+.trip-party .me,
+.trip-party .friend {
   filter: drop-shadow(0 6px 2px #3a271455);
 }
-.party .friend {
+.trip-party .friend {
   width: 76%;
 }
-.party .one {
+.trip-party .one {
   left: -74%;
   bottom: 9%;
 }
-.party .two {
+.trip-party .two {
   left: -134%;
   width: 66%;
 }
@@ -683,7 +683,7 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
     transform: translateY(-1px) rotate(1.2deg);
   }
 }
-.party .dust {
+.trip-party .dust {
   left: -122%;
   bottom: -2%;
   width: 26%;
@@ -692,14 +692,14 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   background: #f3d59acc;
   animation: puff 0.75s ease-out infinite;
 }
-.party .dust:nth-of-type(3) {
+.trip-party .dust:nth-of-type(3) {
   animation-delay: -0.2s;
 }
-.party .dust:nth-of-type(4) {
+.trip-party .dust:nth-of-type(4) {
   left: -60%;
   animation-delay: -0.4s;
 }
-.party .dust:nth-of-type(5) {
+.trip-party .dust:nth-of-type(5) {
   left: -70%;
   animation-delay: -0.58s;
 }
@@ -758,7 +758,7 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
     transform: none;
   }
 }
-[data-scene='roads'] :is(.strip.land, .strip.far, .strip.near) {
+[data-scene='roads'] :is(.trip-strip.land, .trip-strip.far, .trip-strip.near) {
   animation-name: stream-below;
 }
 @keyframes stream-below {
@@ -770,7 +770,7 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
     transform: translateX(calc(var(--w) * var(--go) * var(--speed, 1)));
   }
 }
-.journey-world .cloud {
+.journey-world .trip-cloud {
   position: absolute;
   z-index: 2;
   left: 108%;
@@ -816,7 +816,7 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
     transform: rotate(4deg);
   }
 }
-.journey-world .flutter {
+.journey-world .trip-flutter {
   position: absolute;
   z-index: 4;
   left: 60%;
@@ -853,10 +853,10 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
 [data-scene='alley'] .journey-sky {
   filter: brightness(0.44) hue-rotate(34deg) saturate(1.1);
 }
-[data-scene='alley'] :is(.strip-road, .far, .near) {
+[data-scene='alley'] :is(.trip-road, .trip-strip.far, .trip-strip.near) {
   filter: brightness(0.5) hue-rotate(28deg) saturate(0.8);
 }
-[data-scene='alley'] .land .strip-item {
+[data-scene='alley'] .land .trip-item {
   filter: drop-shadow(0 0 20px #ffd76bb0);
 }
 

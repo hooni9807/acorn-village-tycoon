@@ -140,7 +140,7 @@ with sync_playwright() as pw:
         assert trip.get_attribute("data-scene") == key
         assert ("back" in trip.get_attribute("class")) == back, key
         assert trip.locator(".ride-" + ride).count() == 1
-        assert js("[...document.querySelectorAll('.strip.land .strip-item')].length") >= 5
+        assert js("[...document.querySelectorAll('.trip-strip.land .trip-item')].length") >= 5
         if os.getenv("CAPTURE"):
             for i in range(3):
                 page.wait_for_timeout(80 if not i else 450)
