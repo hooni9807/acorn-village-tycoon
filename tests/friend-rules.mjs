@@ -86,4 +86,14 @@ await a.update({ ['friends/' + a.uid + '/' + b.uid]: null, ['friends/' + b.uid +
 await denied(a.get('presence/' + b.uid))
 await denied(b.get('presence/' + a.uid))
 console.log('수락한 친구만 접속 상태 조회, 삭제 뒤 즉시 차단 확인')
+// 콘솔 수정 칸은 본인만 읽고 쓰며 정해진 이름과 숫자만 받는다.
+const row = { 수정: { 골드: 1 }, 확인: { 골드: 1 }, 정보: { 닉네임: 'a', 친구코드: a.code, 레벨: 1 } }
+await a.set('players/' + a.uid, row)
+await denied(b.get('players/' + a.uid))
+await denied(b.set('players/' + a.uid, row))
+await denied(a.get('players'))
+await denied(a.set('players/' + a.uid + '/수정/골드', '많이'))
+await denied(a.set('players/' + a.uid + '/수정/칭호', 17))
+await denied(a.set('players/' + a.uid + '/수정/없는칸', 1))
+console.log('콘솔 수정 칸의 본인 확인과 값 제한 확인')
 process.exit(0)

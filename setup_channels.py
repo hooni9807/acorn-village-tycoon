@@ -35,6 +35,7 @@ def check_rules(rules):
     expected = json.loads(Path("database.rules.json").read_text())["rules"]
     # 0da96de 및 그 이전 세 버전의 게임 전용 규칙 전체를 비교한다.
     known = {
+        "edde429bc2f1901409f3a093a023bb76323e9ac973d2d7b9382a7b68caad0900",  # 콘솔 수정 칸 추가 전
         "5ef011659d8271071fd469d8386671b294c89f2af39fb01cbd6d036cf8190659",  # 친구 기능 추가 전
         "cac75ef41b2f1fd06a452594ae1a842097a5ebad8bbd81eff6e23e5215961b48",  # 진행 중 재입장 허용 전
         "2247257ef1d2c7e4ddf5a29b140a9b32cb03a6fdc8b2382d513b340fcb6a2398",  # 대기실 추가 전
