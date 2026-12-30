@@ -1,0 +1,573 @@
+#orchard,
+#honors {
+  width: min(480px, 96vw);
+  font-size: clamp(19px, 5.6vw, 24px);
+  text-align: left;
+  line-height: 1.15;
+  word-break: keep-all;
+  background: linear-gradient(115deg, #fff9dd, #ffe6b0);
+}
+#honors small,
+#orchard small {
+  display: block;
+  font-size: 0.84em;
+  line-height: 1.3;
+}
+.grove-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: var(--rim);
+  padding: 9px 15px;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, #104845 4%, #104845ee 35%, #15564133 78%),
+    url(art/valley.png) 55% 58% / cover;
+  overflow: hidden;
+  min-height: 102px;
+}
+.grove-heading {
+  flex: 1;
+  color: #fff9d8;
+  text-shadow: 0 2px #153d29;
+}
+.grove-heading small {
+  color: #ffdf87;
+}
+.grove-heading h2 {
+  justify-content: flex-start;
+  font: inherit;
+  font-size: 1.55em;
+  margin: 3px 0 0;
+  letter-spacing: -0.03em;
+}
+.grove-banner canvas {
+  position: absolute;
+  z-index: -1;
+  right: 17%;
+  height: 98%;
+  bottom: 0;
+  filter: drop-shadow(0 3px 0 #1c4b3355);
+}
+#honors .grove-close,
+#orchard .grove-close {
+  font-size: 0.92em;
+  padding: 8px 12px 10px;
+  align-self: flex-start;
+}
+.grove-body {
+  display: grid;
+  gap: 12px;
+  padding: 13px 17px 21px;
+}
+.grove-meta,
+.grove-pair,
+.grove-meta > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+.grove-meta canvas {
+  width: 1.2em;
+}
+.grove-soil i {
+  border: 2px solid #77522b;
+  border-radius: 4px;
+  width: 0.72em;
+  height: 0.72em;
+  background: #dbb980;
+  box-shadow: inset 0 2px #ad8041;
+}
+.grove-soil .full {
+  background: #8bce4e;
+  box-shadow: inset 0 3px #ccff85;
+}
+.grove-soil i:first-child {
+  margin-left: 3px;
+}
+.grove-seeds {
+  display: grid;
+  gap: 11px;
+}
+#orchard .grove-row {
+  font-size: 1.07em;
+  display: grid;
+  grid-template-columns: 2em 1fr auto;
+  text-align: left;
+  gap: 0.45em;
+  padding: 10px 12px 12px;
+  background: #fff9e1;
+  border-color: #a97242;
+  box-shadow:
+    inset 0 -4px #f6d093,
+    0 2px #935635;
+  white-space: normal;
+  text-wrap: balance;
+}
+#orchard .grove-row[aria-pressed='true'] {
+  background: #efffd8;
+  border-color: #166052;
+  box-shadow:
+    inset 0 -4px #b0dc84,
+    0 2px #166052,
+    0 0 0 1px #166052;
+}
+#orchard .grove-row:disabled {
+  opacity: 1;
+  color: #775b3e;
+  border-color: #c5a372;
+  background: #f4e7c9;
+  box-shadow: inset 0 2px #fdf2db;
+}
+.grove-row em {
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 0.67em;
+  vertical-align: middle;
+  margin-left: 6px;
+  padding: 2px 6px;
+  background: #f7dfab;
+  color: #7f431b;
+}
+.grove-row[data-seed='1'] em {
+  background: #cceede;
+  color: #085a4e;
+}
+.grove-row[data-seed='2'] em {
+  background: #f6dcfe;
+  color: #773e85;
+}
+.grove-row small {
+  margin-top: 4px;
+  color: #765037;
+}
+.grove-pixel {
+  width: 100%;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px #843e2526);
+}
+.grove-cost {
+  display: block;
+  border-radius: 9px;
+  padding: 0.32em 0.35em;
+  font-size: 0.86em;
+  white-space: nowrap;
+  background: #ffe2a2;
+  box-shadow: inset 0 -2px #e1ad64;
+}
+[aria-pressed='true'] .grove-cost,
+.grove-row:disabled .grove-cost {
+  background: #196456;
+  color: #fff9db;
+  box-shadow: none;
+}
+.grove-quote,
+.grove-status {
+  background: #fff8de;
+  border: 2px solid #dfb875;
+  border-radius: 14px;
+  padding: 11px 13px;
+  display: grid;
+  gap: 6px;
+}
+.grove-net {
+  color: #076155;
+  white-space: nowrap;
+}
+.grove-quote small,
+.grove-tip,
+.grove-log small,
+.grove-result small {
+  color: #774928;
+}
+.grove-quote .grove-note {
+  color: #90431e;
+}
+#honors .grove-submit,
+#orchard .grove-submit {
+  font-size: 1.14em;
+  padding: 12px;
+  min-height: 52px;
+}
+.grove-status {
+  background: #164f46;
+  color: #fffbd3;
+  border-color: #193e32;
+  gap: 9px;
+  padding: 12px 14px;
+}
+.grove-status.bad {
+  background: #88371e;
+  border-color: #582618;
+}
+.grove-track {
+  height: 12px;
+  background: #103730;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.grove-fill {
+  height: 100%;
+  background: linear-gradient(#e8ff86, #8ae662);
+  border-radius: 5px;
+}
+.grove-status small {
+  color: #fff3c5;
+}
+.grove-result {
+  font-size: 0.92em;
+}
+.grove-message {
+  font-size: 0.87em;
+  text-align: center;
+  color: #843815;
+}
+#orchard .cure,
+#plots .plot.infected span {
+  background: #ffce99;
+  border-color: #983512;
+  color: #6a220d;
+  box-shadow:
+    inset 0 2px #ffebe0,
+    inset 0 -3px #f29c5a,
+    0 2px #92301c;
+}
+.grove-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+#orchard .grove-grid button {
+  font-size: 1em;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0 11px;
+}
+.grove-label {
+  color: var(--pine);
+  font-size: 1.17em;
+}
+.grove-log {
+  border-top: 2px dashed #d9b279;
+  padding-top: 8px;
+}
+.grove-grid small {
+  color: #87512d;
+}
+#orchard .grove-auto {
+  background: #fef5d6;
+}
+@media (max-width: 430px), (max-height: 720px) {
+  .grove-body {
+    padding: 10px 11px 15px;
+    gap: 10px;
+  }
+  .grove-banner {
+    min-height: 81px;
+  }
+  #orchard .grove-row {
+    padding: 9px 7px 11px;
+    gap: 7px;
+    font-size: 1em;
+  }
+  #orchard .grove-row small {
+    font-size: 0.81em;
+    letter-spacing: -0.02em;
+  }
+  .grove-result {
+    font-size: 0.86em;
+  }
+  .grove-quote {
+    padding: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .grove-banner canvas {
+    right: 20%;
+  }
+  .grove-body {
+    padding-inline: 8px;
+  }
+  #orchard .grove-row {
+    grid-template-columns: 1.6em 1fr auto;
+    gap: 4px;
+  }
+  .grove-cost {
+    font-size: 0.8em;
+  }
+  .grove-row em {
+    margin-left: 4px;
+    padding: 2px 4px;
+  }
+}
+@media (max-height: 620px) {
+  #orchard .grove-banner,
+  #honors .grove-banner {
+    min-height: 64px;
+    padding-block: 4px;
+  }
+  .grove-body {
+    gap: 8px;
+    padding-block: 8px 13px;
+  }
+  #orchard .grove-row {
+    padding-block: 6px 8px;
+  }
+  #orchard .grove-status {
+    padding-block: 8px;
+    gap: 6px;
+  }
+}
+#orchard .grove-grid small {
+  font-size: 0.72em;
+}
+#honors .grove-banner {
+  background-image:
+    linear-gradient(90deg, #193158 4%, #1b3c65eb 35%, #1a375833 78%), url(art/valley.png);
+}
+#honors .grove-banner canvas {
+  right: 22%;
+}
+#honors .grove-close {
+  color: var(--ink);
+}
+#honors .grove-heading {
+  text-shadow: 0 2px #202447;
+}
+#honors button {
+  font-size: 0.96em;
+}
+.pass-list,
+.honor-tabs {
+  display: flex;
+  gap: 8px;
+}
+.pass-list button,
+.honor-tabs button {
+  min-width: 0;
+  flex: 1;
+  padding-inline: 0;
+}
+.pass-list button {
+  flex-direction: column;
+  gap: 5px;
+  padding-block: 12px 16px;
+}
+.pass-list canvas {
+  width: 52%;
+  max-width: 70px;
+}
+.pass-list button:nth-child(2) canvas {
+  filter: hue-rotate(53deg);
+}
+.pass-list button:nth-child(3) canvas {
+  filter: hue-rotate(148deg);
+}
+#honors button[aria-pressed='true'] {
+  background: #1a6758;
+  box-shadow:
+    inset 0 -4px #134d42,
+    0 2px var(--ink);
+  color: #fffbdc;
+}
+.honor-top,
+.honor-row {
+  display: grid;
+  grid-template-columns: 2.25em 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.honor-top {
+  padding: 7px 10px 10px;
+  border-radius: 13px;
+  background: #1f4962;
+  color: #fff3c7;
+}
+.honor-top small {
+  color: #a0eada;
+}
+.honor-top span {
+  font-size: 1.18em;
+}
+.honor-top canvas,
+.honor-row canvas {
+  width: 100%;
+}
+.honor-top button {
+  color: var(--ink);
+}
+.honor-meter {
+  display: flex;
+  gap: 2px;
+  width: 55%;
+  height: 14px;
+}
+.honor-meter i {
+  flex: 1;
+  background: #ddc596;
+  box-shadow: inset 0 2px #b79667;
+  border-radius: 3px;
+}
+.honor-meter .filled {
+  background: #289069;
+  box-shadow: inset 0 2px #88dd76;
+}
+.honor-tabs {
+  margin-bottom: 3px;
+}
+.honor-row {
+  border: 2px solid #d6ae78;
+  padding: 8px 9px 10px;
+  border-radius: 13px;
+  background: #fff6da;
+}
+#honors .honor-row small {
+  font-size: 0.79em;
+  color: #765134;
+}
+.honor-row.won {
+  background: #edffd5;
+  border-color: #52955b;
+}
+.honor-row:not(.won) canvas {
+  filter: grayscale(0.8);
+  opacity: 0.69;
+}
+.honor-row button {
+  padding-inline: 9px;
+  min-width: 3.4em;
+}
+.honor-row button.green:disabled {
+  filter: none;
+  opacity: 1;
+}
+.honor-track {
+  height: 7px;
+  border-radius: 5px;
+  background: #ead0a1;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.honor-track i {
+  display: block;
+  height: 100%;
+  background: #20966d;
+}
+.honor-toast {
+  position: fixed;
+  z-index: 8;
+  pointer-events: none;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 21%;
+  width: max-content;
+  max-width: 96%;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: #193c4f;
+  border: 3px solid #ffd460;
+  box-shadow: 0 4px #532d22;
+  text-align: center;
+  color: #fff1bb;
+  font-size: clamp(17px, 5.3vw, 25px);
+}
+#party .member-title {
+  grid-column: 1/-1;
+  font-size: 16px;
+  font-style: normal;
+  border-radius: 10px;
+  color: #fff2b2;
+  background: #1b5652;
+  padding: 3px 6px;
+  white-space: normal;
+}
+.tasks #titles,
+.tasks #open-ledger {
+  background: #e0f4c3;
+  font-size: 23px;
+  box-shadow:
+    inset 0 3px white,
+    inset 0 -4px #a4ce82,
+    0 3px var(--ink);
+}
+.tasks #titles canvas,
+.tasks #open-ledger canvas {
+  width: 36px;
+}
+@media (max-width: 380px), (max-height: 680px) {
+  #honors .honor-row {
+    grid-template-columns: 1.8em 1fr auto;
+    gap: 6px;
+    padding: 5px 7px 8px;
+  }
+  #honors .honor-row button {
+    padding: 6px 5px 8px;
+  }
+  #honors .grove-body {
+    gap: 8px;
+  }
+  #honors .honor-top {
+    padding-block: 5px;
+  }
+  .tasks {
+    gap: 9px;
+    padding: 10px 12px 18px;
+  }
+  .tasks button {
+    font-size: 22px;
+  }
+  .tasks button canvas {
+    width: 35px;
+  }
+}
+#honors .pass-list button[aria-pressed='true'] small {
+  color: #ffe781;
+}
+#honors .pass-list button:disabled {
+  opacity: 0.91;
+}
+#honors .honor-row canvas {
+  image-rendering: pixelated;
+}
+#plots .grove-marker {
+  display: grid;
+  position: absolute;
+  place-items: center;
+  top: 12%;
+  right: 12%;
+  aspect-ratio: 1;
+  width: clamp(26px, 28%, 44px);
+  border-radius: 50%;
+  background: #fffcdf;
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px var(--ink);
+  font-size: clamp(22px, 3.4dvh, 34px);
+  font-style: normal;
+}
+#plots .grove-marker canvas {
+  width: 80%;
+  filter: none;
+}
+#plots .infected .grove-marker {
+  background: #d04023;
+  color: #fff9c3;
+}
+#plots .infected span {
+  background: #ffca93;
+}
+@media (max-height: 590px) {
+  #honors .honor-row {
+    padding: 4px 6px;
+  }
+  #honors .grove-body {
+    gap: 6px;
+  }
+  #honors .honor-top canvas {
+    width: 78%;
+  }
+  #honors .honor-tabs button {
+    padding: 6px 0;
+  }
+}

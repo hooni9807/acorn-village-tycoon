@@ -30,7 +30,7 @@ const charm = () =>
   (V.staff[2] ? 10 : 0) +
   (S.forest?.rebuilt === 3 ? 15 : 0) +
   (hasDecor(2) ? 8 : 0) +
-  3 * (S.raid?.progress.filter(p => p.wins > 0).length || 0)
+  3 * (S.raid?.progress.filter((p) => p.wins > 0).length || 0)
 const rate = () => (V.visits ? Math.round((100 * V.happy) / V.visits) : 0)
 let view = true,
   slot = 0,
@@ -202,17 +202,20 @@ function operate() {
   if (window.lessonActive || window.villageAccount.paused) return
   let t = now(),
     changed = false
-  if (t >= work && V.staff[0]) {
-    let i = S.trees.findIndex((x) => x > 0 && x <= t)
-    if (i >= 0) {
-      S.nuts += harvestCount()
-      recordTask('harvest', harvestCount())
-      S.trees[i] = 0
-      logLine('모리가 도토리를 수확했어요')
-    } else i = S.trees.indexOf(0)
-    if (i >= 0) S.trees[i] = t + (rain() ? 16000 : 24000) - (S.auto ? 8000 : 0)
-    work = t + 6000
+  const jobs = Orchard.patrol()
+  if (jobs) {
+    logLine('방제 알바 두리가 ' + jobs + '그루를 치료했어요 · −' + jobs * 7 + '골드')
     changed = true
+  }
+  if (t >= work && V.staff[0]) {
+    let i = S.trees.findIndex((x, j) => x > 0 && x <= t && !Grove.editing(j))
+    if (i >= 0) {
+      const count = Orchard.collect(i)
+      logLine('모리가 도토리 ' + count + '개를 수확했어요')
+      changed = true
+    } else i = S.trees.findIndex((x, j) => x === 0 && !Grove.editing(j))
+    if (i >= 0 && !Orchard.data().manual) changed = Orchard.plant(i, 0, 'staff') || changed
+    work = t + 6000
   }
   if (t >= baker && V.staff[1]) {
     if (S.oven && S.oven <= t) {
@@ -240,7 +243,8 @@ function operate() {
 }
 window.updateVillage = () => {
   score.lastChild.data = '매력 ' + charm()
-  hire.lastChild.data = '직원 ' + V.staff.filter(Boolean).length + '/3'
+  hire.lastChild.data =
+    '직원 ' + (V.staff.filter(Boolean).length + Number(!!Orchard.data().hired)) + '/4'
   if (view && (now() >= until || swap >= 0))
     hint.textContent =
       swap >= 0
@@ -315,11 +319,11 @@ function villageMenu() {
       '</small>'
   }
   if (page === 7) {
-    html += '<p>보유 ' + S.gold + '골드 · 고용비는 한 번만 내요.</p>'
+    html += '<p>보유 ' + S.gold + '골드 · 방제 알바는 건당 급여가 있어요.</p>'
     staff.forEach((n, i) =>
       add(
         n,
-        ['6초마다 수확하고 다시 심어요', '남는 도토리로 쿠키를 구워요', '마을 매력 10 증가'][i],
+        ['6초마다 수확하고 산도토리를 심어요', '남는 도토리로 쿠키를 구워요', '마을 매력 10 증가'][i],
         V.staff[i] ? '근무 중' : pay[i] + '골드',
         !V.staff[i] && S.gold >= pay[i],
         () => {
@@ -329,7 +333,22 @@ function villageMenu() {
         },
       ),
     )
-    html += '<small>게임을 켜 두면 직원이 일하고 손님이 찾아와요.</small>'
+    const d = Orchard.data()
+    add(
+      '방제 알바 두리',
+      '발견 즉시 자동 치료 · 건당 7골드',
+      !d.hired ? '60골드' : d.working ? '쉬게 하기' : '근무 시작',
+      d.hired || S.gold >= 60,
+      () => {
+        if (Orchard.toggleWorker()) logLine(d.working ? '두리가 순찰을 시작해요' : '두리가 쉬러 가요')
+      },
+    )
+    html +=
+      '<small>접속 중에만 일해요. 방역권 사용 중에는 급여가 나가지 않아요.<br>방제 ' +
+      (Orchard.stats().jobs || 0) +
+      '건 · 누적 급여 ' +
+      7 * (Orchard.stats().jobs || 0) +
+      '골드</small>'
   }
   if (page === 8) {
     let id = V.lots[slot],

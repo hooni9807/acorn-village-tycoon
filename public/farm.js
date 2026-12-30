@@ -107,28 +107,17 @@ let plots = S.trees.map((_, i) => {
 function farm(i) {
   let t = S.trees[i]
   if (t < 0) return openPage(5, i)
-  if (!t) {
-    S.trees[i] = now() + (rain() ? 16000 : 24000) - (S.auto ? 8000 : 0)
-    recordTask('plant')
-    say('심기 완료! 물을 주면 더 빨리 자라요')
-  } else if (t <= now()) {
-    let n = harvestCount()
-    S.nuts += n
-    S.trees[i] = 0
-    recordTask('harvest', n)
-    Paint.reward(plots[i], '+' + n)
-    say('도토리 +' + n + '개  ·  빈 밭에 다시 심어요')
-  } else {
-    S.trees[i] = Math.max(1, t - 5000)
-    recordTask('water')
-    say('물 주기 성공!  5초 단축')
-  }
+  if (!t || t > now()) return Grove.open(i)
+  const { sick, threat } = Orchard.inspect(i)
+  const n = Orchard.collect(i)
+  Paint.reward(plots[i], '+' + n)
+  say('도토리 +' + n + '개  ·  ' + (sick ? threat.name + ' 피해' : '수확 완료'))
   if (Paint.still.matches) return
   for (let a = 0; a < 9; a++) {
     let dot = document.createElement('i')
     plots[i].lastChild.before(dot)
     dot.className = 'splash'
-    dot.style.background = t > now() ? '#63dbff' : '#ffdf45'
+    dot.style.background = '#ffdf45'
     dot.animate(
       [
         { transform: 'translate(0,0)' },
@@ -260,6 +249,10 @@ function menu() {
       })
     html += '<p>시세는 매일 바뀌어요. 주문서로 납품하면 더 비싸게 팔 수 있어요.</p>'
     window.Journal.offer(row)
+    row('숲지기 방역 상점', Orchard.timeLeft() + ' · 모든 밭 보호', '둘러보기', true, () => {
+      book.close()
+      Awards.shop()
+    })
   }
   if (page === 3)
     S.up.forEach((v, i) => {
@@ -298,7 +291,7 @@ function menu() {
       (S.sold >= 10 && S.trees.every((x) => x >= 0)
         ? '★ 마을 대표 농장 달성!'
         : '목표 · 밭 6칸 개방과 주문 10건 납품') +
-      '</p><p>빈 밭을 눌러 무료로 심고, 물을 주면<br>수확까지 남은 시간이 5초씩 줄어요.</p><p>경영 → 주문서에서 도토리와 쿠키를 납품해<br>시설을 강화하고 밭을 늘려 보세요.</p><p>하루는 90초예요. 3일마다 비가 내려<br>새로 심은 나무가 8초 빨리 자라요.</p><p>매일 길가의 선물 풍선을 눌러 보세요.<br>시장에선 이동 상인이 새 재료를 팔아요.</p><small>숫자 1~5 · 하단 메뉴　Q · 도전　D · 꾸미기</small>'
+      '</p><p>빈 밭에서 종자를 골라 심어요.<br>나무마다 물을 한 번 주면 5초 빨리 자라요.<br>성장 45%에 병충해가 드러나요.<br>미리 예방하거나 수확 전에 치료하세요.<br>땅심과 수익은 경영 → 재배 수첩에서 확인해요.</p><p>경영 → 주문서에서 도토리와 쿠키를 납품해<br>시설을 강화하고 밭을 늘려 보세요.</p><p>하루는 90초예요. 3일마다 비가 내려<br>새로 심은 나무가 8초 빨리 자라요.</p><p>매일 길가의 선물 풍선을 눌러 보세요.<br>시장에선 이동 상인이 새 재료를 팔아요.</p><small>숫자 1~5 · 하단 메뉴　Q · 도전　D · 꾸미기</small>'
   if (page === 5) {
     let p = selected === 4 ? 160 : 280
     row(selected + 1 + '번 밭', '영구적으로 사용할 수 있어요', p + '골드', S.gold >= p, () => {
@@ -319,8 +312,9 @@ function drawBook(html, actions) {
   book.innerHTML = html
   book.querySelector('h2').prepend(Paint.item([5, 6, 7, 8, 10, 4, 13, 14, 12][page]))
   book.querySelectorAll('.row').forEach((line, i) => {
-    const id = page === 0 ? [0, 1, 3][i] : page === 7 ? [3, 1, 2][i] : null
+    const id = page === 0 ? [0, 1, 3][i] : page === 7 ? [3, 1, 2, 4][i] : null
     if (id !== null) line.prepend(Art.icon(id))
+    else if (page === 2 && i === 3) line.prepend(Grove.pixel(line, 5))
     else if (page === 2 && i === 2) line.prepend(Paint.prop(4))
     else if (page === 8 && !V.lots[slot]) line.prepend(Paint.shop(i + 1))
     else
@@ -356,23 +350,36 @@ function render() {
     $('#day').dataset.icon = rain()
   }
   plots.forEach((b, i) => {
-    let t = S.trees[i],
-      s = Math.ceil((t - now()) / 1000),
-      k = t <= 0 ? t : s <= 0 ? 4 : s <= 10 ? 3 : s <= 18 ? 2 : 1
+    const info = Orchard.inspect(i)
+    const t = S.trees[i],
+      s = Math.ceil((t - now()) / 1000)
+    const stage = info.c
+      ? info.progress < 0.22
+        ? 1
+        : info.checked
+          ? 3
+          : 2
+      : s <= 10
+        ? 3
+        : s <= 18
+          ? 2
+          : 1
+    const k = t <= 0 ? t : info.ready ? 4 : stage
     if (+b.dataset.k !== k) {
       tile(b.firstChild, k)
       b.dataset.k = k
       b.className = 'plot ' + (k === 4 ? 'ready' : k < 0 ? 'lock' : '')
     }
+    Grove.mark(b, info)
     b.lastChild.textContent =
       k < 0
         ? '확장 ' + (i === 4 ? 160 : 280) + '골드'
         : !k
           ? '＋ 심기'
           : k === 4
-            ? '수확 +' + harvestCount()
-            : '물 주기 ' + s + '초'
-    b.ariaLabel = i + 1 + '번 밭 ' + b.lastChild.textContent
+            ? '수확 +' + info.count
+            : (info.sick ? '치료 ' : '관리 ') + s + '초'
+    b.ariaLabel = i + 1 + '번 밭 ' + (info.sick ? info.threat.name + ' ' : '') + b.lastChild.textContent
   })
   document.body.classList.toggle('rain', rain())
   let n = orders().filter((x) => x.ok).length
@@ -401,7 +408,7 @@ function render() {
                 ? '제과점에서 쿠키를 구워 보세요'
                 : S.trees.includes(0)
                   ? '빈 밭에 도토리를 심어 보세요'
-                  : '물을 주면 5초씩 빨라져요!'
+                  : '나무를 눌러 병충해와 땅심을 확인해요!'
   if (window.updateVillage) window.updateVillage()
   if (window.forestTick) window.forestTick()
   if (book.open) menu()
@@ -409,6 +416,8 @@ function render() {
   window.Port?.tick()
   window.raidTick?.()
   window.dockTick?.()
+  Grove.tick()
+  window.Awards?.tick()
 }
 scene()
 render()

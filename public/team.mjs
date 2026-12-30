@@ -29,9 +29,11 @@ export function strike(last, move) {
 export function validHome(home) {
   return (
     /^[0-5]{6}$/.test(home.lots) &&
-    /^[xeps]{6}$/.test(home.farm) &&
+    /^[xepsw]{6}$/.test(home.farm) &&
     /^[0-9a-f]{16}$/.test(home.rev) &&
     /^(?:[0-9a-f]{16})?$/.test(home.ack) &&
+    (!Object.hasOwn(home, 'honor') ||
+      (Number.isInteger(home.honor) && home.honor >= 0 && home.honor <= 16)) &&
     typeof home.armed === 'boolean' &&
     ['lots', 'farm', 'rev', 'ack'].every((k) => typeof home[k] === 'string')
   )

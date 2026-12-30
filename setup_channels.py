@@ -32,13 +32,17 @@ def request(url, method="GET", payload=None):
 def check_rules(rules):
     # 다른 앱의 규칙은 덮어쓰지 않는다. 기존 게임 규칙과 잠금 모드만 허용한다.
     expected = json.loads(Path("database.rules.json").read_text())["rules"]
-    before_fair = json.loads(json.dumps(expected))
+    before_orchard = json.loads(json.dumps(expected))
+    player = before_orchard["acornRooms"]["$room"]["players"]["$seat"]
+    del player["honor"]
+    player["farm"][".validate"] = player["farm"][".validate"].replace("xepsw", "xeps")
+    before_fair = json.loads(json.dumps(before_orchard))
     room = before_fair["acornRooms"]["$room"]
     del room["festival"]
     room["players"]["$seat"]["place"][".validate"] = "newData.isString() && newData.val().matches(/^(town|farm|tree|visit|hunt)$/)"
     previous = {"acornRooms": json.loads(json.dumps(before_fair["acornRooms"]).replace(
         " && auth.token.firebase.sign_in_provider === 'google.com'", ""))}
-    if rules in (expected, before_fair, previous) or (isinstance(rules, dict) and
+    if rules in (expected, before_orchard, before_fair, previous) or (isinstance(rules, dict) and
                             set(rules) <= {".read", ".write"} and
                             all(value in (False, "false") for value in rules.values())):
         return

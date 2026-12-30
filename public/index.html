@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="dock.css" />
     <link rel="stylesheet" href="channels.css" />
     <link rel="stylesheet" href="fair.css" />
+    <link rel="stylesheet" href="orchard.css" />
     <link rel="stylesheet" href="login.css" />
   </head>
   <body>
@@ -72,6 +73,7 @@
       <div class="account-body">
         <h3 id="player-name"></h3>
         <small id="player-email"></small>
+        <button id="my-title">업적과 칭호</button>
         <p id="cloud-info" role="status"></p>
         <button id="sync-now" class="green">지금 저장하기</button>
         <button id="logout">저장하고 로그아웃</button>
@@ -105,6 +107,8 @@
       <div id="tip"><div id="hint" role="status"></div></div>
       <footer aria-label="주요 활동"></footer>
     </main>
+    <dialog id="honors" aria-labelledby="honors-label"></dialog>
+    <dialog id="orchard" aria-labelledby="orchard-heading"></dialog>
     <dialog id="book" aria-label="마을 메뉴"></dialog>
     <dialog id="forest" aria-label="숲길 안내"></dialog>
     <dialog id="journal" aria-label="숲지기 수첩"></dialog>

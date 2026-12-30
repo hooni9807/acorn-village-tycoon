@@ -79,7 +79,11 @@ let mode = 'fair',
   report = '',
   outgoing = ''
 function snapshot() {
-  const farm = S.trees.map((t) => (t < 0 ? 'x' : t === 0 ? 'e' : t <= now() ? 's' : 'p')).join('')
+  const farm = S.trees
+    .map((t, i) =>
+      t < 0 ? 'x' : t === 0 ? 'e' : t <= now() ? 's' : Orchard.inspect(i).watered ? 'w' : 'p',
+    )
+    .join('')
   const key = JSON.stringify(S.trees)
   if (syncKey !== key) {
     syncKey = key
@@ -87,7 +91,14 @@ function snapshot() {
       x.toString(16).padStart(2, '0'),
     ).join('')
   }
-  return { farm, lots: V.lots.join(''), armed: S.raid.weapon >= 0, rev, ack }
+  return {
+    farm,
+    honor: window.Awards?.equipped() || 0,
+    lots: V.lots.join(''),
+    armed: S.raid.weapon >= 0,
+    rev,
+    ack,
+  }
 }
 function updateHome() {
   const data = all[room],
@@ -119,8 +130,12 @@ function updateHome() {
       presence(true)
       return
     }
+    if (!Orchard.help(work.plot)) {
+      syncKey = ''
+      presence(true)
+      return
+    }
     ack = rev
-    farm(work.plot)
     report = avatars[data.players[work.seat].icon] + ' 친구가 ' + (work.plot + 1) + '번 밭을 도왔어요!'
     say(report)
     presence(true)
@@ -175,8 +190,14 @@ function visit(root, list) {
     own ? '내 마을 미리보기' : titleFor(key, p) + (mode === 'town' ? '의 마을' : '의 농장'),
   )
   const grid = el(root, 'div', 'visit-map ' + (mode === 'town' ? 'village-map' : 'field-map'))
-  const crops = { x: ['잠김', -1], e: ['심기', 0], p: ['물 주기', 2], s: ['수확', 4] }
-  const names = { x: '잠김', e: '빈 밭', p: '자라는 중', s: '수확 가능' }
+  const crops = {
+    x: ['잠김', -1],
+    e: ['심기', 0],
+    p: ['물 주기', 2],
+    w: ['급수 완료', 3],
+    s: ['수확', 4],
+  }
+  const names = { x: '잠김', e: '빈 밭', p: '자라는 중', w: '급수 완료', s: '수확 가능' }
   for (let i = 0; i < 6; i++) {
     if (mode === 'town') {
       const tile = el(grid, 'div', 'building')
@@ -200,7 +221,13 @@ function visit(root, list) {
             }
           }),
         'field',
-        !own && state !== 'x' && !pending && connected && !busy && all[room]?.work?.[key]?.rev !== p.rev,
+        !own &&
+          state !== 'x' &&
+          state !== 'w' &&
+          !pending &&
+          connected &&
+          !busy &&
+          all[room]?.work?.[key]?.rev !== p.rev,
       )
       const cv = document.createElement('canvas')
       Paint.tree(cv, crops[state][1])
@@ -544,7 +571,7 @@ function drawLobby(root) {
     root,
     'small',
     'fine',
-    '입장하면 마을 배치와 밭 상태를 공개하고 친구의 농장 도움을 받아요. 골드와 장비는 각자 보관해요.',
+    '입장하면 칭호와 마을 배치, 밭 상태를 공개하고 친구의 농장 도움을 받아요. 골드와 장비는 각자 보관해요.',
   )
 }
 function drawRoom(root) {
@@ -595,6 +622,8 @@ function drawRoom(root) {
         ? '같이 놀기'
         : '친구 방문'
     person.append(Paint.friend(+p.icon))
+    const honor = window.Awards?.title(p.honor)
+    if (honor) el(person, 'em', 'member-title', honor)
     el(person, 'span', '', titleFor(key, p) + (mine ? ' · 나' : ''))
     el(
       person,
@@ -684,7 +713,18 @@ function paint() {
     return
   }
   const members = room
-    ? players(room).map(([k, p]) => [k, p.uid, p.icon, p.place, p.emote, p.armed, p.lots, p.farm, p.rev])
+    ? players(room).map(([k, p]) => [
+        k,
+        p.uid,
+        p.icon,
+        p.place,
+        p.emote,
+        p.armed,
+        p.honor,
+        p.lots,
+        p.farm,
+        p.rev,
+      ])
     : [1, 2, 3].map((i) => players(i).length)
   const sig = JSON.stringify([
     members,

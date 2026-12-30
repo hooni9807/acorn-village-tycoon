@@ -23,7 +23,7 @@ function update(payload) {
   const { action, key, n, room, icon, place, emote, home, peer, plot, rev, move, crop } = payload
   if (
     (action === 'join' || action === 'presence') &&
-    (!validHome(home) || Object.keys(home).length !== 5)
+    (!validHome(home) || Object.keys(home).length !== (Object.hasOwn(home, 'honor') ? 6 : 5))
   )
     throw Error('INPUT')
   const client = clients.get(key)
@@ -58,6 +58,7 @@ function update(payload) {
     Object.assign(self, {
       lots: home.lots,
       farm: home.farm,
+      honor: home.honor,
       ack: home.ack,
       rev: home.rev,
       armed: home.armed,
@@ -76,7 +77,7 @@ function update(payload) {
         plot > 5 ||
         rev !== other.rev ||
         group.work[peer]?.rev === rev ||
-        other.farm[plot] === 'x' ||
+        ['x', 'w'].includes(other.farm[plot]) ||
         other.farm[plot] !== crop
       )
         throw Error('STALE')

@@ -29,8 +29,11 @@
             "lots": {
               ".validate": "newData.isString() && newData.val().matches(/^[0-5]{6}$/)"
             },
+            "honor": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+            },
             "farm": {
-              ".validate": "newData.isString() && newData.val().matches(/^[xeps]{6}$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^[xepsw]{6}$/)"
             },
             "rev": {
               ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{16}$/)"

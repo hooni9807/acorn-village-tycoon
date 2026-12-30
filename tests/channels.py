@@ -33,6 +33,7 @@ with sync_playwright() as pw:
     def equip(p):
         p.evaluate("Raid.acquire(S,0,'buy');save();render()")
     try:
+        a.evaluate('Orchard.stats().harvest=2;Orchard.data().honor=1;render()')
         join(a,0)
         a.click(".mode-tree")
         assert a.locator('.cooperate').is_disabled()
@@ -43,6 +44,7 @@ with sync_playwright() as pw:
         b.locator('#party .avatar').nth(2).click()
         join(b,0)
         b.click(".mode-tree")
+        b.wait_for_selector(".member:not(.me) .member-title")
         a.wait_for_selector('.member:not(.me)')
         if os.getenv('CAPTURE'): a.screenshot(path='/tmp/party.png')
         a.click('.mode-town')
@@ -63,6 +65,7 @@ with sync_playwright() as pw:
         a.locator('.field').nth(0).click()
         wait(b,f'S.trees[0]==={t-5000}')
         wait(a,'S.gold===135')
+        wait(a,"document.querySelector('.field').disabled && document.querySelector('.field').textContent.includes('급수 완료')")
         assert b.evaluate('S.gold===120')
         print('채널 격리, 방문 중 건물 변경, 수확·심기·물 주기와 보상 확인')
         a.click('.mode-tree')

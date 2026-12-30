@@ -29,7 +29,7 @@
   const details = [
     '물품을 납품하고 보상을 받아요',
     '도토리로 쿠키를 구워요',
-    '오늘 시세로 재고를 팔아요',
+    '재고 판매와 방역권 구매',
     '골드로 농장 시설을 개선해요',
   ]
   tabs.forEach((b, i) => {
@@ -40,6 +40,11 @@
     name.append(desc)
     b.firstChild.after(name)
   })
+  const ledger = button(tasks, 3, '재배 수첩', () => {
+    business.close()
+    Grove.ledger()
+  })
+  ledger.id = 'open-ledger'
   const badge = document.createElement('span')
   badge.className = 'dot'
   manage.append(badge)

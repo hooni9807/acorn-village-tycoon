@@ -27,6 +27,8 @@ const account = { initial: null, save, paused: false }
 const scripts = [
   'art',
   'sprites',
+  'orchard',
+  'grove',
   'farm',
   'village',
   'forest',
@@ -35,6 +37,7 @@ const scripts = [
   'raid-core',
   'raid',
   'dock',
+  'awards',
 ]
 const brief = (text) => {
   info.textContent = text

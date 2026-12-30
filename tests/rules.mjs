@@ -57,7 +57,8 @@ async function player(seat) {
     armed: true,
     ack: '',
     lots: '012304',
-    farm: 'speexx',
+    farm: 'spwexx',
+    honor: 16,
     rev: 'abcdef1234567890',
   }
   users.push({ app, me })
@@ -66,6 +67,7 @@ async function player(seat) {
 }
 try {
   const a = await player('0')
+  await assert.rejects(set(users[0].me, { ...a.profile, honor: 17 }), /permission_denied/i)
   const current = (await get(a.path('tree'))).val()
   const play = (p, n, peer = '0') =>
     set(p.path('tree'), { uid: p.uid, seat: p.seat, peer, n, at: serverTimestamp() })
