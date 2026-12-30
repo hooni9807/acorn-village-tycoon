@@ -1,0 +1,409 @@
+/* 여러 화면이 함께 쓰는 부품. 마지막에 불러와 헤더, 진행 막대, 버튼 크기를 통일한다. */
+:root {
+  --paper: #fffaea;
+  --line: #dfbd83;
+  --quiet: #744a30;
+}
+small {
+  color: var(--quiet);
+}
+
+/* 대화상자 */
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+dialog[open],
+#forest[open] {
+  animation: appear 0.24s cubic-bezier(0.2, 1.1, 0.4, 1);
+}
+.biz-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: linear-gradient(#2a7a68, #14594e);
+  text-shadow: 0 2px #123a34;
+}
+.biz-head button {
+  text-shadow: none;
+}
+#harbor .port-bar {
+  background: linear-gradient(#1f7078, #124a53);
+}
+#harbor .port-close,
+#forest .at-end {
+  order: 3;
+}
+#harbor .port-bar h2 {
+  margin-right: auto;
+}
+#forest .bar:has(.at-end) > div {
+  margin-right: auto;
+}
+#forest .bar button,
+#harbor .port-bar button,
+#raid .raid-close,
+.journal-head button,
+.biz-head button,
+.grove-close {
+  min-height: 42px;
+  min-width: 46px;
+  text-shadow: none;
+}
+
+/* 경영 책자: 닫기 버튼을 제목줄 오른쪽에 고정한다. */
+#book[open] {
+  display: grid;
+  align-content: start;
+}
+#book h2,
+#book > .book-close {
+  grid-area: 1 / 1;
+}
+#book h2 {
+  min-height: 62px;
+  padding-right: 78px;
+  justify-content: flex-start;
+  padding-left: 18px;
+}
+#book > .book-close {
+  position: sticky;
+  top: 9px;
+  z-index: 2;
+  justify-self: end;
+  align-self: start;
+  min-width: 0;
+  min-height: 42px;
+  margin: 9px -9px 0 0;
+}
+#book > .row:first-of-type {
+  border-top: 0;
+}
+#book .row > div {
+  word-break: keep-all;
+  min-width: 0;
+}
+#book .row small {
+  margin-top: 2px;
+}
+.purse {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.purse span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 2px solid var(--line);
+  border-radius: 40px;
+  background: var(--paper);
+  font-size: 22px;
+}
+.purse b,
+.facts dd,
+.rank b {
+  font-weight: 400;
+}
+.purse canvas {
+  width: 26px;
+}
+.gain {
+  display: inline-block;
+  padding: 0 8px 1px;
+  border-radius: 20px;
+  background: #d9f2bb;
+  color: #205a34;
+  white-space: nowrap;
+}
+
+/* 수치 요약 */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.facts > div {
+  padding: 8px 4px 9px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  text-align: center;
+}
+.facts dt {
+  font-size: 17px;
+  color: var(--quiet);
+}
+.facts dd {
+  margin: 3px 0 0;
+  font-size: 23px;
+  color: #12594c;
+  white-space: nowrap;
+}
+
+/* 농장 일지 */
+.rank {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 14px;
+  padding: 13px 15px 15px;
+  margin: 4px 0 6px;
+  border-radius: 16px;
+  text-align: left;
+  color: #fff6d2;
+  background: linear-gradient(120deg, #1d6b5b, #124b43);
+}
+.rank > b,
+.rank > small {
+  grid-column: 1 / -1;
+}
+.rank > b {
+  font-size: 29px;
+}
+.rank small {
+  color: #cdeccb;
+  margin-bottom: 6px;
+}
+.rank span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 19px;
+  margin-bottom: 5px;
+}
+.rank span b {
+  color: #ffdf74;
+}
+.guide {
+  text-align: left;
+  padding: 13px 0 3px;
+  border-top: 2px dashed var(--line);
+}
+.rank + .guide {
+  border-top: 0;
+}
+.guide h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 400;
+  color: #14594e;
+}
+.guide h3 canvas {
+  width: 30px;
+}
+.guide ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 21px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+.guide li::marker {
+  color: #d9963c;
+}
+.pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 3px 0 9px;
+}
+.pairs span {
+  padding: 4px 12px 5px;
+  border-radius: 20px;
+  font-size: 19px;
+  background: #d9f2bb;
+  color: #205a34;
+}
+.keys {
+  padding-top: 11px;
+  border-top: 2px dashed var(--line);
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 24px;
+  padding: 1px 6px 2px;
+  margin-left: 6px;
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
+  border-radius: 7px;
+  background: var(--paper);
+  font: inherit;
+  color: var(--ink);
+}
+
+/* 진행 막대 */
+progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 12px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e2cda0;
+}
+progress::-webkit-progress-bar {
+  background: #e2cda0;
+}
+progress::-webkit-progress-value {
+  border-radius: 8px;
+  background: linear-gradient(#7fd06a, #3f9e58);
+  transition: width 0.3s;
+}
+progress::-moz-progress-bar {
+  border-radius: 8px;
+  background: linear-gradient(#7fd06a, #3f9e58);
+}
+.challenge progress {
+  height: 12px;
+  margin-top: 6px;
+}
+.rank progress,
+.rank progress::-webkit-progress-bar {
+  background: #0b352f;
+}
+.rank progress::-webkit-progress-value {
+  background: linear-gradient(#ffe07a, #f2ab3a);
+}
+.rank progress::-moz-progress-bar {
+  background: linear-gradient(#ffe07a, #f2ab3a);
+}
+#party .mine-card progress {
+  margin-inline: auto;
+}
+#party .mine-card progress,
+#party .mine-card progress::-webkit-progress-bar {
+  background: #1d2350;
+}
+#party .mine-card progress::-webkit-progress-value {
+  background: linear-gradient(#a6f0ff, #5fb4f2);
+}
+#party .mine-card progress::-moz-progress-bar {
+  background: linear-gradient(#a6f0ff, #5fb4f2);
+}
+
+/* 업적 */
+.honor-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.honor-gift {
+  padding: 0 8px 1px;
+  border-radius: 20px;
+  background: #ffe3a1;
+  color: #6b3b13;
+  font-size: 0.76em;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.honor-toast {
+  inset: auto auto 21% 50%;
+  margin: 0;
+  overflow: visible;
+}
+#harbor .port-deck [aria-disabled='true'] {
+  cursor: default;
+}
+
+/* 계정 */
+.passport {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  text-align: left;
+  color: #fff6d2;
+  background: linear-gradient(90deg, #12493ff0, #12493f80), url(art/meadow.png) center 51% / cover;
+}
+.passport > div:last-child {
+  min-width: 0;
+}
+.passport small {
+  color: #e0f3d3;
+}
+#player-face .actor {
+  width: 78px;
+}
+
+/* 읽기 쉬운 색과 누르기 쉬운 크기 */
+.stamps b {
+  color: #7a4c28;
+}
+.stamps .filled {
+  background: #14594e;
+}
+.dot,
+.alert:after {
+  background: #cf3f1f;
+}
+.raid-launch {
+  background: linear-gradient(#bf4630, #942b2c);
+}
+.party-seat.vacant,
+#party .party-seat.vacant small {
+  color: #805235;
+}
+#party .party-seat small,
+#party .solo-choices small {
+  font-size: max(16px, 1em);
+}
+#wardrobe .lock-tag {
+  font-size: 15px;
+}
+#wardrobe :is(.directions button, .trim) {
+  min-height: 40px;
+  min-width: 38px;
+}
+#wardrobe .swatch {
+  height: 40px;
+}
+#harbor .animal-card button {
+  min-height: 42px;
+}
+@media (max-width: 760px) and (min-height: 601px) {
+  .quests button,
+  aside button,
+  #port-launch {
+    min-height: 40px;
+  }
+}
+@media (max-width: 520px) {
+  .facts:has(> :nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
+  #book h2 {
+    padding-left: 13px;
+  }
+  #book > .book-close {
+    margin-right: -4px;
+  }
+  .purse span {
+    padding-inline: 4px;
+    font-size: 20px;
+  }
+  .guide ul {
+    font-size: 19px;
+  }
+  .facts dd {
+    font-size: 21px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  #forest[open] {
+    animation: none;
+  }
+}

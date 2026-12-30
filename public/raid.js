@@ -106,6 +106,7 @@
   })
   function paint(keep = false) {
     let y = keep ? panel.scrollTop : 0
+    const refocus = keepFocus(panel)
     panel.replaceChildren()
     funds = []
     lastGold = null
@@ -127,6 +128,7 @@
     if (R.run) battle()
     else if (R.last) result()
     else [lobby, shop, smith, supplies, workshop][area]()
+    refocus()
     panel.scrollTop = y
   }
   function field(i, both = false) {
@@ -617,7 +619,7 @@
       b = bosses[i]
     const area = field(i, true)
     const badges = add(area, 'div', 'duel')
-    meter(badges, '수호자 토리', f.hp, s.max, 'greenbar')
+    meter(badges, '수호자 ' + Actors.names[Actors.profile().icon], f.hp, s.max, 'greenbar')
     meter(badges, b.name + (p.phase ? '' : ' · 결계'), st.hp, st.max, p.phase ? 'red' : 'blue')
     add(area, 'span', 'round', f.turn + ' / 8턴')
     const plan = Raid.intent(R),

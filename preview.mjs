@@ -212,6 +212,11 @@ const types = {
   '.ico': 'image/x-icon',
 }
 createServer(async (req, res) => {
+  if (!URL.canParse(req.url, 'http://localhost')) {
+    res.writeHead(400)
+    res.end()
+    return
+  }
   const pathname = new URL(req.url, 'http://localhost').pathname
   res.setHeader('Cache-Control', 'no-store')
   if (pathname === '/_party' && req.method === 'POST') {

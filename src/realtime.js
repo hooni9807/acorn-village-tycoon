@@ -97,18 +97,40 @@ export async function connect(notify, network) {
         seat.profile.joined = (await get(seat.path)).child('joined').val()
         if (active === seat) await onDisconnect(seat.path).remove()
       } catch {
-        active = null
+        await revive(seat).catch(() => {
+          if (active === seat) active = null
+        })
       }
     }
     network(connected)
     if (connected) publish()
   })
+  // 혼자 기다리던 방장이 잠시 끊기면 빈방이 된다. 출발 전이라면 같은 초대 링크로 다시 연다.
+  async function revive(last) {
+    const path = ref(db, 'acornRooms/' + last.room)
+    const group = (await get(path)).val()
+    if (active !== last || group?.started || (group && group.tag !== last.profile.tag))
+      throw Error('STALE')
+    Object.assign(last.profile, { joined: serverTimestamp(), ready: false, gems: 0 })
+    await set(path, {
+      topic: last.topic,
+      tag: last.profile.tag,
+      players: { 0: { ...last.profile, at: serverTimestamp() } },
+    })
+    last.seat = '0'
+    last.path = ref(db, 'acornRooms/' + last.room + '/players/0')
+    last.profile.joined = (await get(last.path)).child('joined').val()
+    if (active === last) await onDisconnect(last.path).remove()
+  }
   return {
     uid,
     async join(room, icon, home, create, tag) {
       if (!connected) throw Error('OFFLINE')
       const seats = state[room]?.players || {}
-      const mine = Object.keys(seats).find((i) => seats[i]?.uid === uid)
+      const started = state[room]?.started || {}
+      const mine =
+        Object.keys(seats).find((i) => seats[i]?.uid === uid) ??
+        (create ? undefined : [0, 1, 2, 3, 4, 5].map(String).find((i) => started[i] === uid))
       for (let i = 0; i < (create ? 1 : 6); i++) {
         if (!create && mine != null && String(i) !== mine) continue
         const existing = seats[i]
@@ -151,7 +173,7 @@ export async function connect(notify, network) {
           await remove(path).catch(() => {})
           throw e
         }
-        active = { room, seat, path, profile }
+        active = { room, seat, path, profile, topic: create || state[room].topic }
         return seat
       }
       throw Error('FULL')

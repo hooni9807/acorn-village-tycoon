@@ -222,17 +222,17 @@ window.updateVillage = () => {
   hire.lastChild.data =
     '직원 ' + (V.staff.filter(Boolean).length + Number(!!Orchard.data().hired)) + '/4'
   if (view && (now() >= until || swap >= 0))
-    hint.textContent =
+    tipText =
       swap >= 0
         ? '바꿀 자리를 고르세요 · 같은 자리로 취소'
         : now() < historyEnd
           ? historyMsg
           : !V.staff[0]
             ? '농부 모리를 고용하면 수확을 맡길 수 있어요'
-            : '손님 만족도 ' + rate() + '% · 마을 매출 ' + V.income + '골드'
+            : '손님 만족도 ' + rate() + '% · 마을 매출 ' + won(V.income)
 }
 function villageMenu() {
-  let html = '<h2>' + ['마을 경영', '직원 사무소', types[V.lots[slot]]][page - 6] + '</h2>',
+  let html = '<h2>' + ['마을 경영', '직원 사무소', V.lots[slot] ? types[V.lots[slot]] : '시설 건설'][page - 6] + '</h2>',
     actions = []
   function add(name, sub, label, ok, fn) {
     html +=
@@ -253,15 +253,16 @@ function villageMenu() {
   }
   if (page === 6) {
     html +=
-      '<p>매력 ' +
-      charm() +
-      ' · 만족도 ' +
-      rate() +
-      '% · 손님 ' +
-      V.visits +
-      '명<br>누적 관광 매출 ' +
-      V.income +
-      '골드</p>'
+      '<dl class="facts">' +
+      [
+        ['매력', charm()],
+        ['만족도', rate() + '%'],
+        ['손님', V.visits.toLocaleString('ko-KR') + '명'],
+        ['관광 매출', won(V.income)],
+      ]
+        .map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>')
+        .join('') +
+      '</dl>'
     let target = 30 + V.prizes * 15
     if (V.prizes < 3)
       add(
@@ -290,12 +291,20 @@ function villageMenu() {
       () => (V.keep = !V.keep),
     )
     html +=
-      '<p>시설을 가까이 두면 매력이 올라요.<br>직판장 + 꽃밭 · 꽃밭 + 벌꿀집<br>카페 + 벌꿀집 · 카페 + 전망대</p><small>' +
-      V.log.slice(0, 3).join('<br>') +
-      '</small>'
+      '<section class="guide"><h3>가까이 두면 매력이 오르는 짝</h3><div class="pairs">' +
+      pairs.map(([a, b]) => '<span>' + types[a] + ' + ' + types[b] + '</span>').join('') +
+      '</div></section>' +
+      (V.log.length
+        ? '<section class="guide"><h3>최근 소식</h3><ul>' +
+          V.log
+            .slice(0, 3)
+            .map((line) => '<li>' + line + '</li>')
+            .join('') +
+          '</ul></section>'
+        : '')
   }
   if (page === 7) {
-    html += '<p>보유 ' + S.gold + '골드 · 방제 알바는 건당 급여가 있어요.</p>'
+    html += purse()
     staff.forEach((n, i) =>
       add(
         n,
@@ -337,12 +346,15 @@ function villageMenu() {
         '간식이 없어도 입장료 13골드와 만족도 획득',
       ]
     if (!id) {
-      html += '<p>시설 건설 · 보유 ' + S.gold + '골드</p>'
+      html += purse()
       types.forEach((name, i) => {
         if (i)
           add(
             name,
-            info[i] + ' · 매력 +' + (4 + i + 8 * around(slot).filter((j) => match(i, V.lots[j])).length),
+            info[i] +
+              ' <span class="gain">매력 +' +
+              (4 + i + 8 * around(slot).filter((j) => match(i, V.lots[j])).length) +
+              '</span>',
             cost[i] + '골드',
             S.gold >= cost[i],
             () => {
@@ -373,7 +385,7 @@ function villageMenu() {
       add('마을 경영', '손님 기록과 배치 조합 확인', '보기', true, () => (page = 6))
     }
   }
-  html += '<button>닫기</button>'
+  html += '<button class="book-close">닫기</button>'
   drawBook(html, actions)
 }
 window.addEventListener('load', animateTown)

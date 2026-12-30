@@ -569,7 +569,6 @@ const Actors = (() => {
       const key = JSON.stringify([i, asking, S.gold, counts])
       if (key === seen) return
       seen = key
-      const won = (n) => n.toLocaleString('ko-KR') + '골드'
       panel.querySelector('.cast-wallet').textContent = won(S.gold)
       animals.forEach((b, j) => {
         const c = counts[j]
@@ -688,6 +687,7 @@ const Actors = (() => {
     scene,
     sync,
     reward,
+    owned: () => cast.filter((_, i) => owns(i)).length,
     names: cast.map((c) => c[0]),
   }
 })()

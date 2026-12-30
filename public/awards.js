@@ -73,7 +73,7 @@ window.Awards = (() => {
       })
       Grove.pixel(b, 5)
       add(b, 'span', '', hours + '시간')
-      add(b, 'small', '', cost + '골드')
+      add(b, 'small', '', won(cost))
       b.setAttribute('aria-pressed', String(choice === i))
       b.disabled = active
     })
@@ -90,8 +90,8 @@ window.Awards = (() => {
       active
         ? '방역 중 · ' + Orchard.timeLeft()
         : S.gold < cost
-          ? cost - S.gold + '골드 부족'
-          : hours + '시간 방역 시작 · ' + cost + '골드',
+          ? won(cost - S.gold) + ' 부족'
+          : hours + '시간 방역 시작 · ' + won(cost),
       () => {
         if (!Orchard.purchase(choice)) return paint()
         say('농장 전체 방역을 시작했어요')
@@ -150,9 +150,10 @@ window.Awards = (() => {
       ][id - 1]()
       row.prepend(image)
       const text = add(row, 'div', 'honor-detail')
-      add(text, 'div', '', name)
+      const heading = add(text, 'div', 'honor-name', name)
       const friend = Actors.reward(id)
-      add(text, 'small', '', label + '  ' + n + '/' + goal + (friend ? ' · ' + friend + ' 해금' : ''))
+      if (friend) add(heading, 'span', 'honor-gift', friend + ' 해금')
+      add(text, 'small', '', label + '  ' + n + '/' + goal)
       const bar = add(text, 'div', 'honor-track')
       add(bar, 'i', '').style.width = (n * 100) / goal + '%'
       const b = action(
@@ -214,22 +215,27 @@ window.Awards = (() => {
   shortcut.id = 'titles'
   const toast = add(document.body, 'div', 'honor-toast')
   toast.role = 'status'
-  toast.hidden = true
+  // 열린 대화상자보다 위에 보이도록 최상위 레이어를 쓴다.
+  toast.popover = 'manual'
   let timeout
   function tick() {
     Actors.sync(progress)
     const unlocked = badges.filter(earned)
     if (unlocked.length !== known.length) {
-      const fresh = unlocked.find((b) => !known.includes(b))
+      const fresh = unlocked.filter((b) => !known.includes(b))
       known = unlocked
-      if (fresh) {
-        if (!panel.open) tab = Math.floor((fresh[0] - 1) / 4)
-        const friend = Actors.reward(fresh[0])
+      if (fresh.length) {
+        if (!panel.open) tab = Math.floor((fresh[0][0] - 1) / 4)
+        const friends = fresh.map((b) => Actors.reward(b[0])).filter(Boolean)
         toast.textContent =
-          '새 칭호 · ' + fresh[1] + '   /   ' + (friend ? friend + ' 캐릭터 해금' : '경영에서 달기')
-        toast.hidden = false
+          '새 칭호 · ' +
+          fresh.map((b) => b[1]).join(', ') +
+          '   /   ' +
+          (friends.length ? friends.join(', ') + ' 캐릭터 해금' : '경영에서 달기')
+        toast.hidePopover()
+        toast.showPopover()
         clearTimeout(timeout)
-        timeout = setTimeout(() => (toast.hidden = true), 3500)
+        timeout = setTimeout(() => toast.hidePopover(), 3500)
       }
     }
     const text = equipped() ? '대표 칭호 · ' + title(equipped()) : '업적과 칭호'

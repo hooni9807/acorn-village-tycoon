@@ -114,8 +114,8 @@ button:focus-visible,
 }
 @media (hover: hover) {
   button:hover:enabled {
-    filter: brightness(1.06);
-    transform: translateY(-3px);
+    /* 버튼을 움직이면 가장자리에서 커서가 벗어나 떨리므로 밝기만 바꾼다. */
+    filter: brightness(1.07) saturate(1.06);
   }
 }
 button:active:enabled {
