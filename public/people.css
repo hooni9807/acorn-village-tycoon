@@ -32,18 +32,19 @@
 }
 #status,
 #friends,
-#rest {
+#rest,
+#admin {
   width: min(500px, 95vw);
   background: linear-gradient(115deg, #fff9dd, #ffe6b0);
 }
-:is(#status, #friends, #rest) .grove-close {
+:is(#status, #friends, #rest, #admin) .grove-close {
   position: absolute;
   z-index: 2;
   top: 10px;
   right: 12px;
 }
 
-:is(#status, #friends, #rest) button:not(.danger) {
+:is(#status, #friends, #rest, #admin) button:not(.danger) {
   color: var(--ink);
 }
 .sheet .facts {
@@ -708,6 +709,139 @@
 }
 
 /* 세로 화면에서는 기존 버튼 아래 둘째 줄에 놓는다. */
+/* 운영자 화면 */
+#to-admin {
+  width: 100%;
+  min-height: 50px;
+  margin-bottom: 10px;
+}
+.admin-banner {
+  background:
+    linear-gradient(90deg, #4d2f6b 4%, #4d2f6beb 42%, #4d2f6b40 84%),
+    url(art/meadow.png) 40% 50% / cover;
+}
+.admin-banner canvas {
+  right: 19%;
+}
+.admin-banner .grove-heading {
+  text-align: left;
+}
+.admin-search {
+  width: 100%;
+  min-height: 46px;
+}
+.admin-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+  max-height: 216px;
+  overflow-y: auto;
+  padding: 2px 2px 5px;
+}
+.admin-people p {
+  margin: 0;
+}
+.admin-person {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
+  min-height: 56px;
+  padding: 6px 10px;
+  text-align: left;
+}
+.admin-person > span {
+  display: grid;
+  min-width: 0;
+}
+.admin-person b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-person small {
+  font-size: 16px;
+}
+.admin-person em {
+  flex: none;
+  padding: 1px 8px 2px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-style: normal;
+  color: #fff;
+  background: #a8521f;
+}
+.admin-person[aria-pressed='true'] {
+  background: linear-gradient(#e6d6fb, #cdb2f0);
+}
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 12px;
+}
+.admin-row.changed {
+  background: #ffe9a8;
+}
+.admin-row label {
+  font-size: 21px;
+}
+.admin-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.admin-input button {
+  min-height: 44px;
+  padding-inline: 8px;
+  font-size: 17px;
+}
+.admin-input :is(input, select) {
+  width: 132px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 20px;
+  text-align: right;
+  color: var(--ink);
+  background: #fff;
+}
+.admin-input select {
+  width: 160px;
+  text-align: left;
+}
+.admin-input [aria-invalid='true'] {
+  border-color: #b3261e;
+}
+.admin-bar {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+  padding: 10px 16px 14px;
+  border-top: 2px solid var(--line);
+  background: #fff3cf;
+}
+.admin-bar p {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+}
+.admin-bar .wrong {
+  color: #a3221a;
+}
+.admin-bar button {
+  min-height: 48px;
+}
+
 @media (max-aspect-ratio: 6/5), (max-width: 760px) {
   .quests,
   aside {
@@ -830,6 +964,9 @@
   }
 }
 @media (max-width: 350px) {
+  .admin-banner canvas {
+    display: none;
+  }
   .stat-intro h2 span {
     display: none;
   }
@@ -915,5 +1052,43 @@
   .stat-hero {
     min-height: 0;
     padding-block: 9px;
+  }
+}
+@media (max-width: 520px) {
+  .admin-row:has(button) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+  }
+  .admin-row:has(button) input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+  }
+}
+@media (max-height: 600px) {
+  .admin-people {
+    max-height: 136px;
+  }
+  .admin-bar {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    padding-block: 7px 9px;
+  }
+  .admin-bar p {
+    grid-column: auto;
+    text-align: left;
+    font-size: 16px;
+  }
+  .admin-bar button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 350px) {
+  .admin-row:has(button) .admin-input {
+    flex-wrap: wrap;
+  }
+  .admin-row:has(button) input {
+    flex: 1 0 100%;
   }
 }

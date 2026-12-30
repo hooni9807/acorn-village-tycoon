@@ -45,6 +45,7 @@ const scripts = [
   'status',
   'friends',
   'records',
+  'admin',
 ]
 const brief = (text) => {
   info.textContent = text
@@ -188,6 +189,7 @@ async function logout() {
     await window.leaveChannel?.()
     await window.Friends?.leave().catch(() => {})
     window.Records?.stop()
+    window.Admin?.stop()
     unsubscribe?.()
     await api.logout()
     location.reload()
