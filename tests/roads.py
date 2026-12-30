@@ -99,7 +99,37 @@ with sync_playwright() as pw:
     js("Roads.enter();Roads.show(1)")
     assert page.locator(".road-turn .dot").is_visible()
     page.click(".road-turn")
+    assert page.locator(".journey").get_attribute("data-scene") == "wood"
+    page.locator(".journey").click(position=dict(x=30, y=400))
+    page.wait_for_selector(".journey", state="detached")
     assert js("Roads.place()") == 0
+
+    # 지도 사이의 길마다 탈것이 다르고, 왼쪽 지도로 갈 때는 반대로 흐른다.
+    js("moveTo(true)")
+    for button, key, ride, back in (
+        ("#to-farm", "farm", "cart", False),
+        ("#to-roads", "roads", "balloon", False),
+        (".road-turn", "alley", "run", False),
+        (".road-turn", "wood", "deer", True),
+        ("#to-town", "town", "walk", True),
+        ("#to-roads", "roads", "balloon", False),
+        ("#to-farm", "farm", "cart", True),
+        ("#to-town", "town", "walk", True),
+    ):
+        page.click(button)
+        trip = page.locator(".journey")
+        assert trip.get_attribute("data-scene") == key
+        assert ("back" in trip.get_attribute("class")) == back, key
+        assert trip.locator(".ride-" + ride).count() == 1
+        assert js("[...document.querySelectorAll('.strip.land .strip-item')].length") >= 5
+        if os.getenv("CAPTURE"):
+            for i in range(3):
+                page.wait_for_timeout(80 if not i else 450)
+                page.screenshot(path=Path(os.environ["CAPTURE"]) / f"trip-{key}-{int(back)}-{i}.png")
+        page.locator(".journey").click(position=dict(x=30, y=400))
+        page.wait_for_selector(".journey", state="detached")
+        assert js("view") == (key == "town") if key in ("town", "farm") else js("Roads.open()")
+    js("Roads.enter()")
     # 매력과 직원 수는 장소 이름 아래에서 계속 갱신된다.
     js("Roads.show(1);V.staff[0]=true;render()")
     assert "직원 1/4" in page.locator("#to-staff").inner_text()
@@ -134,4 +164,4 @@ with sync_playwright() as pw:
     assert page.locator("#friends[open]").count() and not page.locator(".journey").count()
     assert not errors, errors
     browser.close()
-print("위쪽 버튼 정리, 갈래 9곳과 장면, 건너뛰기, 단축키, 알림 수, 화면 크기 9종 확인")
+print("위쪽 버튼 정리, 지도 사이의 탈것과 방향, 갈래 9곳과 장면, 건너뛰기, 단축키, 알림 수, 화면 크기 9종 확인")

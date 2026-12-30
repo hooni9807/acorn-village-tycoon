@@ -235,6 +235,7 @@ window.Roads = (() => {
     place = next
     pads.forEach((pad, i) => (pad.hidden = i !== place))
     turn.children[1].textContent = junctions[place].other
+    turn.dataset.road = place ? 'wood' : 'alley'
     root.ariaLabel = junctions[place].name
     paint()
     if (!Paint.still.matches) field.animate([{ opacity: 0, transform: `translateX(${place ? 60 : -60}px)` }, { opacity: 1, transform: 'none' }], 320)
@@ -265,6 +266,77 @@ window.Roads = (() => {
     e.innerHTML = html
     return e
   }
+  const grown = (stage) => {
+    const cv = document.createElement('canvas')
+    Paint.tree(cv, stage)
+    return cv
+  }
+  const homes = {
+    town: () => [Paint.shop(1), Paint.shop(2)],
+    farm: () => [grown(4), Paint.prop(5)],
+    roads: () => [Paint.prop(1)],
+    wood: () => [Paint.portIcon(4), Paint.prop(1)],
+    alley: () => [Paint.shop(5), Paint.item(11)],
+  }
+  const cloud = '<svg viewBox="0 0 120 56"><path d="M20 50Q2 50 5 36Q8 24 24 27Q28 6 50 9Q68 10 72 24Q92 14 100 30Q118 32 114 44Q112 50 100 50Z" fill="#fffdf6" stroke="#8cc4dc" stroke-width="2.5"/><path d="M22 44H96" stroke="#d5edf5" stroke-width="5" stroke-linecap="round"/></svg>'
+  const butterfly = '<svg viewBox="0 0 40 32"><path d="M20 17Q8 -2 3 8Q0 18 18 18Q4 22 9 28Q16 32 20 19Q24 32 31 28Q36 22 22 18Q40 18 37 8Q32 -2 20 17Z" fill="#9adcff" stroke="#3b4f78" stroke-width="2"/><path d="M20 12V25" stroke="#3b4f78" stroke-width="3" stroke-linecap="round"/></svg>'
+  const here = () => (root.hidden ? (view ? 'town' : 'farm') : place ? 'alley' : 'wood')
+  // 지도 사이의 이동: 땅과 건물이 함께 흐르고 먼 나무와 앞쪽 수풀은 다른 빠르기로 움직인다.
+  function voyage(stage, key, from) {
+    const { ride, pass } = scenes[key]
+    const world = make('div', 'journey-world')
+    const layer = (cls, arts) => {
+      const box = make('div', 'strip ' + cls)
+      for (const [x, art, size = 1] of arts) {
+        const item = make('span', 'strip-item')
+        item.append(art)
+        item.style.cssText = `--x:${x};--size:${size}`
+        box.append(item)
+      }
+      return box
+    }
+    const woods = (list) => list.map(([x, size]) => {
+      const img = new Image()
+      img.src = oak.src
+      img.alt = ''
+      return [x, img, size]
+    })
+    const [left, leftSide] = homes[from](),
+      [right, rightSide] = homes[key]()
+    const land = layer('land', [
+      [0.12, left],
+      ...(leftSide ? [[-0.2, leftSide, 0.8]] : []),
+      ...pass().map((art, i) => [0.62 + i * 0.4, art, i === 1 ? 0.95 : 0.72]),
+      [1.94, right, 1.12],
+      ...(rightSide ? [[2.24, rightSide, 0.8]] : []),
+    ])
+    land.prepend(make('div', 'strip-road'))
+    const far = layer('far', woods([[0, 0.6], [0.24, 0.45], [0.52, 0.62], [0.8, 0.42], [1.02, 0.6], [1.3, 0.5], [1.56, 0.62]]))
+    const near = layer('near', woods([[0.45, 1.5], [1.35, 1.7], [2.3, 1.5], [3.2, 1.6]]))
+    const party = make('div', 'party ride-' + ride)
+    const add = (cls, art) => {
+      const box = make('span', cls)
+      box.append(art)
+      party.append(box)
+    }
+    if (ride === 'balloon') add('vehicle', Paint.prop(3))
+    if (ride === 'cart') {
+      add('vehicle', Paint.prop(4))
+      for (let i = 0; i < 4; i++) add('dust', '')
+    }
+    if (ride === 'walk') {
+      add('friend one', cast({ icon: 1, wear: '231' }))
+      add('friend two', cast({ icon: 8, wear: '130' }))
+    }
+    if (ride === 'deer') add('pet', Paint.portIcon(3, true))
+    if (ride === 'run') for (let i = 0; i < 3; i++) add('dust', '')
+    add('me', cast())
+    world.append(far)
+    if (ride === 'balloon') for (let i = 0; i < 4; i++) world.append(Object.assign(markup(cloud), { className: 'cloud c' + i }))
+    if (ride === 'deer') for (let i = 0; i < 3; i++) world.append(Object.assign(markup(butterfly), { className: 'flutter f' + i }))
+    world.append(land, party, near)
+    stage.append(world)
+  }
   const scenes = {
     port: { bg: 'port', name: '별빛 항구', fx: 'dot', colors: ['#fff6c9', '#ffffff'], extras: () => [['ship', Paint.portIcon(0)], ['bird a', markup(gull)], ['bird b', markup(gull)]] },
     raid: { bg: 'raid', name: '수호단 본부', fx: 'dot', rise: true, colors: ['#ffb13d', '#ff6a2b', '#ffe08a'], extras: () => [['bird a', markup(bat)], ['bird b', markup(bat)], ['boss', make('span', 'monster')]] },
@@ -275,40 +347,51 @@ window.Roads = (() => {
     staff: { bg: 'staff', name: '직원 사무소', fx: 'star', rise: true, colors: ['#ffe27a', '#fff6cf'], extras: () => [['partner', cast({ icon: 8, wear: '130' })]] },
     album: { bg: 'friends', name: '꾸미기 공방', fx: 'star', colors: ['#ff9ab8', '#ffd34f', '#9ad8ff'], extras: () => [['pop a', Paint.prop(0)], ['pop b', Paint.prop(2)], ['pop c', Paint.prop(5)]] },
     friends: { bg: 'friends', name: '친구 우체통', fx: 'heart', rise: true, colors: ['#ff8fa6', '#ffb3cf', '#fff4e0'], extras: () => [['meet', cast({ icon: 1, wear: '501' }, 'wave')], ['bird a', markup('<svg viewBox="0 0 24 24">' + particle.mail.replace('COLOR', '#fff6d2') + '</svg>')]] },
-    town: { bg: 'friends', name: '도토리 마을', fx: 'leaf', colors: ['#8fd65c', '#ffb3cf'], brief: true, extras: () => [['tower', Paint.shop(1)]] },
-    farm: { bg: 'friends', name: '도토리 농장', fx: 'leaf', colors: ['#ffc94d', '#8fd65c'], brief: true, extras: () => [['tower', Paint.prop(5)]] },
-    roads: { bg: 'trail', name: '갈림길', fx: 'leaf', colors: ['#8fd65c', '#ffc94d'], brief: true },
+    // 지도 사이의 길. 지나치는 풍경과 탈것을 길마다 달리한다.
+    town: { bg: 'friends', name: '도토리 마을', fx: 'leaf', colors: ['#ffb3cf', '#ffd98c'], map: 0, ride: 'walk', pass: () => [Paint.prop(2), Paint.prop(0), Paint.shop(2)] },
+    farm: { bg: 'friends', name: '도토리 농장', fx: 'leaf', colors: ['#ffc94d', '#8fd65c'], map: 1, ride: 'cart', pass: () => [Paint.prop(5), grown(3), Paint.prop(5)] },
+    roads: { bg: 'friends', name: '갈림길', fx: 'dot', colors: ['#ffffff', '#fff6c9'], map: 2, ride: 'balloon', pass: () => [Paint.shop(4), Paint.portIcon(1), grown(4)] },
+    wood: { bg: 'trail', name: '숲 갈림길', fx: 'leaf', colors: ['#8fd65c', '#ffc94d', '#f58a3c'], map: 2, ride: 'deer', pass: () => [Paint.prop(1), Paint.portIcon(2), Paint.prop(2)] },
+    alley: { bg: 'friends', name: '마을 골목', fx: 'dot', rise: true, colors: ['#ffe27a', '#fff6cf'], map: 3, ride: 'run', pass: () => [Paint.prop(2), Paint.shop(3), Paint.prop(2)] },
   }
   const stock = {}
   // 장면이 빈 화면으로 시작하지 않도록 배경을 미리 받는다.
   const preload = (...keys) => keys.forEach((key) => (stock[scenes[key].bg] ??= picture(scenes[key].bg)))
   function scene(key) {
-    const { bg, name, fx, colors, rise, extras, brief } = scenes[key]
+    const { bg, name, fx, colors, rise, extras, map } = scenes[key]
+    const between = map != null,
+      from = here()
     const stage = make('div', 'journey')
     stage.dataset.scene = key
-    if (brief) stage.classList.add('brief')
+    if (between) stage.classList.add('between')
+    // 왼쪽 지도로 돌아갈 때는 장면 전체가 반대로 흐른다.
+    if (between && map < scenes[from].map) stage.classList.add('back')
     const sky = make('div', 'journey-sky')
     sky.style.backgroundImage = `url(art/roads/${bg}.webp)`
-    const road = make('div', 'journey-road')
     const air = make('div', 'journey-air')
-    for (let i = 0; i < (brief ? 9 : 18); i++) {
+    for (let i = 0; i < (between ? 11 : 18); i++) {
       const bit = make('i', rise ? 'rise' : '')
       bit.innerHTML = '<svg viewBox="0 0 24 24">' + particle[fx].replace('COLOR', colors[i % colors.length]) + '</svg>'
       bit.style.cssText = `left:${(i * 41 + 7) % 100}%;width:${11 + ((i * 7) % 15)}px;animation-delay:-${((i * 53) % 100) / 45}s;animation-duration:${1.7 + (i % 4) * 0.35}s`
       air.append(bit)
     }
-    stage.append(sky, road)
+    stage.append(sky)
+    if (between) voyage(stage, key, from)
+    else stage.append(make('div', 'journey-road'))
     for (const [cls, art] of extras?.() || []) {
       const box = make('span', 'journey-extra ' + cls)
       box.append(art)
       stage.append(box)
     }
-    const walker = make('span', 'journey-hero')
-    walker.append(cast())
+    if (!between) {
+      const walker = make('span', 'journey-hero')
+      walker.append(cast())
+      stage.append(walker)
+    }
     const sign = make('div', 'journey-sign')
     sign.setAttribute('role', 'status')
-    sign.append(make('b', '', name), make('small', '', brief ? '이동 중' : '화면을 누르면 바로 도착해요'))
-    stage.append(walker, air, sign)
+    sign.append(make('b', '', name), make('small', '', '화면을 누르면 바로 도착해요'))
+    stage.append(air, sign)
     stage.ariaLabel = name + '(으)로 이동 중'
     document.body.append(stage)
     return new Promise((done) => {
@@ -327,7 +410,7 @@ window.Roads = (() => {
         e.stopPropagation()
         finish()
       }
-      const timer = setTimeout(finish, brief ? 850 : 1700)
+      const timer = setTimeout(finish, between ? 2100 : 1700)
       stage.onclick = finish
       addEventListener('keydown', skip, true)
     })
@@ -375,7 +458,8 @@ window.Roads = (() => {
   townBtn.dataset.road = 'town'
   farmBtn.dataset.road = 'farm'
   door.dataset.road = 'roads'
-  preload('town', 'farm', 'roads')
+  preload('town', 'farm', 'roads', 'wood')
+  Paint.portIcon(3, true)
   function enter() {
     root.hidden = false
     main.classList.add('crossing')

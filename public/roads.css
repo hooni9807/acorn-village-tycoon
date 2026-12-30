@@ -551,6 +551,325 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   }
 }
 
+/* 지도 사이의 이동: 한 화면 너비(--w)를 기준으로 네 겹이 다른 빠르기로 흐른다 */
+.between {
+  --w: 100vw;
+  --go: -1.3;
+  --time: 2.05s;
+  --house: min(42vw, 33dvh);
+}
+.journey-world {
+  position: absolute;
+  inset: 0;
+}
+.between .journey-sky {
+  left: -7%;
+  right: -7%;
+  width: auto;
+  animation: drift var(--time) ease-in-out both;
+}
+@keyframes drift {
+  from {
+    transform: translateX(5%);
+  }
+  to {
+    transform: translateX(-5%);
+  }
+}
+/* 땅이 멀어져도 들판이 이어지도록 하늘 그림을 아래까지 깐다 */
+[data-scene='roads'] .journey-sky {
+  height: 92%;
+}
+.back :is(.journey-sky, .journey-world) {
+  scale: -1 1;
+}
+.strip {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 100%;
+  animation: stream var(--time) cubic-bezier(0.45, 0.05, 0.4, 1) both;
+}
+@keyframes stream {
+  to {
+    transform: translateX(calc(var(--w) * var(--go) * var(--speed, 1)));
+  }
+}
+.strip-item {
+  position: absolute;
+  bottom: 21%;
+  left: calc(var(--w) * var(--x));
+  width: calc(var(--house) * var(--size));
+  translate: -50%;
+  filter: drop-shadow(0 6px 2px #2f4d1b55);
+}
+.strip-item > * {
+  display: block;
+  width: 100%;
+}
+.strip-road {
+  position: absolute;
+  left: calc(var(--w) * -0.6);
+  bottom: 0;
+  width: calc(var(--w) * 4);
+  height: 24%;
+  background: url(art/roads/path.webp) 0 0 / auto 100% repeat-x;
+  box-shadow: 0 -8px 20px #1d3d1a55;
+}
+.strip.far {
+  --speed: 0.42;
+  filter: brightness(0.94) saturate(0.75);
+  opacity: 0.92;
+}
+.strip.far .strip-item {
+  bottom: 23.5%;
+}
+.strip.near {
+  --speed: 1.75;
+}
+.strip.near .strip-item {
+  bottom: calc(var(--house) * -0.92);
+  filter: brightness(0.62) blur(1.5px);
+}
+.party {
+  position: absolute;
+  z-index: 3;
+  left: 42%;
+  bottom: 10.5%;
+  width: clamp(96px, min(27vw, 21dvh), 190px);
+  translate: -50%;
+}
+.party > span {
+  position: absolute;
+  bottom: 0;
+  display: block;
+  width: 100%;
+}
+.party > span > * {
+  display: block;
+  width: 100%;
+}
+.party .me,
+.party .friend {
+  filter: drop-shadow(0 6px 2px #3a271455);
+}
+.party .friend {
+  width: 76%;
+}
+.party .one {
+  left: -74%;
+  bottom: 9%;
+}
+.party .two {
+  left: -134%;
+  width: 66%;
+}
+/* 농장: 수레를 끌고 덜컹덜컹 */
+.ride-cart {
+  left: 58%;
+}
+.ride-cart .vehicle {
+  left: -128%;
+  bottom: 2%;
+  width: 150%;
+  transform-origin: 50% 90%;
+  animation: rattle 0.3s ease-in-out infinite;
+}
+@keyframes rattle {
+  25% {
+    transform: translateY(-5px) rotate(-1.4deg);
+  }
+  75% {
+    transform: translateY(-1px) rotate(1.2deg);
+  }
+}
+.party .dust {
+  left: -122%;
+  bottom: -2%;
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f3d59acc;
+  animation: puff 0.75s ease-out infinite;
+}
+.party .dust:nth-of-type(3) {
+  animation-delay: -0.2s;
+}
+.party .dust:nth-of-type(4) {
+  left: -60%;
+  animation-delay: -0.4s;
+}
+.party .dust:nth-of-type(5) {
+  left: -70%;
+  animation-delay: -0.58s;
+}
+.ride-run .dust {
+  left: -4%;
+}
+.ride-run .dust:nth-of-type(2) {
+  animation-delay: -0.25s;
+}
+.ride-run .dust:nth-of-type(3) {
+  left: 2%;
+  animation-delay: -0.5s;
+}
+@keyframes puff {
+  from {
+    transform: scale(0.2);
+  }
+  to {
+    transform: translate(-90%, -60%) scale(1.25);
+    opacity: 0;
+  }
+}
+.ride-run .me {
+  rotate: 5deg;
+}
+.ride-run .actor {
+  --beat: 0.3s !important;
+}
+/* 갈림길: 열기구로 떠올랐다가 이정표 앞에 내린다 */
+.ride-balloon {
+  left: 31%;
+  z-index: 4;
+  animation: lift var(--time) ease-in-out both;
+}
+.ride-balloon .vehicle {
+  left: -55%;
+  bottom: -6%;
+  width: 210%;
+  animation: rock 1.5s ease-in-out infinite;
+}
+.ride-balloon .me {
+  left: 24%;
+  bottom: 7%;
+  width: 52%;
+  animation: rock 1.5s ease-in-out infinite;
+}
+@keyframes lift {
+  12% {
+    transform: none;
+  }
+  48%,
+  58% {
+    transform: translateY(var(--rise, -27dvh));
+  }
+  100% {
+    transform: none;
+  }
+}
+[data-scene='roads'] :is(.strip.land, .strip.far, .strip.near) {
+  animation-name: stream-below;
+}
+@keyframes stream-below {
+  48%,
+  58% {
+    bottom: -15%;
+  }
+  to {
+    transform: translateX(calc(var(--w) * var(--go) * var(--speed, 1)));
+  }
+}
+.journey-world .cloud {
+  position: absolute;
+  z-index: 2;
+  left: 108%;
+  top: 30%;
+  width: min(46vw, 34dvh);
+  animation: cross 1.7s linear both;
+}
+.journey-world .c1 {
+  z-index: 5;
+  top: 56%;
+  width: min(34vw, 26dvh);
+  animation-delay: 0.25s;
+  animation-duration: 1.2s;
+}
+.journey-world .c2 {
+  top: 42%;
+  width: min(27vw, 20dvh);
+  animation-delay: 0.45s;
+}
+.journey-world .c3 {
+  z-index: 5;
+  top: 25%;
+  width: min(56vw, 38dvh);
+  animation-delay: 0.7s;
+  animation-duration: 1.25s;
+}
+@keyframes cross {
+  to {
+    left: -60%;
+  }
+}
+/* 숲: 아기 사슴이 나란히 뛰고 나비가 앞장선다 */
+.ride-deer .pet {
+  left: -92%;
+  width: 96%;
+  animation: bound 0.52s ease-in-out infinite;
+}
+@keyframes bound {
+  45% {
+    transform: translateY(-24%) rotate(-6deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+}
+.journey-world .flutter {
+  position: absolute;
+  z-index: 4;
+  left: 60%;
+  top: 55%;
+  width: 38px;
+  animation:
+    bound 0.8s ease-in-out infinite,
+    lead 2s ease-in-out both;
+}
+.journey-world .f1 {
+  left: 72%;
+  top: 47%;
+  width: 27px;
+  animation-delay: -0.3s, 0.1s;
+}
+.journey-world .f2 {
+  left: 50%;
+  top: 43%;
+  width: 22px;
+  animation-delay: -0.5s, 0.2s;
+}
+@keyframes lead {
+  from {
+    translate: -50vw 9dvh;
+  }
+}
+/* 시간대: 마을은 노을, 농장은 한낮, 골목은 등불 켜진 저녁 */
+[data-scene='town'] .journey-sky:before {
+  background: linear-gradient(#ff8f73e6, #ffbf8ae0 34%, #ffe3a8cc 54%, #ffd98c4d 72%, #ffc97a40);
+}
+[data-scene='farm'] .journey-sky:before {
+  background: radial-gradient(circle at 76% 24%, #fffbd2, #ffe27a99 9%, #ffe27a33 26%, #fff0 48%);
+}
+[data-scene='alley'] .journey-sky {
+  filter: brightness(0.44) hue-rotate(34deg) saturate(1.1);
+}
+[data-scene='alley'] :is(.strip-road, .far, .near) {
+  filter: brightness(0.5) hue-rotate(28deg) saturate(0.8);
+}
+[data-scene='alley'] .land .strip-item {
+  filter: drop-shadow(0 0 20px #ffd76bb0);
+}
+
+@media (min-aspect-ratio: 6/5) {
+  .between {
+    --w: 72vw;
+    --house: min(25vw, 42dvh);
+    --rise: -20dvh;
+  }
+  .ride-balloon {
+    left: 28%;
+  }
+}
 @media (max-aspect-ratio: 6/5) {
   .junction {
     inset-block: calc(var(--top) + clamp(150px, 41vw, 186px)) calc(var(--bottom) + var(--dock) + 62px);
