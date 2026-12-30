@@ -1,7 +1,13 @@
 // 파이어베이스 에뮬레이터의 3채널에서 권한과 충돌 처리를 확인한다.
 import assert from 'node:assert/strict'
 import { initializeApp, deleteApp } from 'firebase/app'
-import { getAuth, connectAuthEmulator, signInAnonymously } from 'firebase/auth'
+import {
+  getAuth,
+  connectAuthEmulator,
+  signInAnonymously,
+  signInWithCredential,
+  GoogleAuthProvider,
+} from 'firebase/auth'
 import {
   getDatabase,
   goOffline,
@@ -27,7 +33,20 @@ async function player(seat) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectDatabaseEmulator(db, '127.0.0.1', 9000)
   const path = (key) => ref(db, 'acornRooms/3/' + key)
-  const uid = (await signInAnonymously(auth)).user.uid
+  if (seat === '0') {
+    await signInAnonymously(auth)
+    await assert.rejects(get(path('tree')), /permission.denied/i)
+    await assert.rejects(get(ref(db, 'villages/' + auth.currentUser.uid)), /permission.denied/i)
+  }
+  // 인증 에뮬레이터가 지원하는 가상 Google 사용자다.
+  const credential = GoogleAuthProvider.credential(
+    JSON.stringify({
+      sub: 'local-player-' + seat,
+      email: 'test-' + seat + '@example.test',
+      email_verified: true,
+    }),
+  )
+  const uid = (await signInWithCredential(auth, credential)).user.uid
   const me = path('players/' + seat)
   const profile = {
     uid,
@@ -43,7 +62,7 @@ async function player(seat) {
   }
   users.push({ app, me })
   await set(me, profile)
-  return { uid, path, profile, seat }
+  return { uid, path, profile, seat, db }
 }
 try {
   const a = await player('0')
@@ -54,6 +73,16 @@ try {
   await assert.rejects(play(a, n, '1'), /permission_denied/i)
   const b = await player('1'),
     c = await player('2')
+  const own = ref(a.db, 'villages/' + a.uid)
+  const other = ref(b.db, 'villages/' + a.uid)
+  const currentVersion = (await get(own)).val()?.version || 0
+  const body = { version: currentVersion + 1, updated: serverTimestamp(), payload: '{"gold":100}' }
+  await set(own, body)
+  await assert.rejects(get(other), /permission.denied/i)
+  await assert.rejects(set(other, { ...body, version: body.version + 1 }), /permission.denied/i)
+  await assert.rejects(set(own, body), /permission.denied/i)
+  await assert.rejects(remove(own), /permission.denied/i)
+  console.log('익명 사용자, 다른 계정 읽기와 쓰기, 오래된 저장 및 삭제 차단 확인')
   await assert.rejects(set(a.path('players/1'), a.profile), /permission_denied/i)
   await assert.rejects(set(a.path('players/6'), a.profile), /permission_denied/i)
   await assert.rejects(play(b, n + 1), /permission_denied/i)

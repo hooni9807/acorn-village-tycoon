@@ -199,7 +199,7 @@ function ticket() {
   logLine(item + ' +' + money + '골드 · ' + (good ? '손님이 만족했어요' : '판매할 간식이 부족해요'))
 }
 function operate() {
-  if (window.lessonActive) return
+  if (window.lessonActive || window.villageAccount.paused) return
   let t = now(),
     changed = false
   if (t >= work && V.staff[0]) {

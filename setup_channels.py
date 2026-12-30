@@ -1,17 +1,18 @@
-"""구글 클라우드 셸에서 이 게임 전용 프로젝트에 채널을 설정하고 배포한다."""
+"""구글 클라우드 셸에서 이 게임 전용 프로젝트에 구글 로그인과 채널을 설정하고 배포한다."""
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import time
+import tempfile
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
 PROJECT = "acorn-village-tycoon-9807"
 CONSOLE = f"https://console.firebase.google.com/project/{PROJECT}"
-AUTH = f"https://identitytoolkit.googleapis.com/admin/v2/projects/{PROJECT}/config"
+AUTH = f"https://identitytoolkit.googleapis.com/admin/v2/projects/{PROJECT}/defaultSupportedIdpConfigs/google.com"
 DATABASE = f"https://firebasedatabase.googleapis.com/v1beta/projects/{PROJECT}/locations"
 PROJECT_INFO = f"https://firebase.googleapis.com/v1beta1/projects/{PROJECT}"
 CLI = ["firebase"] if shutil.which("firebase") else ["npx", "--yes", "firebase-tools@16.0.1"]
@@ -31,24 +32,59 @@ def request(url, method="GET", payload=None):
 def check_rules(rules):
     # 다른 앱의 규칙은 덮어쓰지 않는다. 기존 게임 규칙과 잠금 모드만 허용한다.
     expected = json.loads(Path("database.rules.json").read_text())["rules"]
-    if rules == expected or (isinstance(rules, dict) and
+    previous = {"acornRooms": json.loads(json.dumps(expected["acornRooms"]).replace(
+        " && auth.token.firebase.sign_in_provider === 'google.com'", ""))}
+    if rules in (expected, previous) or (isinstance(rules, dict) and
                             set(rules) <= {".read", ".write"} and
                             all(value in (False, "false") for value in rules.values())):
         return
     raise SystemExit("기존 데이터베이스 규칙을 보호하기 위해 중단했어요. 규칙을 먼저 확인하세요.")
 
 
+def configure_google():
+    """기존 OAuth 설정은 유지하고 처음 설정할 때만 지원 주소를 확인한다."""
+    link = f"{CONSOLE}/authentication/providers"
+    try:
+        if request(AUTH).get("enabled"):
+            print("기존 구글 로그인 설정을 사용합니다.")
+            return
+    except HTTPError as error:
+        if error.code not in (400, 404):
+            raise SystemExit(f"구글 로그인 설정을 확인하세요. (HTTP {error.code})\n{link}") from None
+    account = subprocess.check_output(["gcloud", "config", "get-value", "account"], text=True).strip()
+    if "@" not in account or account.endswith(".gserviceaccount.com"):
+        raise SystemExit(f"구글 로그인 제공업체를 켜고 지원 이메일을 선택한 뒤 다시 실행하세요.\n{link}")
+    print("구글 로그인 동의 화면에 사용자 지원 이메일이 표시될 수 있어요.")
+    if input(f"{account} 주소를 사용하려면 y를 입력하세요. ").lower().strip() != "y":
+        raise SystemExit(f"원하는 지원 이메일을 선택한 뒤 다시 실행하세요.\n{link}")
+    # 깃 저장소에 계정 주소가 남지 않도록 임시 설정을 사용한다.
+    config = {"auth": {"providers": {"googleSignIn": {
+        "oAuthBrandDisplayName": "Acorn Village Tycoon",
+        "supportEmail": account,
+        "authorizedRedirectUris": [
+            f"https://{PROJECT}.firebaseapp.com/__/auth/handler",
+            f"https://{PROJECT}.web.app/__/auth/handler",
+        ],
+    }}}}
+    with tempfile.NamedTemporaryFile(mode="w", dir=".", prefix=".account-", suffix=".json") as tmp:
+        json.dump(config, tmp)
+        tmp.flush()
+        command = ["npx", "--yes", "firebase-tools@16.0.1", "deploy", "--only", "auth",
+                   "--config", tmp.name, "--project", PROJECT, "--non-interactive"]
+        if subprocess.run(command).returncode:
+            raise SystemExit(f"콘솔에서 구글 로그인을 켠 뒤 다시 실행하세요.\n{link}")
+    try:
+        if request(AUTH).get("enabled"):
+            return
+    except HTTPError:
+        pass
+    raise SystemExit(f"구글 로그인 활성화를 확인한 뒤 다시 실행하세요.\n{link}")
+
+
 def configure():
-    print("게임 프로젝트에 익명 로그인과 실시간 데이터베이스를 준비합니다.", flush=True)
+    print("게임 프로젝트에 구글 로그인과 실시간 데이터베이스를 준비합니다.", flush=True)
     subprocess.run(["gcloud", "services", "enable", "identitytoolkit.googleapis.com",
                     "firebasedatabase.googleapis.com", "--project", PROJECT], check=True)
-    try:
-        if not request(AUTH).get("signIn", {}).get("anonymous", {}).get("enabled"):
-            request(AUTH + "?updateMask=signIn.anonymous.enabled", "PATCH",
-                    {"signIn": {"anonymous": {"enabled": True}}})
-    except HTTPError as error:
-        raise SystemExit(f"익명 로그인을 켠 뒤 다시 실행하세요. (HTTP {error.code})\n"
-                         f"{CONSOLE}/authentication/providers") from None
     try:
         current = request(PROJECT_INFO).get("resources", {}).get("realtimeDatabaseInstance")
         if current:
@@ -74,12 +110,13 @@ def main():
         raise SystemExit("구글 클라우드 셸에서 실행하세요.")
     if any(os.environ.get(k) for k in ("FIREBASE_DATABASE_EMULATOR_HOST","FIREBASE_AUTH_EMULATOR_HOST")):
         raise SystemExit("에뮬레이터 연결을 해제한 후 실행하세요.")
-    configure()
     check = [*CLI, "hosting:sites:list", "--project", PROJECT, "--non-interactive"]
     if subprocess.run(check, stdout=subprocess.DEVNULL).returncode:
         print("새 인증 링크를 열고 터미널의 인증 코드 입력란에만 코드를 붙여 넣으세요.")
         subprocess.run([*CLI, "login", "--no-localhost", "--reauth"], check=True)
         subprocess.run(check, check=True)
+    configure()
+    configure_google()
     subprocess.run([*CLI, "deploy", "--only", "database,hosting", "--project", PROJECT,
                     "--non-interactive"], check=True)
     site = f"https://{PROJECT}.web.app"

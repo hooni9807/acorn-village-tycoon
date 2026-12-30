@@ -6,7 +6,7 @@ function scene() {
   document.body.dataset.season = Math.floor((day() - 1) / 4) % 4
 }
 const now = () => Date.now(),
-  state = JSON.parse(localStorage.tycoon || 'null') || {
+  state = window.villageAccount.initial || {
     start: now(),
     gold: 120,
     nuts: 2,
@@ -33,7 +33,7 @@ let page = -1,
   until = 0,
   notice = ''
 function save() {
-  localStorage.tycoon = JSON.stringify(S)
+  window.villageAccount.save(JSON.stringify(S))
 }
 function beep() {
   if (sound)

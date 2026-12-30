@@ -3,8 +3,9 @@ import os
 import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from session import login, ready
 
-url = os.getenv('GAME_URL', (Path(__file__).resolve().parents[1] / 'public/index.html').as_uri())
+url = os.getenv('GAME_URL', 'http://127.0.0.1:3000/')
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.getenv('CHROME_PATH') or shutil.which('chromium'))
     page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
@@ -13,6 +14,7 @@ with sync_playwright() as p:
     page.on('requestfailed', lambda req: errors.append(req.url))
     page.set_default_timeout(4500)
     page.goto(url)
+    login(page)
     js = page.evaluate
 
     def click(selector, n=0):
@@ -23,6 +25,7 @@ with sync_playwright() as p:
 
     def reload():
         page.reload()
+        ready(page)
         js('arrival=now()+600000')
 
     click('#forest .flex button', 1)

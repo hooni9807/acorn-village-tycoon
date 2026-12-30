@@ -24,5 +24,5 @@ elif [[ "$existing" == yes && ! -e .firebase-created ]]; then
   [[ "$answer" == y ]] || exit 1
   touch .firebase-created
 fi
-firebase deploy --only hosting --project "$project" --non-interactive
-echo "게임 주소 https://$project.web.app"
+# 로그인과 데이터베이스가 준비된 뒤에만 새 첫 화면을 공개한다.
+exec python3 setup_channels.py

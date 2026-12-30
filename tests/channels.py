@@ -1,6 +1,7 @@
 """독립된 브라우저 저장소로 두 명이 같은 채널에 접속한다. 시연 서버 또는 로컬 에뮬레이터에서 실행한다."""
 import os, shutil
 from playwright.sync_api import sync_playwright
+from session import login
 
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 with sync_playwright() as pw:
@@ -10,8 +11,9 @@ with sync_playwright() as pw:
         p=browser.new_page(viewport={'width':w,'height':h}, reduced_motion='reduce')
         p.on('pageerror', lambda e: (errors.append(str(e)),print('error',e)))
         p.on('console', lambda e: print(e.text[:150]) if e.type in ['error','warning'] else None)
-        p.set_default_timeout(11500)
+        p.set_default_timeout(22000)
         p.goto(url)
+        login(p)
         p.click('#forest .flex button:last-child')
         p.evaluate("arrival=now()+600000")
         p.click('#to-farm')

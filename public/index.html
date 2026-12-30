@@ -10,8 +10,8 @@
     />
     <title>도토리 마을 타이쿤 · Acorn Village Tycoon</title>
     <link rel="icon" href="acorn.svg" />
-    <link rel="preload" href="art/meadow.png" as="image" />
-    <link rel="preload" href="art/icons.png" as="image" />
+    <link rel="preload" href="art/valley.png" as="image" />
+    <link rel="preload" href="art/title.png" as="image" />
     <link rel="stylesheet" href="forest.css" />
     <link rel="stylesheet" href="village.css" />
     <link rel="stylesheet" href="journal.css" />
@@ -19,9 +19,71 @@
     <link rel="stylesheet" href="raid.css" />
     <link rel="stylesheet" href="dock.css" />
     <link rel="stylesheet" href="channels.css" />
+    <link rel="stylesheet" href="login.css" />
   </head>
   <body>
-    <main class="town">
+    <section id="welcome" aria-labelledby="game-name">
+      <div class="sun-motes" aria-hidden="true"></div>
+      <div class="entrance">
+        <h1 id="game-name"><img src="art/title.png" alt="도토리 마을 타이쿤" fetchpriority="high" /></h1>
+        <div class="login-actions">
+          <button id="google" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.56c2.08-1.92 3.28-4.74 3.28-8.1z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c2.97 0 5.46-.98 7.28-2.65l-3.56-2.77c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.84 14.11a6.62 6.62 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.36c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.55 10.55 0 0 0 12 1a11 11 0 0 0-9.82 6.05l3.66 2.84C6.71 7.29 9.14 5.36 12 5.36z"
+              />
+            </svg>
+            Google 계정으로 로그인
+          </button>
+          <p id="login-info" role="status">마을을 준비하고 있어요</p>
+          <button id="trial" hidden>체험 계정으로 로그인</button>
+          <a id="live-game" href="https://acorn-village-tycoon-9807.web.app/" hidden>공개 게임 열기</a>
+          <button id="retry" hidden>다시 연결</button>
+        </div>
+      </div>
+    </section>
+    <dialog id="choose-save">
+      <h2>이 기기에 마을이 있어요</h2>
+      <small id="destination"></small>
+      <p id="legacy-summary"></p>
+      <button id="import-save" class="green">이 마을 이어하기</button>
+      <button id="create-save">새 마을 시작하기</button>
+      <button class="change-user">다른 계정으로 로그인</button>
+    </dialog>
+    <dialog id="profile">
+      <div class="biz-head">
+        <h2>내 마을 기록</h2>
+        <button id="close-profile">닫기</button>
+      </div>
+      <div class="account-body">
+        <h3 id="player-name"></h3>
+        <small id="player-email"></small>
+        <p id="cloud-info" role="status"></p>
+        <button id="sync-now" class="green">지금 저장하기</button>
+        <button id="logout">저장하고 로그아웃</button>
+      </div>
+    </dialog>
+    <dialog id="blocked">
+      <h2>저장 기록을 확인해 주세요</h2>
+      <p id="problem"></p>
+      <button class="green" id="restore">다시 불러오기</button>
+      <button id="backup">이 기기 기록 내려받기</button>
+      <button class="change-user">로그아웃</button>
+    </dialog>
+    <main class="town" hidden inert>
       <div id="land"></div>
       <canvas id="map" aria-hidden="true"></canvas>
       <section id="lots" aria-label="마을 시설"></section>
@@ -48,16 +110,7 @@
     <dialog id="harbor" aria-label="별빛 항구"></dialog>
     <dialog id="business" aria-label="농장 경영"></dialog>
     <dialog id="party" aria-label="함께하기"></dialog>
-    <script src="art.js"></script>
-    <script src="sprites.js"></script>
-    <script src="farm.js"></script>
-    <script src="village.js"></script>
-    <script src="forest.js"></script>
-    <script src="journal.js"></script>
-    <script src="harbor.js"></script>
     <dialog id="raid" aria-label="수호단 본부"></dialog>
-    <script src="raid-core.js"></script>
-    <script src="raid.js"></script>
-    <script src="dock.js"></script>
+    <script type="module" src="account.js"></script>
   </body>
 </html>

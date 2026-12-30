@@ -1,13 +1,16 @@
 import { strike } from '../public/team.mjs'
 import { initializeApp } from 'firebase/app'
 import {
-  initializeAuth,
-  browserSessionPersistence,
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+  onAuthStateChanged,
   connectAuthEmulator,
-  signInAnonymously,
 } from 'firebase/auth'
 import {
   getDatabase,
+  get,
   ref,
   onValue,
   set,
@@ -18,26 +21,47 @@ import {
   connectDatabaseEmulator,
 } from 'firebase/database'
 
-export async function connect(notify, network) {
+let auth, db
+export async function accounts() {
   const emulator =
     ['localhost', '127.0.0.1'].includes(location.hostname) && location.search.includes('emulator=1')
   const config = emulator
     ? {
         apiKey: 'demo-acorn',
         projectId: 'demo-acorn',
+        authDomain: 'demo-acorn.firebaseapp.com',
         databaseURL: 'https://demo-acorn-default-rtdb.firebaseio.com',
       }
     : await fetch('/__/firebase/init.json', { cache: 'no-store' }).then((r) => r.json())
   if (!config.databaseURL) throw Error('NO_DATABASE')
-  const app = initializeApp(config, 'acorn-rooms')
-  const auth = initializeAuth(app, { persistence: browserSessionPersistence })
-  const db = getDatabase(app)
+  const app = initializeApp(config, 'village')
+  auth = getAuth(app)
+  db = getDatabase(app)
   if (emulator) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
     connectDatabaseEmulator(db, '127.0.0.1', 9000)
   }
   await auth.authStateReady()
-  const uid = (auth.currentUser || (await signInAnonymously(auth)).user).uid
+  const provider = new GoogleAuthProvider()
+  provider.setCustomParameters({ prompt: 'select_account' })
+  return {
+    current: auth.currentUser,
+    login: () => signInWithPopup(auth, provider).then((result) => result.user),
+    logout: () => signOut(auth),
+    watch: (fn) => onAuthStateChanged(auth, fn),
+    online: (fn) => onValue(ref(db, '.info/connected'), (snap) => fn(snap.val())),
+    async read(uid) {
+      return (await get(ref(db, 'villages/' + uid))).val()
+    },
+    async write(uid, version, payload) {
+      if (auth.currentUser?.uid !== uid) throw Error('ACCOUNT_CHANGED')
+      await set(ref(db, 'villages/' + uid), { version, payload, updated: serverTimestamp() })
+    },
+  }
+}
+export async function connect(notify, network) {
+  const uid = auth?.currentUser?.uid
+  if (!uid) throw Error('LOGIN_REQUIRED')
   let state = {},
     connected = false,
     active = null,

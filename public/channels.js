@@ -389,6 +389,10 @@ function show() {
   paint()
   presence()
 }
+window.leaveChannel = async () => {
+  if (room && api) await api.leave()
+  reset()
+}
 launch.onclick = show
 function place() {
   return pane.open ? (['town', 'farm'].includes(mode) ? 'visit' : mode) : view ? 'town' : 'farm'

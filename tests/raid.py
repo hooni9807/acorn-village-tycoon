@@ -2,6 +2,7 @@
 import os
 import shutil
 from playwright.sync_api import sync_playwright
+from session import login, ready
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium'))
@@ -9,6 +10,7 @@ with sync_playwright() as p:
     errors=[]
     a.on('pageerror',lambda e: errors.append(str(e)))
     a.goto(os.getenv('GAME_URL','http://127.0.0.1:3000/'))
+    login(a)
     a.set_default_timeout(16000)
     js=a.evaluate
     def click(selector):
@@ -37,6 +39,7 @@ with sync_playwright() as p:
     act('.guard')
     before=js('S.raid')
     a.reload()
+    ready(a)
     a.keyboard.press('b')
     assert js('S.raid')==before
     click('#raid .skill')

@@ -1,5 +1,6 @@
 """별도 브라우저에서 연습 보상과 숲길 활동의 저장 및 진행을 검사한다."""
 from playwright.sync_api import sync_playwright
+from session import login, ready
 import os, shutil
 
 with sync_playwright() as p:
@@ -7,7 +8,8 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width":390,"height":844})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(os.getenv("GAME_URL", "http://localhost:8000/"))
+    page.goto(os.getenv("GAME_URL", "http://127.0.0.1:3000/"))
+    login(page)
     page.set_default_timeout(10000)
     js = page.evaluate
     def click(selector):
@@ -32,6 +34,7 @@ with sync_playwright() as p:
     assert js("S.gold") == before
     click('#forest .cta')
     page.reload()
+    ready(page)
     assert not js("document.querySelector('#forest').open")
     print('첫 방문, 연습 보상과 재시작 확인')
     js('arrival=Date.now()+600000')
@@ -95,13 +98,16 @@ with sync_playwright() as p:
     click('#forest .line button:enabled')
     assert js('S.forest.badges.length===1')
     page.reload()
+    ready(page)
     assert js('S.forest.rebuilt===3 && S.forest.depth===2')
     print('목장, 공방, 호감도, 회관, 계절 축제와 판매 확인')
     js('S.gold=765;delete S.forest;save()')
     page.reload()
+    ready(page)
     click('#forest .flex button:last-child')
     assert js('S.gold===765 && S.forest.intro')
     page.reload()
+    ready(page)
     assert not js("document.querySelector('#forest').open")
     assert not errors,errors
     print('기존 저장 데이터 유지 및 건너뛰기 확인')
