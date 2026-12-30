@@ -28,3 +28,14 @@ def login(page, email=None, wait=True):
         page.click('#trial')
     if wait:
         ready(page)
+
+
+def road(page, selector):
+    """갈림길 지도를 열어 장소로 이동하고, 도착한 뒤 원래 지도로 돌아온다."""
+    page.evaluate("""s=>{Roads.enter();const all=[...document.querySelectorAll('.spots')]
+      Roads.show(all.indexOf(document.querySelector(s).closest('.spots')))}""", selector)
+    page.click(selector)
+    if not page.evaluate("Paint.still.matches"):
+        page.locator('.journey').click(position=dict(x=20, y=20))
+        page.wait_for_selector('.journey', state='detached')
+    page.evaluate("moveTo(view)")

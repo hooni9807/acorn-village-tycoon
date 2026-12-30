@@ -3,6 +3,14 @@
   const manage = button(dock, 8, '경영', () => business.showModal())
   manage.id = 'to-business'
   dock.insertBefore(manage, $('#to-forest'))
+  const roads = button(dock, 9, '갈림길')
+  roads.id = 'to-roads'
+  roads.firstChild.replaceWith(Paint.prop(1))
+  const news = document.createElement('span')
+  news.className = 'dot'
+  news.hidden = true
+  roads.append(news)
+  dock.insertBefore(roads, manage)
   const channel = document.createElement('button')
   channel.id = 'to-party'
   channel.innerHTML = '<span class="friends-icon" aria-hidden="true"></span>채널'
@@ -48,11 +56,13 @@
   const badge = document.createElement('span')
   badge.className = 'dot'
   manage.append(badge)
-  const labels = ['마을', '농장', '경영', '탐험', '채널']
-  Array.from(dock.children).forEach((b, i) => {
+  const labels = ['마을', '농장', '갈림길', '경영', '채널']
+  // 탐험 버튼은 roads.js가 갈림길 지도로 옮긴다.
+  const kept = Array.from(dock.children).filter((b) => b.id !== 'to-forest')
+  kept.forEach((b, i) => {
     b.title = labels[i] + ' (' + (i + 1) + ')'
     b.setAttribute('aria-keyshortcuts', String(i + 1))
-    if (i >= 2) b.setAttribute('aria-haspopup', 'dialog')
+    if (i >= 3) b.setAttribute('aria-haspopup', 'dialog')
   })
   window.dockTick = () => {
     const n = orders().filter((o) => o.ok).length + Number(!!S.oven && S.oven <= now())

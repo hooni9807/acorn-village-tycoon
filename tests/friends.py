@@ -3,7 +3,7 @@ import os
 import shutil
 from uuid import uuid4
 from playwright.sync_api import sync_playwright
-from session import login, ready
+from session import login, ready, road
 
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/?emulator=1")
 with sync_playwright() as pw:
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
         login(page, f"{name}-{tag}@example.test")
         page.click("#forest .flex button:last-child")
         page.evaluate("arrival=now()+6e6")
-        page.click("#to-friends")
+        road(page, "#to-friends")
         page.wait_for_selector(".code-line output")
         return page
 
@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     second.goto(url)
     ready(second)
     second.evaluate("arrival=now()+6e6")
-    second.click("#to-friends")
+    road(second, "#to-friends")
     second.wait_for_selector(".pal.online")
     second.wait_for_timeout(600)
     b.close()

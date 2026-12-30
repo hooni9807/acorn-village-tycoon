@@ -29,8 +29,8 @@ const recordTask = (key, n = 1) => {
   S.feats.tally[key] = (S.feats.tally[key] || 0) + n
   window.Journal?.track(key, n)
 }
-// 업적과 칭호로 얻은 보너스. 대부분 퍼센트이고 마을 매력만 점수다.
-const boost = (kind) => window.Feats?.boost(kind) || 0
+// 업적과 칭호, 숲 이야기로 얻은 보너스. 대부분 퍼센트이고 마을 매력만 점수다.
+const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0)
 const faster = (seconds, kind) => Math.round(seconds * (100 - boost(kind))) / 100
 // 작은 보너스도 사라지지 않게 1이 될 때까지 모았다가 더한다.
 function boosted(n, kind) {
@@ -126,7 +126,9 @@ let mute = button($('.tools'), 4, '', () => {
 mute.ariaLabel = '효과음 전환'
 mute.ariaPressed = String(sound)
 mute.title = '효과음 켜기 / 끄기'
-const diary = button($('.tools'), 10, '', () => openPage(4))
+// 날짜 표시를 누르면 농장 일지가 열린다.
+const diary = button($('#day'), 10, '', () => openPage(4))
+diary.id = 'to-diary'
 diary.title = diary.ariaLabel = '농장 일지'
 const business = $('#business')
 const tasks = document.createElement('div')
@@ -513,7 +515,9 @@ function render() {
   Grove.tick()
   window.Awards?.tick()
   window.Status?.tick()
+  window.Tales?.tick()
   window.Friends?.tick()
+  window.Roads?.tick()
 }
 scene()
 render()

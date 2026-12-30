@@ -3,7 +3,7 @@ import os
 import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from session import login, ready
+from session import login, ready, road
 
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 with sync_playwright() as pw:
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
 
     # 첫 접속과 새로고침, 3분이 안 되는 공백에는 쌓이지 않는다.
     assert page.evaluate("Rest.amount()") == 0
-    page.click("#to-rest")
+    road(page, "#to-rest")
     assert page.locator(".rest-take").is_disabled()
     away(150)
     assert page.evaluate("Rest.amount()") == 0 and not page.locator("#rest[open]").count()
@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     print("내 정보 수치와 실시간 갱신, 바로가기 확인")
 
     # 체험용 친구 창에서 상태 표시와 입력 확인을 본다.
-    page.click("#to-friends")
+    road(page, "#to-friends")
     page.wait_for_selector(".pal.online")
     text = page.locator("#friends").inner_text()
     assert "접속 중" in text and "3시간 전 접속" in text and "2일 전 접속" in text

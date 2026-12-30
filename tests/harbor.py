@@ -3,7 +3,7 @@ import os
 import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from session import login, ready
+from session import login, ready, road
 
 default_url = 'http://127.0.0.1:3000/'
 with sync_playwright() as p:
@@ -11,7 +11,8 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width':390, 'height':844})
     errors = []
     page.on('pageerror',lambda err: errors.append(str(err)))
-    page.on('requestfailed',lambda req: errors.append(req.url))
+    # 새로고침으로 브라우저가 취소한 요청은 실패로 보지 않는다.
+    page.on('requestfailed', lambda req: req.failure == 'net::ERR_ABORTED' or errors.append(f'{req.failure} {req.url}'))
     page.goto(os.getenv('GAME_URL',default_url))
     login(page)
     page.set_default_timeout(8000)
@@ -34,7 +35,7 @@ with sync_playwright() as p:
 
     click('#forest .flex button',1)
     js('arrival=now()+600000')
-    click('#port-launch')
+    road(page, '#port-launch')
     assert page.locator('.depart:enabled').count()==0
     js('S.gold=200000;S.cookies=4;render()')
     click('.port-options button')

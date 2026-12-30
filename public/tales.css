@@ -1,0 +1,441 @@
+/* 숲 이야기: 세계수, 황금 도토리, 출석 도장, 손님 도감 */
+#tales {
+  width: min(500px, 95vw);
+  background: linear-gradient(115deg, #fff9dd, #dff0bd);
+}
+#tales button:not(.danger) {
+  color: var(--ink);
+}
+#tales .grove-banner {
+  min-height: 118px;
+  padding-right: 20px;
+  background-image:
+    linear-gradient(90deg, #1d4a2f 4%, #1f5434e8 38%, #1f543422 82%), url(art/meadow.png);
+}
+#tales .grove-heading {
+  text-align: left;
+}
+#tales .grove-close {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 12px;
+}
+.tales-tree svg {
+  position: absolute;
+  z-index: -1;
+  right: 96px;
+  bottom: -6px;
+  height: 104%;
+  filter: drop-shadow(0 3px 0 #1c4b3355);
+}
+#tales .honor-tabs button {
+  position: relative;
+  min-height: 46px;
+}
+#tales .honor-tabs button[aria-pressed='true'] {
+  color: #fffbdc;
+  background: #2c7a4b;
+}
+#tales .honor-tabs .news:after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #ff6b45;
+}
+.tale-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tale-line b {
+  font-size: 25px;
+}
+.tale-main {
+  min-height: 54px;
+}
+
+#tales .sheet-note {
+  text-wrap: balance;
+}
+
+/* 황금 도토리와 효과 시간 */
+#buff {
+  position: absolute;
+  z-index: 3;
+  right: var(--edge);
+  top: calc(var(--top) + clamp(58px, 5.4vw, 80px));
+  padding: 4px 16px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  font-size: 20px;
+  white-space: nowrap;
+  background: linear-gradient(#ffeb8f, #ffc240);
+}
+#buff[hidden] {
+  display: none;
+}
+@keyframes sway {
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+#golden {
+  position: absolute;
+  z-index: 3;
+  width: 78px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  translate: -50% -50%;
+  filter: drop-shadow(0 0 9px #ffdb4d) drop-shadow(0 4px 2px #6e3f0a60);
+  animation:
+    golden-in 0.5s cubic-bezier(0.2, 1.6, 0.5, 1),
+    bob 2.2s 0.5s ease-in-out infinite;
+}
+#golden[hidden] {
+  display: none;
+}
+#golden svg {
+  display: block;
+}
+#golden .rays {
+  transform-origin: 50% 50%;
+  animation: spin 9s linear infinite;
+}
+@keyframes golden-in {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 출석 */
+.stamp-card {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stamp-card li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 98px;
+  padding: 7px 3px 8px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.stamp-card li small {
+  font-size: 16px;
+}
+.stamp-card li b {
+  font-size: 20px;
+}
+.stamp-card :is(canvas, svg) {
+  width: 38px;
+}
+.stamp-card .grand {
+  grid-column: span 2;
+  background: linear-gradient(120deg, #fff4b8, #ffd873);
+}
+.stamp-card .grand svg {
+  width: 48px;
+}
+.stamp-card .now {
+  border-color: #2c7a4b;
+  box-shadow: 0 0 0 3px #8fd65c;
+}
+.stamp-card .done > :not(.stamp) {
+  opacity: 0.38;
+}
+.stamp-card .stamp {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 3px double #c23a22;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 16px;
+  line-height: 1;
+  color: #b22f19;
+  background: #fff4e0b0;
+  rotate: -13deg;
+  word-break: keep-all;
+}
+.stamp-card .fresh .stamp {
+  animation: stamp 0.35s ease-in;
+}
+@keyframes stamp {
+  from {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+.gold-guide {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 2px solid #d99a2b;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #fffbe2, #ffeaa8);
+}
+.gold-guide > div,
+.guest-card > div,
+.leaf-box > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.gold-guide span {
+  font-size: 18px;
+  color: #12594c;
+}
+
+/* 손님 도감 */
+.guest-card {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  min-height: 128px;
+  padding: 11px 13px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.guest-card.rank-1 {
+  border-color: #6f8fc4;
+  background: linear-gradient(120deg, #f8fbff, #dbe8fb);
+}
+.guest-card.rank-2 {
+  border-color: #c88a22;
+  background: linear-gradient(120deg, #fffbe2, #ffe08c);
+}
+.guest-card b {
+  font-size: 24px;
+  line-height: 1.15;
+}
+.guest-card span:not(.guest-face) {
+  font-size: 19px;
+}
+.guest-face {
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(#bfe8f5, #a5d870 62%);
+}
+.guest-face.rank-1 {
+  background: linear-gradient(#cfdcff, #8fb1e6 62%);
+}
+.guest-face.rank-2 {
+  background: linear-gradient(#fff3b5, #f2b93b 62%);
+}
+.guest-face .actor {
+  width: 92%;
+}
+.guest-face.unknown {
+  background: linear-gradient(#e6dcc4, #cbbd9d);
+}
+.guest-face.unknown .actor {
+  filter: brightness(0);
+  opacity: 0.42;
+}
+.guest-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+.guest-grid button {
+  position: relative;
+  min-width: 0;
+  padding: 3px;
+  border-width: 2px;
+  border-radius: 14px;
+}
+.guest-grid button[aria-pressed='true'] {
+  box-shadow: 0 0 0 3px #2c7a4b;
+}
+.guest-grid .keepsake {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1;
+  background: #ffd34f;
+}
+
+/* 세계수 */
+.tree-yard {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  padding: 8px 10px 12px;
+  border: 2px solid #5a8a3c;
+  border-radius: 18px;
+  background: linear-gradient(#bfe8f5, #eaf7d3 66%, #a5d870 67%);
+}
+.tree-yard > svg {
+  width: 168px;
+}
+.tree-yard.bloom > svg {
+  transform-origin: 50% 90%;
+  animation: golden-in 0.8s cubic-bezier(0.2, 1.5, 0.5, 1);
+}
+.tree-yard > i {
+  position: absolute;
+  top: -26px;
+  width: 22px;
+  animation: petal 2.4s ease-in both;
+}
+@keyframes petal {
+  to {
+    transform: translate(26px, 270px) rotate(300deg);
+    opacity: 0.2;
+  }
+}
+.tree-sign {
+  display: grid;
+  justify-items: center;
+  padding: 5px 18px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  background: #fff6d2;
+}
+.tree-sign b {
+  font-size: 23px;
+}
+.leaf-box {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.leaf-box progress {
+  width: 100%;
+}
+.tree-deal {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tree-deal section {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 10px 12px 12px;
+  border-radius: 14px;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.tree-deal b {
+  font-size: 20px;
+}
+.tree-deal .keep {
+  color: #1c5232;
+  background: #d9f2bb;
+}
+.tree-deal .lose {
+  color: #7c3018;
+  background: #ffe0cb;
+}
+.tree-ask {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+  border: 3px solid #b3422a;
+  border-radius: 16px;
+  text-align: center;
+  background: #fff3e4;
+}
+.tree-ask > div {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+}
+.tree-ask button {
+  min-height: 50px;
+  padding-inline: 4px;
+  font-size: 20px;
+}
+
+#tales .danger {
+  color: #fff7e6;
+  background: linear-gradient(#d8593c, #b3391f);
+}
+
+@media (max-width: 430px) {
+  .tales-tree svg {
+    right: 78px;
+    height: 84%;
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  #buff {
+    right: calc(var(--edge) + clamp(90px, 25vw, 112px));
+    top: calc(var(--top) + clamp(92px, 24vw, 112px));
+    padding: 5px 10px 7px;
+    font-size: clamp(15px, 4.6vw, 20px);
+  }
+}
+@media (max-width: 350px) {
+  .guest-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .guest-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+  .tales-tree {
+    display: none;
+  }
+  .stamp-card .stamp {
+    width: 46px;
+    height: 46px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #golden,
+  #golden .rays,
+  .stamp-card .fresh .stamp,
+  .tree-yard.bloom > svg {
+    animation: none;
+  }
+}

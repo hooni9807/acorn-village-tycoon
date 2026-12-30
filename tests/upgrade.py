@@ -3,7 +3,7 @@ import os
 import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from session import login, ready
+from session import login, ready, road
 
 url = os.getenv('GAME_URL', 'http://127.0.0.1:3000/')
 with sync_playwright() as p:
@@ -11,7 +11,8 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
-    page.on('requestfailed', lambda req: errors.append(req.url))
+    # 새로고침으로 브라우저가 취소한 요청은 실패로 보지 않는다.
+    page.on('requestfailed', lambda req: req.failure == 'net::ERR_ABORTED' or errors.append(f'{req.failure} {req.url}'))
     page.set_default_timeout(4500)
     page.goto(url)
     login(page)
@@ -32,11 +33,11 @@ with sync_playwright() as p:
     js('arrival=now()+600000')
     assert js('S.gold===120 && !S.forest.learned')
     click('.tools button')
-    click('.quests button')
+    click('#to-goals')
     click('.challenge button')
     click('.plot')
     assert js('S.album.jobs[0].value===4 && S.nuts===6')
-    click('.quests button')
+    click('#to-goals')
     click('.claim')
     assert js('S.album.claimed===1 && S.gold===140')
     assert not page.locator('.claim').count()
@@ -52,7 +53,7 @@ with sync_playwright() as p:
     print('도전 이동과 보상, 효과음 저장, 세 번째 납품 보너스 확인')
 
     js('S.nuts=2;render()')
-    click('.quests button', 1)
+    road(page, '#to-album')
     click('.materials button')
     assert js('S.nuts===0 && S.album.deposits[0].nuts===2 && !S.album.decor[0]')
     reload()
@@ -62,7 +63,7 @@ with sync_playwright() as p:
       Object.assign(S.forest.items,{wood:8,berry:2,ore:3,gem:2,gold:3,corn:2})
       render()
     }''')
-    click('.quests button', 1)
+    road(page, '#to-album')
     for i in range(9):
         click('.materials button.green')
     assert js('S.album.decor.every(Boolean) && S.nuts===1 && S.cookies===0')

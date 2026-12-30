@@ -1,0 +1,137 @@
+"""위쪽 버튼 정리, 다섯 갈래와 네 갈래 길, 장소마다 다른 이동 장면을 검사한다."""
+import os
+import shutil
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from session import login
+
+url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
+places = [
+    {"tales": "#tales", "port": "#harbor", "raid": "#raid", "trail": "#forest", "rest": "#rest"},
+    {"hall": "#book", "staff": "#book", "album": "#journal", "friends": "#friends"},
+]
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or shutil.which("chromium"))
+    page = browser.new_page(viewport=dict(width=390, height=844), reduced_motion="no-preference")
+    page.set_default_timeout(9000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("requestfailed", lambda r: errors.append(r.url))
+    page.on("response", lambda r: r.status >= 400 and errors.append(f"{r.status} {r.url}"))
+    page.goto(url)
+    login(page)
+    page.click("#forest .flex button:last-child")
+    js = page.evaluate
+    js("arrival=work=baker=now()+6e6")
+
+    # 위쪽에는 내 정보와 도전만 남고, 날짜를 누르면 일지가 열린다.
+    visible = "s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent).map(e=>e.id)"
+    top = js(visible, ".quests button, aside button, nav button")
+    assert sorted(top) == ["to-goals", "to-status"], top
+    assert len(js(visible, ".tools button")) == 2
+    page.click("#day")
+    assert "농장 일지" in page.locator("#book").inner_text()
+    page.keyboard.press("Escape")
+
+    # 아래 버튼을 누르면 짧은 장면을 지나 갈림길에 도착한다.
+    page.click("#to-roads")
+    assert page.locator(".journey").get_attribute("data-scene") == "roads"
+    page.wait_for_selector(".journey", state="detached")
+    assert page.locator("#to-roads").get_attribute("aria-current") == "location"
+    assert not js("[...document.querySelectorAll('#lots,#plots,#my-actor')].some(e=>e.offsetParent)")
+
+    # 갈래마다 제 장면이 나오고 알맞은 화면이 열린다.
+    looks = set()
+    for n, spots in enumerate(places):
+        js(f"Roads.show({n})")
+        assert js("[...document.querySelectorAll('.spots:not([hidden]) .spot')].map(b=>b.dataset.road)") == list(spots)
+        for key, panel in spots.items():
+            page.click(f"[data-road={key}]")
+            scene = page.locator(".journey")
+            scene.wait_for()
+            assert scene.get_attribute("data-scene") == key
+            assert not page.locator("dialog[open]").count()
+            looks.add(js("(()=>{const t=document.querySelector('.journey');return t.querySelector('.journey-sky').style.backgroundImage"
+                         "+[...t.querySelectorAll('.journey-extra')].map(e=>e.className).join()+t.querySelector('.journey-air').innerHTML.slice(0,60)})()"))
+            if os.getenv("CAPTURE"):
+                page.wait_for_timeout(900)
+                page.screenshot(path=Path(os.environ["CAPTURE"]) / f"road-{key}.png")
+            scene.click(position=dict(x=30, y=400))
+            page.wait_for_selector(panel + "[open]")
+            page.wait_for_selector(".journey", state="detached")
+            js("document.querySelector('dialog[open]').close()")
+    assert len(looks) == 9
+
+    # 누르지 않으면 2초 남짓 뒤에 스스로 도착하고, 연달아 눌러도 한 번만 움직인다.
+    js("Roads.show(0)")
+    start = time.time()
+    page.locator("[data-road=rest]").dblclick()
+    page.wait_for_selector("#rest[open]")
+    assert 1.6 < time.time() - start < 4.5
+    page.wait_for_selector(".journey", state="detached")
+    js("document.querySelector('#rest').close()")
+    # 장면은 아무 키로도 넘긴다.
+    page.focus("[data-road=port]")
+    page.keyboard.press("Enter")
+    page.locator(".journey").wait_for()
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#harbor[open]")
+    js("document.querySelector('#harbor').close()")
+
+    # 단축키와 다른 화면의 바로가기는 장면 없이 열린다.
+    js("moveTo(true)")
+    page.wait_for_selector(".journey", state="detached")
+    page.keyboard.press("h")
+    assert page.locator("#harbor[open]").count() and not page.locator(".journey").count()
+    js("document.querySelector('#harbor').close()")
+    page.keyboard.press("3")
+    assert js("Roads.open()")
+    page.keyboard.press("2")
+    assert not js("Roads.open()") and js("!view")
+    page.keyboard.press("1")
+
+    # 소식이 있는 곳의 수가 아래 버튼과 이정표에 나온다.
+    js("S.tales.last='9999-01-01';render()")
+    calm = int(page.locator("#to-roads .dot").inner_text() or 0) if page.locator("#to-roads .dot").is_visible() else 0
+    js("S.tales.last='';render()")
+    assert int(page.locator("#to-roads .dot").inner_text()) == calm + 1
+    js("Roads.enter();Roads.show(1)")
+    assert page.locator(".road-turn .dot").is_visible()
+    page.click(".road-turn")
+    assert js("Roads.place()") == 0
+    # 매력과 직원 수는 장소 이름 아래에서 계속 갱신된다.
+    js("Roads.show(1);V.staff[0]=true;render()")
+    assert "직원 1/4" in page.locator("#to-staff").inner_text()
+    assert f"매력 {js('charm()')}" in page.locator("#to-hall").inner_text()
+
+    # 어느 화면 크기에서도 장소끼리, 위아래 버튼과 겹치지 않는다.
+    js("S.tales.buff={key:'visit',end:now()+59000};render()")
+    for width, height in ((320, 568), (360, 640), (390, 844), (430, 932), (768, 1024), (844, 390), (1024, 768), (1366, 768), (1920, 1080)):
+        page.set_viewport_size(dict(width=width, height=height))
+        for n in range(2):
+            js(f"Roads.show({n})")
+            page.wait_for_timeout(420)
+            clash = js("""()=>{
+              const box=e=>e.getBoundingClientRect(), hit=(a,b)=>a.left<b.right-3&&b.left<a.right-3&&a.top<b.bottom-3&&b.top<a.bottom-3
+              const signs=[...document.querySelectorAll('.spots:not([hidden]) .spot-sign')], out=[]
+              const rest=[...document.querySelectorAll('.quests button,aside button,footer,nav .badge,.tools button,.road-turn,#buff')]
+              signs.forEach((s,i)=>{const a=box(s)
+                if(a.left<0||a.right>innerWidth||a.top<0||a.bottom>innerHeight)out.push(s.innerText+' 밖')
+                for(const o of [...signs.slice(i+1),...rest])if(hit(a,box(o)))out.push(s.innerText+' × '+(o.id||o.innerText||o.className))})
+              const small=[...document.querySelectorAll('.spots:not([hidden]) .spot,.road-turn')].filter(b=>b.offsetHeight<40||b.offsetWidth<44)
+              return [...out,...small.map(b=>b.innerText+' 작음')]}""")
+            assert not clash, (width, height, n, clash)
+    # 도전, 내 정보와 황금 도토리 효과 표시도 서로 겹치지 않는다.
+        crowd = js("""()=>{const a=document.querySelector('#buff').getBoundingClientRect()
+          return [...document.querySelectorAll('.quests button,aside button,nav .badge,.tools button,#day')].filter(e=>{const b=e.getBoundingClientRect()
+          return a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1}).map(e=>e.id||e.innerText)}""")
+        assert not crowd, (width, crowd)
+
+    # 동작 줄이기를 켜면 장면 없이 바로 도착한다.
+    page.emulate_media(reduced_motion="reduce")
+    page.click("[data-road=friends]")
+    assert page.locator("#friends[open]").count() and not page.locator(".journey").count()
+    assert not errors, errors
+    browser.close()
+print("위쪽 버튼 정리, 갈래 9곳과 장면, 건너뛰기, 단축키, 알림 수, 화면 크기 9종 확인")

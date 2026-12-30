@@ -43,6 +43,7 @@ let view = true,
   historyEnd = 0
 function moveTo(town) {
   view = town
+  window.Roads?.leave()
   main.classList.toggle('town', view)
   townBtn.setAttribute('aria-current', view ? 'location' : 'false')
   farmBtn.setAttribute('aria-current', view ? 'false' : 'location')
@@ -61,6 +62,11 @@ farmBtn.id = 'to-farm'
 farmBtn.setAttribute('aria-current', 'false')
 const score = button($('aside'), 12, '', () => openPage(6)),
   hire = button($('aside'), 13, '', () => openPage(7))
+score.id = 'to-hall'
+hire.id = 'to-staff'
+// 갈림길 지도에서 글자의 위치가 바뀌어도 같은 글자를 고친다.
+const charmText = score.lastChild,
+  hireText = hire.lastChild
 score.title = '마을 경영과 판매 설정'
 hire.title = '직원 사무소'
 const logLine = (txt) => {
@@ -108,7 +114,7 @@ function rebuild() {
   animateTown()
 }
 function animateTown() {
-  if (document.hidden) return
+  if (document.hidden || main.classList.contains('crossing')) return
   const w = map.width,
     h = map.height
   const time = Paint.still.matches ? 1.4 : performance.now() / 1000
@@ -205,6 +211,7 @@ function operate() {
   }
   if (t >= arrival) {
     ticket()
+    window.Tales?.visit()
     arrival = t + visitGap()
     changed = true
   }
@@ -214,10 +221,13 @@ function operate() {
   }
 }
 window.updateVillage = () => {
-  score.lastChild.data = '매력 ' + charm()
-  hire.lastChild.data =
+  const crossing = main.classList.contains('crossing')
+  charmText.data = '매력 ' + charm()
+  hireText.data =
     '직원 ' + (V.staff.filter(Boolean).length + Number(!!Orchard.data().hired)) + '/4'
-  if (view && (now() >= until || swap >= 0))
+  if (crossing) {
+    if (now() >= until) tipText = now() < historyEnd ? historyMsg : '가고 싶은 길을 골라 보세요'
+  } else if (view && (now() >= until || swap >= 0))
     tipText =
       swap >= 0
         ? '바꿀 자리를 고르세요 · 같은 자리로 취소'

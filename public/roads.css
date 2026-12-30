@@ -1,0 +1,622 @@
+/* 위쪽에는 내 정보와 도전만 남긴다. */
+main .quests,
+main aside {
+  display: flex;
+}
+main #to-status {
+  gap: 8px;
+}
+#day {
+  pointer-events: auto;
+}
+#to-diary {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-end;
+  padding: 0 8px 4px 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  box-shadow: none;
+}
+#to-diary:focus-visible {
+  outline-offset: -4px;
+}
+#day:has(#to-diary) {
+  padding-right: 34px;
+}
+#day #to-diary canvas {
+  width: 18px;
+}
+main footer button canvas {
+  flex: none;
+}
+
+/* 갈림길 지도 */
+#roads {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+}
+#roads[hidden],
+.spots[hidden],
+.road-turn .dot[hidden] {
+  display: none;
+}
+#roads > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: var(--season, none);
+}
+.rain #roads > canvas {
+  filter: brightness(0.86) saturate(0.9);
+}
+.junction {
+  position: absolute;
+  inset: calc(var(--top) + clamp(84px, 9vw, 120px)) var(--edge) calc(var(--bottom) + var(--dock) + 56px);
+}
+main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
+  display: none;
+}
+#roads .spot {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  width: clamp(76px, min(28vw, 18.5dvh), 190px);
+  padding: 0;
+  border: none;
+  border-radius: 20px;
+  color: var(--ink);
+  background: none;
+  box-shadow: none;
+  text-shadow: none;
+  translate: -50% -56%;
+}
+#roads .spot > .was {
+  display: none;
+}
+#roads .spot :is(.spot-art, .tales-art svg, .spot-pair) {
+  width: 100%;
+  filter: drop-shadow(0 5px 2px #2f4d1b66);
+  animation: landmark 4.5s ease-in-out infinite;
+  transform-origin: 50% 94%;
+}
+#roads .spot:nth-child(even) .spot-art {
+  animation-delay: -2.2s;
+}
+#roads .spot .tales-art {
+  width: 112%;
+  display: grid;
+}
+#roads #to-rest .spot-art {
+  width: 82%;
+  margin: 0;
+}
+#roads .spot .spot-knight {
+  width: 104%;
+  background-position: 100% 100%;
+}
+.spot-pair {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#roads .spot-pair:has(> :nth-child(2):last-child) canvas {
+  width: 56%;
+}
+#roads .spot-pair canvas {
+  width: 40%;
+  margin: 0 -4%;
+}
+#roads .spot-pair canvas:nth-child(2):not(:last-child) {
+  width: 46%;
+}
+@keyframes landmark {
+  50% {
+    transform: scaleY(1.025) rotate(0.6deg);
+  }
+}
+.spot-sign {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin-top: -9%;
+  padding: 4px 12px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 13px;
+  background: linear-gradient(#fff9d7, #ffdf9c);
+  box-shadow:
+    inset 0 2px #fffcdf,
+    0 3px var(--ink);
+}
+.spot-sign b {
+  font-weight: 400;
+  font-size: clamp(19px, min(5.2vw, 3dvh), 27px);
+  line-height: 1.1;
+}
+.spot-sign small {
+  font-size: clamp(15px, min(4.1vw, 2.2dvh), 19px);
+  line-height: 1.15;
+  color: #12594c;
+}
+#roads .spot .dot,
+#roads .spot:is(.news, .alert, .ongoing, [data-state='ready'], [data-state='full']):after {
+  content: '!';
+  position: absolute;
+  z-index: 2;
+  top: 4%;
+  right: 6%;
+  left: auto;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-size: 18px;
+  font-style: normal;
+  line-height: 1;
+  color: #fff8e2;
+  background: #cf3f1f;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+#roads .spot .dot[hidden] {
+  display: none;
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.road-hero {
+  position: absolute;
+  z-index: 1;
+  width: clamp(56px, min(15vw, 11dvh), 96px);
+  translate: -50% -74%;
+  pointer-events: none;
+}
+.road-hero.going {
+  transition:
+    left 0.42s linear,
+    top 0.42s linear;
+}
+.road-hero .actor,
+.journey .actor {
+  width: 100%;
+}
+.road-turn {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  translate: -50%;
+  gap: 6px;
+  min-height: 46px;
+  padding: 2px 16px 5px 8px;
+  border-radius: 16px;
+  font-size: 21px;
+}
+.road-turn canvas {
+  width: 34px;
+}
+.road-turn .dot {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  min-width: 24px;
+  font-style: normal;
+}
+
+/* 이동 장면 */
+.journey {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: #1d4a2f;
+  animation: journey-open 0.28s ease-out;
+}
+.journey.leaving {
+  pointer-events: none;
+  animation: journey-close 0.26s ease-in forwards;
+}
+@keyframes journey-open {
+  from {
+    clip-path: circle(0% at 50% 60%);
+  }
+  to {
+    clip-path: circle(120% at 50% 60%);
+  }
+}
+@keyframes journey-close {
+  from {
+    clip-path: circle(120% at 50% 60%);
+  }
+  to {
+    clip-path: circle(0% at 50% 60%);
+  }
+}
+.journey-sky {
+  position: absolute;
+  inset: 0 0 20%;
+  background: center / cover no-repeat;
+  animation: pan 2.2s linear both;
+}
+@keyframes pan {
+  from {
+    background-position: 26% 60%;
+    transform: scale(1.04);
+  }
+  to {
+    background-position: 74% 60%;
+    transform: scale(1.1);
+  }
+}
+.journey-road {
+  position: absolute;
+  inset: auto 0 0;
+  height: 24%;
+  background: url(art/roads/path.webp) 0 0 / auto 100% repeat-x;
+  animation: ground 2.2s linear infinite;
+  box-shadow: 0 -10px 22px #1d3d1a66;
+}
+@keyframes ground {
+  to {
+    background-position-x: -150dvh;
+  }
+}
+.journey-hero {
+  position: absolute;
+  z-index: 3;
+  left: 38%;
+  bottom: 11.5%;
+  width: clamp(104px, min(30vw, 24dvh), 210px);
+  translate: -50%;
+  filter: drop-shadow(0 7px 2px #3a271455);
+  animation: hero-in 0.5s ease-out;
+}
+@keyframes hero-in {
+  from {
+    left: 8%;
+  }
+}
+.journey-sign {
+  position: absolute;
+  z-index: 5;
+  top: max(9%, calc(env(safe-area-inset-top) + 24px));
+  left: 50%;
+  translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 30px 15px;
+  border: 4px solid var(--ink);
+  border-radius: 20px;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ink);
+  background: linear-gradient(#fff9d7, #ffd98c);
+  box-shadow:
+    inset 0 4px #fffdf0,
+    0 5px var(--ink),
+    0 12px 18px #2b190c66;
+  animation: sign-drop 0.55s cubic-bezier(0.2, 1.5, 0.5, 1);
+}
+.journey-sign b {
+  font-weight: 400;
+  font-size: clamp(29px, 8.4vw, 46px);
+}
+.journey-sign small {
+  font-size: 18px;
+  color: #7a4c28;
+}
+@keyframes sign-drop {
+  from {
+    transform: translateY(-190%) rotate(-5deg);
+  }
+}
+.journey-air i {
+  position: absolute;
+  z-index: 4;
+  top: -34px;
+  animation: drift 2s linear infinite;
+}
+.journey-air .rise {
+  top: 100%;
+  animation-name: float-up;
+}
+@keyframes drift {
+  to {
+    transform: translate(-90px, 112dvh) rotate(300deg);
+  }
+}
+@keyframes float-up {
+  to {
+    transform: translate(-60px, -112dvh) rotate(40deg);
+    opacity: 0.35;
+  }
+}
+.journey-extra {
+  position: absolute;
+  z-index: 2;
+}
+.journey-extra > :is(canvas, svg, span) {
+  display: block;
+  width: 100%;
+}
+.journey .partner {
+  z-index: 3;
+  left: 14%;
+  bottom: 13.5%;
+  width: clamp(78px, min(22vw, 18dvh), 156px);
+  translate: -50%;
+  animation: hero-in 0.7s ease-out;
+}
+.journey .bird {
+  z-index: 2;
+  top: 34%;
+  width: 62px;
+  animation: fly 1.9s linear both;
+}
+.journey .bird.b {
+  top: 43%;
+  width: 42px;
+  animation-delay: 0.25s;
+}
+@keyframes fly {
+  from {
+    left: 104%;
+  }
+  50% {
+    transform: translateY(-34px);
+  }
+  to {
+    left: -20%;
+  }
+}
+/* 항구: 배가 물결을 타고 먼저 출발한다 */
+.journey .ship {
+  right: 4%;
+  bottom: 21%;
+  width: min(44vw, 34dvh);
+  animation:
+    sail 1.9s ease-out both,
+    rock 1.1s ease-in-out infinite;
+}
+@keyframes sail {
+  from {
+    right: -46%;
+  }
+}
+@keyframes rock {
+  50% {
+    transform: translateY(-9px) rotate(-4deg);
+  }
+}
+[data-scene='port'] .journey-road {
+  background:
+    linear-gradient(#5a3420 0 6px, #0000 6px),
+    repeating-linear-gradient(90deg, #6b3f24 0 4px, #c98748 4px 60px, #b97940 60px 64px);
+  background-size: auto, 256px 100%;
+  animation: planks 0.75s linear infinite;
+}
+@keyframes planks {
+  to {
+    background-position-x: 0, -256px;
+  }
+}
+/* 같은 들판도 시간과 분위기를 달리한다 */
+.journey-sky:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+[data-scene='friends'] .journey-sky:before {
+  background: linear-gradient(#ff9ab8a6, #ffd9a08c 52%, #fff0);
+}
+[data-scene='hall'] .journey-sky:before {
+  top: 25%;
+  height: 46px;
+  bottom: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='46' stroke='%234a2e20' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M0 5Q84 18 168 5' fill='none'/%3E%3Cpath d='M8 7L36 10L20 36Z' fill='%23ff7b5c'/%3E%3Cpath d='M48 11L76 12L62 40Z' fill='%23ffd34f'/%3E%3Cpath d='M90 12L118 11L105 40Z' fill='%2358b8e8'/%3E%3Cpath d='M130 10L158 7L148 36Z' fill='%238fd65c'/%3E%3C/svg%3E") repeat-x;
+}
+/* 토벌: 붉은 섬광과 멀리서 다가오는 용왕 */
+[data-scene='raid'] .journey-road {
+  filter: hue-rotate(-24deg) saturate(0.75) brightness(0.5);
+}
+[data-scene='raid'] .journey-sky:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 70% 40%, #ffd89a, #ff5a2a55 40%, #0000 70%);
+  animation: flash 1.7s linear both;
+}
+@keyframes flash {
+  0%,
+  28%,
+  42%,
+  100% {
+    opacity: 0;
+  }
+  33%,
+  48% {
+    opacity: 0.8;
+  }
+}
+.journey .boss {
+  right: 2%;
+  bottom: 22%;
+  width: min(46vw, 38dvh);
+  animation: loom 1.8s ease-out both;
+}
+.journey .boss .monster {
+  background-position: 50% 100%;
+}
+@keyframes loom {
+  from {
+    transform: scale(0.35) translateY(-30%);
+    filter: brightness(0);
+  }
+  55% {
+    filter: brightness(0.25);
+  }
+}
+/* 창고: 달이 뜨는 밤 */
+[data-scene='rest'] :is(.journey-sky, .journey-road) {
+  filter: brightness(0.42) saturate(0.9) hue-rotate(28deg);
+}
+.journey .moon {
+  top: 27%;
+  right: 15%;
+  width: min(24vw, 19dvh);
+  filter: drop-shadow(0 0 24px #ffe58a);
+  animation: moonrise 1.4s ease-out both;
+}
+@keyframes moonrise {
+  from {
+    transform: translateY(44dvh);
+  }
+}
+/* 세계수: 빛무리 속에서 자라난다 */
+[data-scene='tales'] .journey-road {
+  filter: hue-rotate(28deg) saturate(0.7) brightness(0.62);
+}
+.journey .world {
+  right: 3%;
+  bottom: 18%;
+  width: min(52vw, 42dvh);
+  transform-origin: 50% 92%;
+  animation: sprout 1.2s cubic-bezier(0.2, 1.4, 0.5, 1) both;
+}
+.journey .halo {
+  right: -14%;
+  bottom: 12%;
+  width: min(86vw, 66dvh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(#fff6b8d9, #ffe27a66 42%, #0000 68%);
+  animation: sprout 1.5s ease-out both;
+}
+@keyframes sprout {
+  from {
+    transform: scale(0);
+  }
+}
+.journey .tower {
+  right: 5%;
+  bottom: 20%;
+  width: min(46vw, 38dvh);
+  transform-origin: 50% 100%;
+  animation: sprout 0.9s 0.25s cubic-bezier(0.2, 1.4, 0.5, 1) both;
+}
+.journey .pop {
+  bottom: 20%;
+  width: min(27vw, 23dvh);
+  transform-origin: 50% 100%;
+  animation: sprout 0.55s 0.3s cubic-bezier(0.2, 1.7, 0.5, 1) both;
+}
+.journey .pop.a {
+  right: 38%;
+}
+.journey .pop.b {
+  right: 20%;
+  animation-delay: 0.6s;
+}
+.journey .pop.c {
+  right: 1%;
+  animation-delay: 0.9s;
+}
+.journey .meet {
+  z-index: 3;
+  right: 12%;
+  bottom: 12%;
+  width: clamp(96px, min(28vw, 22dvh), 190px);
+  animation: meet 0.9s ease-out both;
+}
+.journey .meet .actor svg {
+  transform: scaleX(-1);
+}
+@keyframes meet {
+  from {
+    right: -30%;
+  }
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .junction {
+    inset-block: calc(var(--top) + clamp(150px, 41vw, 186px)) calc(var(--bottom) + var(--dock) + 62px);
+  }
+}
+@media (max-width: 760px) {
+  main :is(.quests, aside) {
+    top: calc(var(--top) + clamp(88px, 23vw, 106px));
+  }
+  #day {
+    min-height: 36px;
+  }
+  main #to-goals {
+    padding: 4px 13px 6px;
+    font-size: 21px;
+  }
+  main #to-goals canvas {
+    width: 28px;
+    max-width: none;
+  }
+}
+@media (max-aspect-ratio: 6/5) and (max-height: 720px) {
+  main.crossing #tip {
+    display: none;
+  }
+  .junction {
+    inset-block: 142px calc(var(--bottom) + var(--dock) + 12px);
+  }
+  .spot-sign {
+    border-width: 2px;
+    padding: 2px 8px 4px;
+  }
+  .spot-sign b {
+    font-size: 18px;
+  }
+  .road-turn {
+    min-height: 42px;
+    font-size: 18px;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 6/5) {
+  .junction {
+    inset-block: 54px calc(var(--bottom) + var(--dock) + 8px);
+  }
+  #roads .spot {
+    width: min(20dvh, 104px);
+  }
+  .spot-sign {
+    border-width: 2px;
+    padding: 2px 9px 3px;
+  }
+  .road-turn {
+    min-height: 40px;
+    font-size: 18px;
+  }
+  .road-turn canvas {
+    width: 26px;
+  }
+  .journey-sign small {
+    display: none;
+  }
+  main #buff {
+    right: auto;
+    left: var(--edge);
+    top: calc(24dvh + 104px);
+    font-size: 16px;
+    padding: 2px 8px 4px;
+  }
+}

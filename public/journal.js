@@ -78,8 +78,10 @@ window.Journal = (() => {
     say('풍선 선물! ' + window.trailItems[k] + ' 2개와 10골드')
   }
   main.append(balloon)
-  const goals = button($('.quests'), 14, '도전', () => open(0))
+  const goals = button($('aside'), 14, '도전', () => open(0))
+  goals.id = 'to-goals'
   const album = button($('.quests'), 15, '꾸미기', () => open(1))
+  album.id = 'to-album'
   const source = { nuts: 'farm', cookies: 'oven', wood: 3, berry: 3, ore: 2, gem: 2, gold: 2, corn: 4 }
   const names = { ...window.trailItems, nuts: '도토리', cookies: '쿠키' }
   const stock = (k) => (k === 'nuts' || k === 'cookies' ? S : F.items)
@@ -255,7 +257,7 @@ window.Journal = (() => {
     if (key === 'd') album.click()
     if (/^[1-5]$/.test(key)) document.querySelectorAll('footer button')[Number(key) - 1].click()
   })
-  for (const modal of [book, panel, business, $('#wardrobe'), $('#profile'), $('#honors'), $('#orchard'), $('#status'), $('#friends'), $('#rest')]) {
+  for (const modal of [book, panel, business, $('#wardrobe'), $('#profile'), $('#honors'), $('#orchard'), $('#status'), $('#friends'), $('#rest'), $('#tales')]) {
     modal.addEventListener('click', (e) => {
       if (e.target !== modal) return
       const { left, top, right, bottom } = modal.getBoundingClientRect()
