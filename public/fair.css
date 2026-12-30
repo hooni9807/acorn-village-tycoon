@@ -1,0 +1,467 @@
+#party .party-modes button {
+  font-size: clamp(16px, 4.35vw, 22px);
+}
+#party .party-modes .mode-fair {
+  flex: 0.78;
+}
+#party .party-modes .mode-tree {
+  flex: 0.93;
+}
+#party .party-modes .mode-fair:not([aria-pressed='true']) {
+  color: #993513;
+}
+.fair-head,
+.fair-flex,
+.forecast-row,
+.scoreboard {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.fair-head {
+  justify-content: space-between;
+  margin: 0 0 11px;
+}
+#party .fair-head h3 {
+  font-size: 26px;
+  margin: 0;
+  color: #154f47;
+}
+#party .fair-head .fair-back {
+  background: none;
+  box-shadow: none;
+  padding: 4px 6px;
+  font-size: 20px;
+  border-color: #bb8050;
+  color: #73391a;
+}
+.stamp-count {
+  background: #245a4e;
+  color: #fff7c5;
+  border-radius: 20px;
+  padding: 5px 13px;
+  font-size: 18px;
+}
+.fair-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px 10px;
+}
+#party .fair-card {
+  display: block;
+  min-width: 0;
+  border: 2px solid #562e1c;
+  border-radius: 15px;
+  padding: 0;
+  overflow: hidden;
+  background: linear-gradient(#fffdf4, #fff5cb);
+  box-shadow:
+    0 3px #6b391d,
+    inset 0 -4px #ecc07e;
+}
+#party .card-derby {
+  grid-column: span 2;
+  display: flex;
+  gap: 0;
+}
+.fair-scene {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #623524;
+  border-radius: 14px;
+  isolation: isolate;
+  height: clamp(98px, 16dvh, 153px);
+  background: #467f74;
+}
+.fair-scene i,
+.fair-scene canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  width: 100%;
+}
+.fair-scene i {
+  aspect-ratio: 1.5;
+  background: url(art/festival.png) left top / 200% 200% no-repeat;
+}
+.scene-rail i {
+  background-position: right top;
+}
+.scene-sail i {
+  background-position: left bottom;
+}
+.scene-code i {
+  background-position: right bottom;
+}
+.scene-derby canvas {
+  image-rendering: pixelated;
+}
+.fair-card .fair-scene {
+  border: 0;
+  border-bottom: 2px solid #623524;
+  border-radius: 0;
+  height: min(12dvh, 25vw, 114px);
+}
+#party .card-derby .fair-scene {
+  width: 50%;
+  height: min(8dvh, 16vw, 80px);
+  border: 0;
+  border-right: 2px solid #623524;
+}
+.card-label {
+  position: relative;
+  flex: 1;
+  padding: 7px 0 10px;
+  font-size: 23px;
+}
+.card-label small {
+  font-size: 18px;
+}
+.card-label:after {
+  content: '›';
+  position: absolute;
+  right: 8%;
+  top: 22%;
+  color: #ad6637;
+}
+.fair-here,
+.fair-wins,
+.score-label {
+  position: absolute;
+  color: #fff9de;
+  border-radius: 12px;
+  font-size: 17px;
+  background: #124c3bed;
+  padding: 4px 9px;
+  left: 5px;
+  bottom: 5px;
+}
+.fair-wins {
+  left: auto;
+  bottom: auto;
+  right: 4px;
+  top: 4px;
+  background: #52261aeb;
+  color: #ffea86;
+}
+.score-label {
+  background: #261710dc;
+  bottom: 7px;
+  left: 7px;
+  font-size: 19px;
+  padding: 5px 12px;
+}
+#party .fair-reward {
+  background: #f6e1af;
+  color: #753c17;
+  font-size: 18px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  margin-top: 13px;
+}
+#party .fair-help {
+  margin: 12px auto 0;
+  line-height: 1.25;
+}
+.turn-note {
+  font-size: 21px;
+  color: #814527;
+  margin: 9px auto;
+}
+.turn-note.can-act {
+  color: #106152;
+}
+#party .fair-outcome {
+  margin: 12px 0;
+  color: #126051;
+}
+#party .fair-actions button {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 3px 12px;
+  font-size: 22px;
+  gap: 4px;
+}
+.fair-actions canvas {
+  width: 26px;
+  image-rendering: pixelated;
+}
+.tickets,
+.seals,
+.forecast-row,
+.rail-grid {
+  margin: 10px auto;
+}
+.ticket {
+  flex: 1;
+  background: #fffdf2;
+  border: 2px dashed #cc9653;
+  padding: 5px;
+  border-radius: 10px;
+}
+.ticket .fair-flex {
+  gap: 3px;
+  margin: 4px 0 0;
+}
+.ticket .fair-flex div,
+.seals span {
+  flex: 1;
+  background: #f5e7c6;
+  min-width: 0;
+  border-radius: 7px;
+}
+.ticket canvas {
+  width: 100%;
+  max-width: 33px;
+  margin: auto;
+  image-rendering: pixelated;
+}
+#party .needed {
+  outline: 2px solid #93501a;
+  background: #ffd05c;
+}
+#party .good {
+  background: #b1e899;
+  color: #1d5833;
+}
+#party .bad {
+  background: #ffb39b;
+  color: #792810;
+}
+#party .tip-line {
+  font-size: 19px;
+  color: #5a3220;
+}
+.rail-grid {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 2px;
+  background: #487248;
+  border: 2px solid #487248;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.track {
+  background: #bfe68b;
+  display: grid;
+  place-items: center;
+  height: clamp(23px, 6.8vw, 33px);
+}
+.track canvas {
+  height: 95%;
+  width: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  min-height: 0;
+}
+.next-col {
+  background: #ffdc75;
+  box-shadow: inset 0 0 0 2px #ed9116;
+}
+.path {
+  background: repeating-linear-gradient(90deg, #985222 0 5px, #ebbb75 5px 9px);
+  position: relative;
+}
+.path:before {
+  content: '';
+  position: absolute;
+  inset: 16% 0;
+  border-block: 3px solid #432a23;
+}
+.engine {
+  font: 18px sans-serif;
+  line-height: 1.2;
+  background: #ab3220;
+  color: white;
+  z-index: 1;
+  width: 94%;
+  border-radius: 7px;
+}
+.forecast-row {
+  gap: 4px;
+}
+.wind {
+  flex: 1;
+  border-radius: 7px;
+  padding: 7px 0;
+  font-size: 19px;
+  color: white;
+  background: #3978a0;
+}
+.wind-0 {
+  background: #157260;
+}
+.wind-3 {
+  background: #b6442d;
+}
+.wind.past {
+  opacity: 0.4;
+}
+.wind.live {
+  outline: 3px solid #733612;
+  box-shadow: inset 0 0 0 2px #ffdf64;
+}
+.seals span {
+  font-size: 19px;
+  padding: 7px 0;
+}
+#party .cipher-message {
+  font-size: 20px;
+  color: #583383;
+  margin: 8px 0;
+}
+.scoreboard {
+  margin: 9px auto 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.scoreboard span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 19px;
+  background: #f0ce94;
+  border-radius: 10px;
+  padding: 2px 10px;
+}
+.scoreboard span:first-child {
+  background: #ffc54b;
+}
+.scoreboard canvas {
+  width: 27px;
+}
+.catch-track {
+  position: relative;
+  background: linear-gradient(
+    to right,
+    #4994b5 0 calc(var(--middle) - 21%),
+    #55b97b 0 calc(var(--middle) - 7%),
+    #ffce49 0 calc(var(--middle) + 7%),
+    #55b97b 0 calc(var(--middle) + 21%),
+    #4994b5 0
+  );
+  height: 28px;
+  border-radius: 8px;
+  margin: 14px 4px;
+  outline: 2px solid #513123;
+}
+.catch-track i {
+  position: absolute;
+  left: 0;
+  top: -4px;
+  bottom: -4px;
+  transform: translateX(-50%);
+  width: 9px;
+  background: #fff;
+  border: 2px solid #48271a;
+  border-radius: 4px;
+  animation: cast-line 1.5s linear infinite alternate;
+}
+@keyframes cast-line {
+  to {
+    left: 100%;
+  }
+}
+@media (max-width: 520px) {
+  #party .party-modes button {
+    font-size: clamp(15px, 4.5vw, 21px);
+  }
+  #party .fair-head h3 {
+    font-size: 22px;
+  }
+  .stamp-count,
+  #party .fair-head .fair-back {
+    font-size: 17px;
+  }
+  .card-label {
+    font-size: 20px;
+    padding: 5px 0 8px;
+  }
+  .card-label small,
+  .fair-here,
+  .fair-wins {
+    font-size: 15px;
+  }
+  .card-label:after {
+    right: 5%;
+    font-size: 19px;
+  }
+  #party .fair-reward,
+  #party .fair-help,
+  #party .tip-line {
+    font-size: 17px;
+  }
+  #party .fair-actions button {
+    font-size: 18px;
+  }
+  .fair-actions canvas {
+    width: 21px;
+  }
+  .fair-scene {
+    height: min(32vw, 15dvh);
+  }
+  .turn-note {
+    font-size: 19px;
+  }
+}
+/* 동작 줄이기에서는 부드러운 왕복 대신 눈금 단위로 위치를 표시한다. */
+@media (prefers-reduced-motion: reduce) {
+  #party .catch-track i {
+    animation: cast-line 2.8s steps(14) infinite alternate !important;
+  }
+}
+#party .party-content:has(.fair-head) {
+  padding-bottom: 11px;
+}
+#party .party-content:has(.fair-head) .party-tools {
+  border-top: 2px dashed #ce9c61;
+  margin-top: 11px;
+  padding-top: 4px;
+  gap: 0;
+}
+#party .party-content:has(.fair-head) .party-tools button {
+  padding-inline: 9px;
+  font-size: 18px;
+}
+#party .party-content:has(.fair-head) .reactions {
+  border: 0;
+  margin-top: 6px;
+  padding: 4px 0;
+}
+#party .party-content:has(.fair-head) .member {
+  display: grid;
+  grid-template-columns: 33% auto;
+  align-items: center;
+  padding: 4px;
+  max-width: 113px;
+  min-width: 26%;
+}
+#party .party-content:has(.fair-head) .member canvas {
+  grid-row: 1/3;
+  width: 100%;
+}
+#party .party-content:has(.fair-head) .party-list {
+  flex-wrap: wrap;
+  margin: 10px auto 12px;
+}
+#party .party-content:has(.fair-head) .member small {
+  font-size: 15px;
+}
+@media (max-height: 800px) and (min-width: 521px) {
+  .fair-card .fair-scene {
+    height: 10dvh;
+  }
+  .card-label {
+    font-size: 21px;
+    padding: 4px 0 7px;
+  }
+  .card-label small {
+    font-size: 16px;
+  }
+  #party .fair-head {
+    margin-bottom: 7px;
+  }
+}

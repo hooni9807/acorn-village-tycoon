@@ -101,6 +101,46 @@ try {
     }),
     /permission_denied/i,
   )
+  const rail = (p) => p.path('festival/rail')
+  const old = (await get(rail(a))).val()
+  const first = {
+    n: (old?.n || 0) + 1,
+    uid: a.uid,
+    seat: '0',
+    peer: '1',
+    at: serverTimestamp(),
+    started: serverTimestamp(),
+    move: '1',
+    moves: '1',
+    trail: '0',
+    chain: 1,
+  }
+  await set(a.path('players/0'), { ...a.profile, place: 'rail' })
+  await assert.rejects(set(rail(a), first), /permission_denied/i)
+  await set(b.path('players/1'), { ...b.profile, place: 'rail' })
+  if (!old || Date.now() - old.at > 120000) {
+    await set(rail(a), first)
+    const last = (await get(rail(a))).val()
+    const next = {
+      ...first,
+      n: first.n + 1,
+      started: last.started,
+      trail: '01',
+      uid: b.uid,
+      seat: '1',
+      peer: '0',
+      moves: '11',
+    }
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await assert.rejects(
+      set(rail(a), { ...first, n: next.n, started: last.started, moves: '11', trail: '00' }),
+      /permission_denied/i,
+    )
+    await assert.rejects(set(rail(b), { ...next, moves: '21' }), /permission_denied/i)
+    await set(rail(b), next)
+    assert.equal((await get(rail(a))).val().moves, '11')
+  }
+  console.log('서로 다른 종목 참가 차단과 턴 검증 확인')
   const raced = await Promise.allSettled([play(b, n), play(c, n)])
   assert.equal(raced.filter((r) => r.status === 'fulfilled').length, 1)
   assert.equal((await get(a.path('tree'))).val().n, n)

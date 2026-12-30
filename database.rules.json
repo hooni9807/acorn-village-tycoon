@@ -15,7 +15,7 @@
               ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
             },
             "place": {
-              ".validate": "newData.isString() && newData.val().matches(/^(town|farm|tree|visit|hunt)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(town|farm|tree|visit|hunt|fair|kitchen|rail|sail|code|derby)$/)"
             },
             "emote": {
               ".validate": "newData.val() === '' || newData.val() === 'hello' || newData.val() === 'thanks' || newData.val() === 'ready'"
@@ -127,6 +127,45 @@
           },
           "move": {
             ".validate": "newData.isString() && newData.val().matches(/^(attack|guard)$/)"
+          }
+        },
+        "festival": {
+          "$kind": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && newData.exists() && newData.child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('at').val() > now - 90000 && root.child('acornRooms').child($room).child('players').child(newData.child('peer').val()).child('at').val() > now - 90000 && root.child('acornRooms').child($room).child('players').child(newData.child('peer').val()).child('uid').val() !== auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('place').val() === $kind && root.child('acornRooms').child($room).child('players').child(newData.child('peer').val()).child('place').val() === $kind",
+            ".validate": "$kind.matches(/^(kitchen|rail|sail|code|derby)$/) && newData.hasChildren(['n','uid','seat','peer','at','started','move','moves','trail','chain']) && newData.child('at').val() === now && newData.child('n').val() === (data.exists() ? data.child('n').val() + 1 : 1) && ((!data.exists() || now >= data.child('at').val() + (data.child('moves').val().length === 10 ? 5500 : 120000)) ? (newData.child('moves').val() === newData.child('move').val() && newData.child('trail').val() === newData.child('seat').val() && newData.child('chain').val() === 1 && newData.child('started').val() === now) : (data.child('moves').val().length < 10 && now >= data.child('at').val() + 500 && newData.child('started').val() === data.child('started').val() && newData.child('moves').val() === data.child('moves').val() + newData.child('move').val() && newData.child('trail').val() === data.child('trail').val() + newData.child('seat').val() && (data.child('uid').val() !== auth.uid ? newData.child('chain').val() === 1 : ($kind === 'derby' && data.child('chain').val() === 1 && newData.child('chain').val() === 2))))",
+            "uid": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "seat": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+            },
+            "peer": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+            },
+            "n": {
+              ".validate": "newData.isNumber()"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            },
+            "trail": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5]{1,10}$/)"
+            },
+            "move": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-2]{1,1}$/)"
+            },
+            "moves": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-2]{1,10}$/)"
+            },
+            "started": {
+              ".validate": "newData.isNumber()"
+            },
+            "chain": {
+              ".validate": "newData.val() === 1 || newData.val() === 2"
+            }
           }
         }
       }

@@ -1,3 +1,4 @@
+import { advance } from '../public/festival.mjs'
 import { strike } from '../public/team.mjs'
 import { initializeApp } from 'firebase/app'
 import {
@@ -157,6 +158,20 @@ export async function connect(notify, network) {
         (prev) => {
           if ((prev?.n || 0) !== n || prev?.uid === uid) return
           return { ...strike(prev, move), uid, seat, peer, at: serverTimestamp() }
+        },
+        { applyLocally: false },
+      )
+      if (!result.committed) throw Error('STALE')
+    },
+    async festival(kind, n, peer, move) {
+      if (!active || !connected) throw Error('OFFLINE')
+      const { room, seat } = active
+      const path = ref(db, 'acornRooms/' + room + '/festival/' + kind)
+      const result = await runTransaction(
+        path,
+        (prev) => {
+          if ((prev?.n || 0) !== n) return
+          return advance(kind, prev, { uid, seat, peer }, move, Date.now() + offset, serverTimestamp())
         },
         { applyLocally: false },
       )

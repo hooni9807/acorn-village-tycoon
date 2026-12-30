@@ -34,6 +34,7 @@ with sync_playwright() as pw:
         p.evaluate("Raid.acquire(S,0,'buy');save();render()")
     try:
         join(a,0)
+        a.click(".mode-tree")
         assert a.locator('.cooperate').is_disabled()
         join(b,1)
         assert b.locator('.member').count()==1
@@ -41,6 +42,7 @@ with sync_playwright() as pw:
         b.wait_for_selector('.enter')
         b.locator('#party .avatar').nth(2).click()
         join(b,0)
+        b.click(".mode-tree")
         a.wait_for_selector('.member:not(.me)')
         if os.getenv('CAPTURE'): a.screenshot(path='/tmp/party.png')
         a.click('.mode-town')

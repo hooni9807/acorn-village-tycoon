@@ -124,3 +124,7 @@ No shadows or scenery. No lettering, no numbers, no labels or frames, no lines s
 ## 로그인 화면
 
 `public/art/valley.png`와 `public/art/title.png`는 이 게임을 위해 이미지 생성 도구로 제작했습니다. 오른편에는 도토리를 안은 다람쥐와 참나무집을 그리고 왼편 하늘에는 로고를 놓을 자리를 남겼어요. 제목은 도토리 두 알, 참나무 잎과 초록 리본을 곁들인 투명 한글 로고입니다.
+
+## 숲속 축제
+
+`public/art/festival.png`는 네 장의 장면을 2행 2열로 배열한 새 픽셀 아트입니다. 요리사 다람쥐와 산딸기 파이, 숲속 고가 철도의 토끼 기관사, 산호섬으로 출항하는 수달, 달빛 문과 마법사 올빼미를 그렸습니다. 노을 낚시 대회는 기존 연못 캔버스와 계절 팔레트를 사용합니다.

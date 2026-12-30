@@ -22,7 +22,7 @@ def request(url, method="GET", payload=None):
     headers = {"Authorization": "Bearer " + subprocess.check_output(
         ["gcloud", "auth", "print-access-token"], text=True).strip(),
         "Content-Type": "application/json"}
-    if url.startswith(AUTH):
+    if urlsplit(url).hostname.endswith(".googleapis.com"):
         headers["x-goog-user-project"] = PROJECT
     data = json.dumps(payload).encode() if payload is not None else None
     with urlopen(Request(url, data, headers, method=method), timeout=30) as response:
@@ -32,9 +32,13 @@ def request(url, method="GET", payload=None):
 def check_rules(rules):
     # 다른 앱의 규칙은 덮어쓰지 않는다. 기존 게임 규칙과 잠금 모드만 허용한다.
     expected = json.loads(Path("database.rules.json").read_text())["rules"]
-    previous = {"acornRooms": json.loads(json.dumps(expected["acornRooms"]).replace(
+    before_fair = json.loads(json.dumps(expected))
+    room = before_fair["acornRooms"]["$room"]
+    del room["festival"]
+    room["players"]["$seat"]["place"][".validate"] = "newData.isString() && newData.val().matches(/^(town|farm|tree|visit|hunt)$/)"
+    previous = {"acornRooms": json.loads(json.dumps(before_fair["acornRooms"]).replace(
         " && auth.token.firebase.sign_in_provider === 'google.com'", ""))}
-    if rules in (expected, previous) or (isinstance(rules, dict) and
+    if rules in (expected, before_fair, previous) or (isinstance(rules, dict) and
                             set(rules) <= {".read", ".write"} and
                             all(value in (False, "false") for value in rules.values())):
         return
@@ -110,6 +114,7 @@ def main():
         raise SystemExit("구글 클라우드 셸에서 실행하세요.")
     if any(os.environ.get(k) for k in ("FIREBASE_DATABASE_EMULATOR_HOST","FIREBASE_AUTH_EMULATOR_HOST")):
         raise SystemExit("에뮬레이터 연결을 해제한 후 실행하세요.")
+    os.environ["GOOGLE_CLOUD_QUOTA_PROJECT"] = PROJECT
     check = [*CLI, "hosting:sites:list", "--project", PROJECT, "--non-interactive"]
     if subprocess.run(check, stdout=subprocess.DEVNULL).returncode:
         print("새 인증 링크를 열고 터미널의 인증 코드 입력란에만 코드를 붙여 넣으세요.")

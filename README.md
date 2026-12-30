@@ -26,6 +26,22 @@
 
 구글로 로그인한 이용자끼리 채널에 입장합니다. 동물과 위치, 무기 착용 여부, 건물 배치와 밭 상태를 공유하고 같은 채널 친구가 농사를 도울 수 있어요. 다른 사람에게는 이메일이나 실명을 표시하지 않습니다. 개인 기록은 게임이 계산하므로 서버가 실제 장비 보유 여부까지 검증하지는 않아요.
 
+## 숲속 축제
+
+채널에 들어오면 축제 광장이 열려요. 두 명 이상이 같은 종목을 고르거나 참가 중인 친구의 동물을 누르면 합류할 수 있어요. 종목마다 열 번 행동하며 낚시를 제외하면 같은 사람이 두 번 연속으로 행동할 수 없어요.
+
+| 종목 | 함께 하는 일 | 성공 보상 |
+|---|---|---|
+| 숲속 주방 | 주문서 두 장을 보고 재료 열 개 중 여덟 개 이상을 맞혀요. 60초 안에 모두 맞히면 80골드를 더 받아요. | 쿠키 3개 |
+| 도토리 열차 | 다음 열에 철로를 놓아 별을 모아요. 한 줄씩 움직이며 충돌 감점을 뺀 뒤 별 일곱 개가 필요해요. | 도토리 8개 |
+| 산호섬 항해 | 순풍에 전진하고 폭풍에는 목재를 줍거나 배를 고쳐요. 열 번째 행동이 끝났을 때 배가 온전하고 16리 이상 항해하면 성공해요. | 산호 2개 |
+| 달빛 유적 | 한 사람은 벽화의 신호를 보내고 다음 사람은 해독표로 보석을 찾아요. 봉인 다섯 개 중 네 개를 풀어 보세요. | 보호석 1개 |
+| 노을 낚시 대회 | 열 번의 기회를 나누어 12점을 모아요. 연속 두 번까지 던질 수 있고 공동 1위도 80골드를 더 받아요. | 항구의 별 1개 |
+
+한 번이라도 행동하고 결과가 나올 때까지 채널에 남으면 성공 보상과 120골드를 받아요. 다섯 종목을 처음으로 모두 성공하면 1,000골드와 항구의 별 다섯 개를 추가로 받아요. 2분 동안 아무도 행동하지 않으면 끝나지 않은 판을 새로 시작해요.
+
+서버는 채널, 종목, 입력 순서와 누적 기록을 확인해요. 낚시 타이밍은 각 기기에서 판정하고 순위는 해당 판의 자리 번호로 계산해요. 다른 사람과 동시에 버튼을 누르면 먼저 도착한 입력 하나만 반영하므로 다음 기회에 다시 눌러 주세요.
+
 ## 수호단의 다섯 시련
 
 마을 왼쪽의 토벌 버튼을 누르거나 키보드에서 B를 누르세요. 처음에는 120골드로 새벽검을 사거나 이끼숲에서 참나무 2개와 동굴에서 철광석 2개를 모아 42골드로 만들 수 있습니다. 새로 마련한 무기와 방어구는 바로 착용합니다.
@@ -102,7 +118,7 @@ git pull --ff-only && python3 setup_channels.py
 
 처음 구글 로그인을 설정할 때 동의 화면에 표시할 지원 이메일을 확인하세요. 자동 설정이 막히면 [로그인 제공업체](https://console.firebase.google.com/project/acorn-village-tycoon-9807/authentication/providers)에서 Google을 켜고 지원 이메일을 선택하세요. [실시간 데이터베이스](https://console.firebase.google.com/project/acorn-village-tycoon-9807/database)가 없으면 잠금 모드로 만든 뒤 같은 명령을 다시 실행하세요. 인증 코드는 터미널의 인증 입력란에만 붙여 넣으세요.
 
-`bash deploy.sh`도 같은 설정을 거칩니다. 구글 로그인 설정과 데이터베이스 규칙을 먼저 확인해야 게임이 열립니다. `src/realtime.js` 또는 `public/team.mjs`를 변경하면 `npm ci && npm run build`로 배포용 파일을 갱신하세요.
+`bash deploy.sh`도 같은 설정을 거칩니다. 구글 로그인 설정과 데이터베이스 규칙을 먼저 확인해야 게임이 열립니다. `src/realtime.js` 또는 `public/team.mjs`, `public/festival.mjs`를 변경하면 `npm ci && npm run build`로 배포용 파일을 갱신하세요.
 
 ## 동작 확인
 
@@ -122,6 +138,20 @@ python tests/raid.py
 채널 검사는 빈 시연 서버에서 실행하세요. 동시 요청 검사는 별도 터미널에서 `PORT=3099 node preview.mjs` 실행 후 `node tests/race.mjs`로 확인합니다.
 
 파이어베이스 검사는 `npm ci` 후 `firebase emulators:start --only auth,database --project demo-acorn`으로 시작하세요. 로컬 시연 서버를 켠 채 `python tests/account.py`로 계정 이전과 복원을 확인하세요. 채널과 규칙은 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/channels.py`와 `node tests/rules.mjs`를 실행하세요. 권한 검사는 잘못된 요청을 보내므로 거부 경고가 정상입니다.
+
+축제 검사는 로컬 에뮬레이터를 켠 뒤 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/fair.py`로 실행합니다. `node tests/festival.mjs`로 종목별 30판씩 정답 경로와 초기화 조건도 확인합니다.
+
+## 축제 참고 자료
+
+제작사와 스팀의 게임 소개에서 역할 분담과 협동 목표를 참고했습니다. 유튜브 직접 검색은 차단돼 제작사 페이지에 연결된 영상 주소만 기록했습니다. 마을 그림과 종목별 규칙, 진행 방식과 보상은 이 프로젝트에 맞춰 새로 만들었습니다.
+
+| 종목 | 웹과 스팀 | 제작사 페이지에서 찾은 유튜브 링크 |
+|---|---|---|
+| 숲속 주방 | [Team17](https://www.team17.com/games/overcooked-2/) · [Overcooked! 2](https://store.steampowered.com/app/728880/) | [협동 요리](https://www.youtube.com/watch?v=qMrbOrRlqPg) |
+| 도토리 열차 | [Unrailed 2](https://unrailed-game.com/) · [Unrailed!](https://store.steampowered.com/app/1016920/) | [철로 건설](https://www.youtube.com/watch?v=z9th4zHkqBc) |
+| 산호섬 항해 | [Raft](https://store.steampowered.com/app/648800/) | |
+| 달빛 유적 | [공식 사이트](https://keeptalkinggame.com/) · [Keep Talking and Nobody Explodes](https://store.steampowered.com/app/341800/) | [단서 공유](https://www.youtube.com/watch?v=2Ba34RcTmt0) |
+| 노을 낚시 대회 | [WEBFISHING](https://store.steampowered.com/app/3146520/) | |
 
 ## 참고한 게임과 자료
 

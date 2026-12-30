@@ -1,3 +1,5 @@
+import { createFair } from './fair.js'
+import { games, kinds } from './festival.mjs'
 import { encounter } from './team.mjs'
 // 개인 저장 데이터를 공유하지 않고 방문에 필요한 배치와 밭 상태만 공개한다.
 const pane = document.querySelector('#party')
@@ -5,7 +7,15 @@ const launch = document.querySelector('#to-party')
 const rooms = ['', '새싹 언덕', '노을 호수', '달빛 정원']
 const avatars = ['토리', '루루', '마루', '밤이', '콩이', '두부']
 const messages = { hello: '안녕!', thanks: '고마워!', ready: '내가 도울게!' }
-const places = { tree: '별나무', visit: '방문 중', hunt: '협동 토벌', town: '마을', farm: '농장' }
+const places = {
+  fair: '축제 광장',
+  ...Object.fromEntries(kinds.map((k) => [k, games[k][0]])),
+  tree: '별나무',
+  visit: '방문 중',
+  hunt: '협동 토벌',
+  town: '마을',
+  farm: '농장',
+}
 const steps = [
   '씨앗 심기',
   '물 주기',
@@ -52,10 +62,12 @@ function button(parent, text, handler, cls = '', enabled = true) {
   }
   return b
 }
+const fair = createFair(el, button)
 const current = () => all[room]?.tree || { n: 0 }
 const players = (id) =>
   Object.entries(all[id]?.players || {}).filter(([, p]) => p && Date.now() + offset - p.at < 90000)
-let mode = 'tree',
+let talking = false
+let mode = 'fair',
   target = '',
   lastBattle = 0,
   fought = false,
@@ -138,7 +150,9 @@ function battleUpdate() {
   lastBattle = h.n
 }
 function selectMode(next) {
+  talking = false
   mode = next
+  pane.scrollTop = 0
   warning = ''
   report = ''
   paint()
@@ -302,7 +316,7 @@ function waitHunt() {
 }
 
 function reset() {
-  mode = 'tree'
+  mode = 'fair'
   target = ''
   lastBattle = 0
   fought = false
@@ -331,6 +345,7 @@ function receive(data, id, skew) {
   if (room) {
     updateHome()
     battleUpdate()
+    fair.settle(all[room]?.festival, room, seat)
     const tree = current()
     if (tree.n > lastN) {
       if (tree.uid === uid) participated = true
@@ -456,6 +471,7 @@ function join(id) {
     const selected = await api.join(id, icon, snapshot())
     room = id
     seat = selected
+    fair.join(all[id]?.festival)
     lastN = current().n
     lastBattle = all[id]?.hunt?.n || 0
     hintText = ''
@@ -503,7 +519,7 @@ function drawLobby(root) {
     b.prepend(Paint.friend(i))
     b.ariaPressed = String(icon === String(i))
   })
-  el(root, 'p', 'caption', '같은 채널에서 마을을 방문하고 함께 보스를 잡아요.')
+  el(root, 'p', 'caption', '친구와 같은 채널에서 축제와 협동 토벌을 즐겨요.')
   for (let i of ['1', '2', '3']) {
     let n = players(i).length
     const line = el(root, 'div', 'room-row' + (requested === i ? ' invited' : ''))
@@ -539,13 +555,14 @@ function drawRoom(root) {
   const complete = tree.n > 0 && n === 0 && waiting() > 0
   const menus = el(root, 'div', 'party-modes')
   for (const [id, name] of Object.entries({
+    fair: '축제',
     tree: '별나무',
     town: '마을 방문',
     farm: '농장 돕기',
     hunt: '협동 토벌',
   })) {
     const b = button(menus, name, () => selectMode(id), 'mode-' + id)
-    b.ariaPressed = String(mode === id)
+    b.ariaPressed = String(mode === id || (id === 'fair' && kinds.includes(mode)))
   }
   const visiting = ['town', 'farm'].includes(mode)
   if (visiting && !others.some(([, p]) => p.uid === target)) {
@@ -563,12 +580,20 @@ function drawRoom(root) {
           pane.close()
           return
         }
+        if (!visiting && kinds.includes(p.place)) {
+          selectMode(p.place)
+          return
+        }
         target = p.uid
         selectMode(mode === 'farm' ? 'farm' : 'town')
       },
       'member' + (mine ? ' me' : '') + (visiting && target === p.uid ? ' visiting' : ''),
     )
-    person.title = mine ? '내 화면으로 돌아가기' : '친구 방문'
+    person.title = mine
+      ? '내 화면으로 돌아가기'
+      : !visiting && kinds.includes(p.place)
+        ? '같이 놀기'
+        : '친구 방문'
     person.append(Paint.friend(+p.icon))
     el(person, 'span', '', titleFor(key, p) + (mine ? ' · 나' : ''))
     el(
@@ -578,7 +603,24 @@ function drawRoom(root) {
       messages[p.emote] || (mode === 'hunt' ? (p.armed ? '준비 완료' : '무기 필요') : places[p.place]),
     )
   }
-  if (visiting) visit(root, others)
+  if (mode === 'fair' || kinds.includes(mode)) {
+    fair.draw(root, {
+      mode,
+      others,
+      uid,
+      seat,
+      select: selectMode,
+      events: all[room]?.festival,
+      now: Date.now() + offset,
+      connected,
+      busy,
+      submit: (...args) =>
+        perform(async () => {
+          await api.festival(...args)
+          beep()
+        }),
+    })
+  } else if (visiting) visit(root, others)
   else if (mode === 'hunt') battle(root, others)
   else {
     const stage = el(root, 'div', 'grove')
@@ -618,6 +660,15 @@ function drawRoom(root) {
       prompt('아래 주소를 복사해 친구에게 전해 주세요.', href.href)
     }
   })
+  if (mode === 'fair' || kinds.includes(mode)) {
+    reacts.hidden = !talking
+    const toggle = button(tools, talking ? '말풍선 닫기' : '한마디', () => {
+      talking = !talking
+      paint()
+      if (talking) pane.scrollTop = pane.scrollHeight
+    })
+    toggle.ariaExpanded = String(talking)
+  }
   button(tools, '채널 나가기', leave, 'exit')
 }
 function paint() {
@@ -637,6 +688,8 @@ function paint() {
     : [1, 2, 3].map((i) => players(i).length)
   const sig = JSON.stringify([
     members,
+    talking,
+    fair.key(mode, all[room]?.festival, Date.now() + offset, uid),
     mode,
     target,
     report,
@@ -684,6 +737,7 @@ if (requested) {
   else show()
 }
 setInterval(() => {
+  if (pane.open) fair.tick(Date.now() + offset)
   if (room || pane.open) paint()
 }, 250)
 paint()

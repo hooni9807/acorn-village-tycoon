@@ -1,4 +1,5 @@
 // 로컬 시연 전용. 호스팅에는 public 폴더만 배포한다.
+import { advance, kinds } from './public/festival.mjs'
 import { strike, validHome } from './public/team.mjs'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
@@ -50,7 +51,7 @@ function update(payload) {
   }
   if (action === 'presence') {
     if (
-      !['tree', 'town', 'farm', 'visit', 'hunt'].includes(place) ||
+      !['tree', 'town', 'farm', 'visit', 'hunt', 'fair', ...kinds].includes(place) ||
       !['', 'hello', 'thanks', 'ready'].includes(emote)
     )
       throw Error('INPUT')
@@ -92,6 +93,29 @@ function update(payload) {
         throw Error('STALE')
       group.hunt = { ...strike(last, move), uid: client.uid, seat: client.seat, peer, at: Date.now() }
     }
+  }
+  if (action === 'festival') {
+    const { kind } = payload
+    const other = group.players[peer]
+    if (
+      !kinds.includes(kind) ||
+      !other ||
+      other === self ||
+      other.place !== kind ||
+      self.place !== kind ||
+      typeof peer !== 'string' ||
+      !/^[0-5]$/.test(peer)
+    )
+      throw Error('STALE')
+    const events = (group.festival ??= {})
+    if ((events[kind]?.n || 0) !== n) throw Error('STALE')
+    events[kind] = advance(
+      kind,
+      events[kind],
+      { uid: client.uid, seat: client.seat, peer },
+      move,
+      Date.now(),
+    )
   }
   if (action === 'play') {
     const tree = group.tree
