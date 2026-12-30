@@ -16,8 +16,61 @@ const Actors = (() => {
   const cream = '#fff3d5',
     ink = '#412534',
     pink = '#ff9a90'
+  // [업적 번호, 골드]. 순서는 cast와 같고 첫 캐릭터는 처음부터 쓸 수 있다.
+  const locks = [
+    null,
+    [2, 400],
+    [3, 1500],
+    [12, 2000],
+    [6, 800],
+    [10, 1200],
+    [4, 3200],
+    [11, 2400],
+    [9, 600],
+    [16, 6000],
+  ]
+  // 한 번 열린 캐릭터 번호는 S.cast에 남겨 이후 업적 수치와 관계없이 유지한다.
+  const owns = (i) => i === 0 || (Array.isArray(S.cast) && S.cast.includes(i))
+  const grant = (i) => {
+    S.cast = [...(Array.isArray(S.cast) ? S.cast : []), i]
+  }
+  let progress, wardrobeTick
+  // 업적 목록을 불러온 뒤 awards.js가 호출한다. 달성한 업적의 캐릭터를 무료로 연다.
+  function sync(source) {
+    const first = !progress
+    progress = source
+    let changed = false
+    locks.forEach((lock, i) => {
+      if (!lock || owns(i)) return
+      const { n, goal } = progress(lock[0])
+      if (n < goal) return
+      grant(i)
+      changed = true
+    })
+    if (first && cast[S.partyIcon] && !owns(S.partyIcon)) {
+      const name = cast[S.partyIcon][0]
+      S.partyIcon = 0
+      say(name + ' 해금 전까지 토리와 함께해요 · 꾸미기에서 조건 확인')
+      changed = true
+    }
+    if (changed) save()
+    if (first) refresh()
+    wardrobeTick?.()
+  }
+  function buy(i) {
+    // 확인하는 사이 업적을 달성했다면 골드를 쓰지 않는다.
+    sync(progress)
+    if (owns(i) || S.gold < locks[i][1]) return false
+    S.gold -= locks[i][1]
+    grant(i)
+    return true
+  }
+  const reward = (badge) => {
+    const i = locks.findIndex((lock) => lock?.[0] === badge)
+    return i < 0 ? '' : cast[i][0]
+  }
   const profile = () => ({
-    icon: String(Number.isInteger(S.partyIcon) && cast[S.partyIcon] ? S.partyIcon : 0),
+    icon: String(cast[S.partyIcon] && owns(S.partyIcon) ? S.partyIcon : 0),
     wear: /^[0-5][0-3][0-3]$/.test(S.wear) ? S.wear : '010',
   })
   // 항구에서 동행을 선택한 동물도 보행 관절을 공유한다.
@@ -403,10 +456,17 @@ const Actors = (() => {
     const panel = $('#wardrobe')
     const draft = profile()
     let action = 'water'
-    panel.innerHTML = `<div class="biz-head"><h2>내 캐릭터</h2><button class="cancel">닫기</button></div>
+    let asking = 0,
+      seen = ''
+    panel.innerHTML = `<div class="biz-head"><h2>내 캐릭터</h2><span class="cast-wallet"></span><button class="cancel">닫기</button></div>
       <div class="fitting"><div class="model"></div><div><h3></h3><div class="try"></div><div class="directions"></div></div></div>
       <div class="closet"><div class="cast"></div><div class="options"></div>
-      <button class="green apply">이 모습으로 저장</button></div>`
+      <div class="unlock" hidden>
+        <div class="unlock-goal"><b></b><span></span></div>
+        <div class="unlock-track"><i></i></div>
+        <small role="status"></small>
+      </div>
+      <div class="closet-foot"><button class="back" hidden>취소</button><button class="green apply"></button></div></div>`
     panel.querySelector('.cancel').onclick = () => panel.close()
     const model = panel.querySelector('.model')
     function option(parent, text, fn, cls) {
@@ -451,12 +511,15 @@ const Actors = (() => {
         name,
         () => {
           draft.icon = String(j)
+          asking = 0
           update()
         },
         'avatar',
       )
-      b.ariaLabel = name + ' ' + animal
       b.prepend(sprite({ icon: String(j), wear: '000' }))
+      const tag = document.createElement('small')
+      tag.className = 'lock-tag'
+      b.append(tag)
       return b
     })
     const options = [
@@ -494,8 +557,69 @@ const Actors = (() => {
       mark(preview, poses.indexOf(action))
       mark(turn, action === 'walk' ? directions.indexOf(facing) : -1)
       options.forEach((items, i) => mark(items, draft.wear[i]))
+      seen = ''
+      drawLocks()
+    }
+    // 열린 동안 주기적으로 호출한다. 미리 보기 동작이 끊기지 않게 잠금 표시만 바꾼다.
+    function drawLocks() {
+      const i = +draft.icon
+      const locked = !owns(i)
+      if (!locked) asking = 0
+      const counts = locks.map((lock, j) => (lock && !owns(j) ? progress(lock[0]) : null))
+      const key = JSON.stringify([i, asking, S.gold, counts])
+      if (key === seen) return
+      seen = key
+      const won = (n) => n.toLocaleString('ko-KR') + '골드'
+      panel.querySelector('.cast-wallet').textContent = won(S.gold)
+      animals.forEach((b, j) => {
+        const c = counts[j]
+        b.classList.toggle('locked', !!c)
+        b.querySelector('.lock-tag').textContent = c ? c.n + '/' + c.goal : ''
+        b.ariaLabel =
+          cast[j].slice(0, 2).join(' ') + (c ? ' 잠김, ' + c.label + ' ' + c.n + '/' + c.goal : '')
+      })
+      panel.querySelector('.options').hidden = locked
+      panel.querySelector('.unlock').hidden = !locked
+      const apply = panel.querySelector('.apply')
+      const back = panel.querySelector('.back')
+      back.hidden = !asking
+      apply.disabled = false
+      apply.textContent = '이 모습으로 저장'
+      if (!locked) return
+      const { name, label, n, goal } = counts[i]
+      const cost = locks[i][1]
+      const lack = cost - S.gold
+      panel.querySelector('.unlock-goal b').textContent = '업적 · ' + name
+      panel.querySelector('.unlock-goal span').textContent = label + ' ' + n + '/' + goal
+      panel.querySelector('.unlock-track i').style.width = (100 * n) / goal + '%'
+      panel.querySelector('.unlock small').textContent = asking
+        ? won(cost) + '를 쓰면 ' + won(Math.max(0, -lack)) + '가 남아요. 지금 해금할까요?'
+        : '업적을 달성하면 무료예요. ' + won(cost) + '로 바로 열 수도 있어요.'
+      apply.disabled = lack > 0
+      apply.textContent =
+        lack > 0 ? won(lack) + ' 부족' : asking ? '해금하기' : won(cost) + '로 해금'
+    }
+    wardrobeTick = drawLocks
+    panel.onclose = () => {
+      if (!panel.open) wardrobeTick = undefined
+    }
+    panel.querySelector('.back').onclick = () => {
+      asking = 0
+      drawLocks()
     }
     panel.querySelector('.apply').onclick = () => {
+      const i = +draft.icon
+      if (!owns(i)) {
+        if (!asking) asking = performance.now()
+        // 두 번 연달아 눌러도 확인 문구를 보기 전에는 결제하지 않는다.
+        else if (performance.now() - asking > 450) {
+          const paid = buy(i)
+          if (owns(i))
+            say(cast[i][0] + (paid ? ' 해금 완료!' : ' 업적 달성! 골드를 쓰지 않고 열었어요'))
+        }
+        drawLocks()
+        return
+      }
       S.partyIcon = +draft.icon
       S.wear = draft.wear
       save()
@@ -553,5 +677,17 @@ const Actors = (() => {
   }
   window.stroll = stroll
   animateTown()
-  return { profile, sprite, walk, controls, pose, dress, act, scene, names: cast.map((c) => c[0]) }
+  return {
+    profile,
+    sprite,
+    walk,
+    controls,
+    pose,
+    dress,
+    act,
+    scene,
+    sync,
+    reward,
+    names: cast.map((c) => c[0]),
+  }
 })()

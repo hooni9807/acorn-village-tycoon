@@ -495,3 +495,68 @@ main:not(.town) #my-actor:has([data-pose]:not([data-pose=''])):after {
     transition: none !important;
   }
 }
+#wardrobe .cast-wallet {
+  margin-left: auto;
+  margin-right: 12px;
+  font-size: 18px;
+}
+#wardrobe .avatar {
+  position: relative;
+}
+#wardrobe .avatar.locked {
+  background: #eadfc6;
+}
+#wardrobe .avatar.locked .actor {
+  filter: grayscale(1) opacity(0.6);
+}
+#wardrobe .lock-tag {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 0 5px 1px;
+  border-radius: 8px;
+  background: #54402f;
+  color: #fff6d8;
+  font-size: 14px;
+  line-height: 1.3;
+}
+#wardrobe .lock-tag:empty,
+#wardrobe [hidden] {
+  display: none;
+}
+#wardrobe .unlock {
+  display: grid;
+  gap: 9px;
+  padding: 13px 14px;
+  border: 2px solid #dfb777;
+  border-radius: 12px;
+  background: #fffcf0;
+}
+.unlock-goal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  font-size: 19px;
+}
+.unlock-goal b {
+  font-weight: 400;
+}
+.unlock-track {
+  height: 12px;
+  border-radius: 6px;
+  background: #e5d3ad;
+  overflow: hidden;
+}
+.unlock-track i {
+  display: block;
+  height: 100%;
+  background: #4fae55;
+}
+.closet-foot {
+  display: flex;
+  gap: 8px;
+}
+.closet-foot .apply {
+  flex: 1;
+}

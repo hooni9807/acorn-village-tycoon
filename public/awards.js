@@ -29,6 +29,10 @@ window.Awards = (() => {
   ]
   const groups = ['재배', '관리', '경영', '모험']
   const earned = (b) => (b[4]() || 0) >= b[3]
+  const progress = (id) => {
+    const [, name, label, goal, value] = badges[id - 1]
+    return { name, label, goal, n: Math.min(goal, value() || 0) }
+  }
   const equipped = () => (d.honor && badges[d.honor - 1] && earned(badges[d.honor - 1]) ? d.honor : 0)
   const title = (id) => badges[id - 1]?.[1] || ''
   let known = badges.filter(earned),
@@ -147,7 +151,8 @@ window.Awards = (() => {
       row.prepend(image)
       const text = add(row, 'div', 'honor-detail')
       add(text, 'div', '', name)
-      add(text, 'small', '', label + '  ' + n + '/' + goal)
+      const friend = Actors.reward(id)
+      add(text, 'small', '', label + '  ' + n + '/' + goal + (friend ? ' · ' + friend + ' 해금' : ''))
       const bar = add(text, 'div', 'honor-track')
       add(bar, 'i', '').style.width = (n * 100) / goal + '%'
       const b = action(
@@ -212,13 +217,16 @@ window.Awards = (() => {
   toast.hidden = true
   let timeout
   function tick() {
+    Actors.sync(progress)
     const unlocked = badges.filter(earned)
     if (unlocked.length !== known.length) {
       const fresh = unlocked.find((b) => !known.includes(b))
       known = unlocked
       if (fresh) {
         if (!panel.open) tab = Math.floor((fresh[0] - 1) / 4)
-        toast.textContent = '새 칭호 · ' + fresh[1] + '   /   경영에서 달기'
+        const friend = Actors.reward(fresh[0])
+        toast.textContent =
+          '새 칭호 · ' + fresh[1] + '   /   ' + (friend ? friend + ' 캐릭터 해금' : '경영에서 달기')
         toast.hidden = false
         clearTimeout(timeout)
         timeout = setTimeout(() => (toast.hidden = true), 3500)

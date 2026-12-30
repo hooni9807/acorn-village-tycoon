@@ -45,6 +45,7 @@ with sync_playwright() as pw:
         b.click('#party .exit')
         b.wait_for_selector('.enter')
         b.click('.customize')
+        b.evaluate('S.cast=[2]')
         b.locator('#wardrobe .avatar').nth(2).click()
         b.click('.apply')
         join(b,0)
