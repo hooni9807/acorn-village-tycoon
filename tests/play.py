@@ -101,8 +101,11 @@ with sync_playwright() as p:
     ready(page)
     assert js('S.forest.rebuilt===3 && S.forest.depth===2')
     print('목장, 공방, 호감도, 회관, 계절 축제와 판매 확인')
+    assert not errors,errors
+    # 실행 중에 기록을 지우므로 새로고침 직전의 칭호 타이머 오류는 세지 않는다.
     js('S.gold=765;delete S.forest;save()')
     page.reload()
+    errors.clear()
     ready(page)
     click('#forest .flex button:last-child')
     assert js('S.gold===765 && S.forest.intro')

@@ -92,12 +92,13 @@ with sync_playwright() as pw:
         if os.getenv('CAPTURE'): a.screenshot(path='/tmp/coop.png')
         stage=int(a.locator('.foe-label').inner_text()[0])
         hp=10+(stage-1)*4
+        assert '2명 협동' in a.locator('.crew-bonus').inner_text() and '15 / 15' in a.locator('.team-meter').nth(1).inner_text()
         i=0
         while hp>0:
             p=[a,b][i%2]
             wait(p,f"document.querySelector('.forecast').textContent.startsWith('{i+1}턴')")
             guard=(i+1)%3==0
-            hp-=1 if guard else 3 if i and i%3==0 else 2
+            hp-=2 if guard else 4 if i and i%3==0 else 3
             p.click('.guard:enabled' if guard else '.strike:enabled')
             wait(p, f"document.querySelector('.forecast').textContent.startsWith('{i+2}턴')" if hp>0 else "S.teamWins===1")
             i+=1

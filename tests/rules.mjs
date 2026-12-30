@@ -128,10 +128,10 @@ try {
   await start(a)
   await assert.rejects(start(a), /permission_denied/i)
   await assert.rejects(set(users[1].me, { ...b.profile, ready: false }), /permission_denied/i)
-  for (let i = 1; i <= 4; i++) await Promise.all([dig(a, i), dig(b, i)])
+  for (let i = 1; i <= 3; i++) await Promise.all([dig(a, i), dig(b, i)])
   const finish = (p, result) => set(p.path('cleared'), result)
   await assert.rejects(finish(a, roster), /permission_denied/i)
-  await Promise.all([dig(a, 5), dig(b, 5)])
+  await Promise.all([dig(a, 4), dig(b, 4)])
   await assert.rejects(finish(a, { ...roster, 2: c.uid }), /permission_denied/i)
   await assert.rejects(finish(b, { tag: roster.tag, 0: a.uid }), /permission_denied/i)
   await assert.rejects(finish(c, roster), /permission_denied/i)
@@ -167,6 +167,22 @@ try {
     }),
     /permission_denied/i,
   )
+  // 세 명이면 팀 체력 20, 공격 3이다. 인원에 맞지 않는 값과 이어 치기는 막고, 8초가 지나면 이어서 칠 수 있다.
+  const hit = (p, peer, patch) =>
+    set(p.path('hunt'), {
+      uid: p.uid, seat: p.seat, peer, at: serverTimestamp(), stage: 0, move: 'attack', turn: 1, n: 1, hp: 7, life: 19, ...patch,
+    })
+  for (const patch of [{ hp: 8 }, { hp: 6 }, { life: 9 }, { life: 24 }, { move: 'guard', life: 20 }])
+    await assert.rejects(hit(a, '1', patch), /permission_denied/i)
+  await hit(a, '1')
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  const second = { n: 2, turn: 2, move: 'guard', hp: 5, life: 19 }
+  await assert.rejects(hit(a, '1', second), /permission_denied/i)
+  await hit(b, '0', second)
+  await new Promise((resolve) => setTimeout(resolve, 8100))
+  await assert.rejects(hit(b, '0', { n: 3, turn: 3, hp: 1, life: 13 }), /permission_denied/i)
+  await hit(b, '0', { n: 3, turn: 3, hp: 1, life: 15 })
+  console.log('인원별 협동 보너스, 강타 피해, 자리를 비운 친구 대신 이어 치기 확인')
   const rail = (p) => p.path('festival/rail')
   const old = (await get(rail(a))).val()
   const first = {

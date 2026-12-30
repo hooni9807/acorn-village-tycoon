@@ -384,3 +384,24 @@
 #party .field:disabled {
   cursor: default;
 }
+/* 함께하는 인원만큼 커지는 협동 보너스 */
+#party .crew-bonus {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 19px;
+}
+#party .crew-bonus > * {
+  padding: 3px 12px 4px;
+  border-radius: 14px;
+  background: #d9efc9;
+  color: #14584c;
+}
+#party .crew-bonus strong {
+  font-weight: 400;
+  background: #1c6b60;
+  color: #fff6d8;
+}

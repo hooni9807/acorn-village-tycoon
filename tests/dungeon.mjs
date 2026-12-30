@@ -11,7 +11,7 @@ const group = {
   players: {
     0: player('late', 100, 0),
     1: player('host', 1, 5),
-    2: player('friend', 5, 4),
+    2: player('friend', 5, 2),
     3: { ...player('gone', 0, 5), at: now - 90000 },
   },
 }

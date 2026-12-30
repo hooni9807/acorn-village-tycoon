@@ -1,18 +1,18 @@
 import { members as liveMembers, roster } from './party.mjs'
-import { goal, grantDungeonReward, rewardText, receipt } from './dungeon.mjs'
+import { goal, teamGoal, grantDungeonReward, rewardText, receipt } from './dungeon.mjs'
 import { createSquare } from './square.js'
 import { createFair } from './fair.js'
 import { games, kinds } from './festival.mjs'
-import { encounter } from './team.mjs'
+import { encounter, teamwork, crew, smash, patience } from './team.mjs'
 // 개인 저장 데이터를 공유하지 않고 방문에 필요한 배치와 밭 상태만 공개한다.
 const pane = document.querySelector('#party')
 const launch = document.querySelector('#to-party')
 const avatars = Actors.names
 const activities = {
   fair: ['숲속 축제', '미니게임 5종', 'star'],
-  dungeon: ['수정 던전', '광맥 동시 채굴', 'gem'],
+  dungeon: ['수정 던전', '함께 ' + teamGoal + '개 채굴', 'gem'],
   tree: ['별나무', '함께 키우기', 'herb'],
-  hunt: ['협동 토벌', '보스 5단계', 'pick'],
+  hunt: ['협동 토벌', '많을수록 강해져요', 'pick'],
   farm: ['농장 돕기', '심기와 수확', 'carrot'],
   town: ['마을 방문', '친구네 구경', 'compass'],
 }
@@ -87,7 +87,6 @@ let talking = false
 let mode = 'fair',
   target = '',
   lastBattle = 0,
-  fought = false,
   result = '',
   syncKey = '',
   rev = '',
@@ -165,12 +164,11 @@ function battleUpdate() {
   const h = all[room]?.hunt
   if (!h || h.n <= lastBattle) return
   if (h.turn === 1) {
-    fought = false
     result = ''
   }
-  if (h.uid === uid) fought = true
   if (h.hp <= 0 || h.life <= 0) {
-    if (h.hp <= 0 && fought && lastBattle === h.n - 1) {
+    // 빨리 이겨 차례가 오지 않은 친구도 함께 출발했다면 보상을 받는다.
+    if (h.hp <= 0 && all[room].players?.[seat]?.armed && lastBattle === h.n - 1) {
       const gold = 80 + 40 * h.stage
       S.gold += gold
       S.raid.shards++
@@ -183,9 +181,8 @@ function battleUpdate() {
     } else
       result =
         h.hp <= 0
-          ? '토벌 성공! 다음 전투에 참여해 보세요.'
+          ? '토벌 성공! 무기를 갖추면 다음 전투부터 보상을 받아요.'
           : '원정대가 쓰러졌어요. 강타를 막아 보세요.'
-    fought = false
   }
   lastBattle = h.n
 }
@@ -279,7 +276,8 @@ function visit(root, list) {
 }
 function battle(root, list) {
   const h = all[room]?.hunt
-  const { stage, hp, life, damage, turn, n, finished } = encounter(h)
+  const team = teamwork(crew(all[room]?.started))
+  const { stage, hp, life, damage, counter, combo, turn, n, finished } = encounter(h, team.size)
   const friend = list.find(([, p]) => p.uid !== uid && p.armed)
   const myWeapon = S.raid.weapon
   const active =
@@ -287,7 +285,7 @@ function battle(root, list) {
     !busy &&
     !!friend &&
     !!all[room]?.players?.[seat]?.armed &&
-    h?.uid !== uid &&
+    (h?.uid !== uid || idle()) &&
     myWeapon >= 0
   const boss = Raid.bosses[stage]
   const arena = el(root, 'div', 'team-arena')
@@ -297,14 +295,15 @@ function battle(root, list) {
   foe.style.backgroundPosition = (stage % 3) * 50 + '% ' + Math.floor(stage / 3) * 100 + '%'
   for (const [name, val, max] of [
     ['보스', hp, 10 + stage * 4],
-    ['우리 팀', life, 10],
+    ['우리 팀', life, Math.max(life, team.life)],
   ]) {
     const meter = el(root, 'div', 'team-meter')
     el(meter, 'span', '', name)
     const bar = el(meter, 'div')
-    el(bar, 'i').style.width = (100 * val) / max + '%'
-    el(meter, 'span', '', val + ' / ' + max)
+    el(bar, 'i').style.width = (100 * Math.max(0, val)) / max + '%'
+    el(meter, 'span', '', Math.max(0, val) + ' / ' + max)
   }
+  bonus(root, team.size)
   const warn = turn % 3 === 0
   const prompt =
     myWeapon < 0
@@ -312,7 +311,9 @@ function battle(root, list) {
       : !friend
         ? '무기를 착용한 친구 한 명이 더 필요해요.'
         : h?.uid === uid
-          ? '친구 차례예요.'
+          ? idle()
+            ? '친구가 잠시 쉬고 있어요. 내가 이어서 싸울 수 있어요!'
+            : '친구 차례예요.'
           : '내 차례예요!'
   el(
     root,
@@ -337,7 +338,7 @@ function battle(root, list) {
       'forecast' + (warn ? ' danger' : ''),
       turn +
         '턴 · ' +
-        (warn ? boss.skill + ' 예고! 피해 6' : '반격 피해 1') +
+        (warn ? boss.skill + ' 예고! 피해 ' + smash : '반격 피해 1') +
         ' · ' +
         Raid.gear[myWeapon].name +
         ' 착용',
@@ -351,28 +352,40 @@ function battle(root, list) {
       })
     button(
       actions,
-      (damage === 3 ? '연계 공격' : '공격') + ' −' + damage,
+      (combo ? '연계 공격' : '공격') + ' −' + damage,
       () => action('attack'),
       'green strike',
       active && !waitHunt(),
     )
     button(
       actions,
-      '방어 반격 −1',
+      '방어 반격 −' + counter,
       () => action('guard'),
       'guard',
-      active && damage !== 3 && !waitHunt(),
+      active && !combo && !waitHunt(),
     )
   }
   el(
     root,
     'small',
     'fine',
-    '번갈아 싸워요. 방어하면 피해를 막고 다음 공격이 강해져요. 승리 보상은 보호석 1개와 ' +
+    '번갈아 싸워요. 방어하면 피해를 막고 다음 공격이 강해져요. 이기면 함께 싸운 모두가 보상을 받아요. 승리 보상은 보호석 1개와 ' +
       (80 + stage * 40) +
       '골드예요. ' +
       Raid.lootGuide,
   )
+}
+// 친구가 오래 자리를 비우면 기다리지 않고 이어서 싸운다. 서버 시각과의 오차를 조금 둔다.
+function idle() {
+  const h = all[room]?.hunt
+  return !!h && h.uid === uid && Date.now() + offset - h.at > patience + 400
+}
+function bonus(root, size) {
+  const { life, power } = teamwork(size)
+  const box = el(root, 'div', 'crew-bonus')
+  el(box, 'strong', '', Math.max(2, size) + '명 협동')
+  el(box, 'span', '', '팀 체력 ' + life)
+  el(box, 'span', '', '공격 +' + power)
 }
 function waitHunt() {
   const h = all[room]?.hunt
@@ -390,7 +403,6 @@ function reset() {
   mode = 'fair'
   target = ''
   lastBattle = 0
-  fought = false
   result = ''
   syncKey = ''
   ack = ''
@@ -516,12 +528,14 @@ pane.addEventListener('close', () => {
 })
 setInterval(() => presence(true), 25000)
 setInterval(() => {
-  if (room && !all[room]?.cleared && totalGems() >= goal) settleDungeon()
+  if (room && !all[room]?.cleared && totalGems() >= need()) settleDungeon()
 }, 3000)
 setInterval(() => {
   if (room) {
     presence()
     if (pending) updateHome()
+    // 친구가 자리를 비운 시간은 새 소식 없이 흐르므로 토벌 화면을 직접 새로 그린다.
+    if (mode === 'hunt' && pane.open) paint()
   }
 }, 600)
 addEventListener('outfit', () => {
@@ -566,7 +580,7 @@ function settleDungeon() {
     !api?.finish ||
     !connected ||
     !group.players[seat].gems ||
-    totalGems() < goal ||
+    totalGems() < need() ||
     finishing === group.tag
   )
     return
@@ -583,13 +597,14 @@ function settleDungeon() {
       if (finishing === group.tag) finishing = undefined
     })
 }
+const need = () => (solo ? goal : teamGoal)
 function totalGems() {
   if (solo) return motion.gems
-  if (all[room]?.cleared) return goal
+  if (all[room]?.cleared) return need()
   return players(room).reduce((sum, [, p]) => sum + p.gems, 0)
 }
 function canMine() {
-  if (busy || mining || totalGems() >= goal) return false
+  if (busy || mining || totalGems() >= need()) return false
   return !!solo || (connected && !!all[room]?.started && motion.gems < 5)
 }
 async function mine(x, y) {
@@ -632,16 +647,16 @@ function syncWorld() {
   else world.sync(players(room), uid, mode, motion, canMine())
   const card = pane.querySelector('.mine-card')
   if (mode !== 'dungeon' || !card) return
-  const n = Math.min(totalGems(), goal)
+  const n = Math.min(totalGems(), need())
   const cleared = !!(solo || all[room])?.cleared
   const paid = receipt(S, solo ? 'solo' : room, channelTag)
-  card.querySelector('h3').textContent = '수정 던전 · ' + n + ' / ' + goal
+  card.querySelector('h3').textContent = '수정 던전 · ' + n + ' / ' + need()
   card.querySelector('progress').value = n
   const message = cleared
     ? paid
       ? '탐험 성공! 내 보상을 받았어요.'
       : '탐험 완료 · 이번에는 채굴에 참여하지 않았어요.'
-    : n === goal
+    : n === need()
       ? '참여자와 보상을 확인하고 있어요.'
       : solo
         ? '광맥을 눌러 수정 10개를 모으세요.'
@@ -926,7 +941,7 @@ function drawLobby(root) {
 function mineCard(root) {
   const card = el(root, 'div', 'mine-card')
   el(card, 'h3')
-  el(card, 'progress').max = goal
+  el(card, 'progress').max = need()
   const reward = el(card, 'div', 'mine-reward')
   reward.append(Art.icon('gem'))
   el(reward, 'span')
@@ -1006,6 +1021,11 @@ function drawWaiting(root) {
           : '준비를 누르면 방장에게 알려드려요.',
   )
   prompt.role = 'status'
+  if (group.topic === 'hunt') {
+    bonus(root, list.length)
+    el(root, 'small', 'fine', '친구가 한 명 늘 때마다 팀 체력이 5씩 올라요. 네 명부터는 공격도 더 강해져요.')
+  } else if (group.topic === 'dungeon')
+    el(root, 'small', 'fine', '혼자서는 ' + goal + '개, 함께라면 ' + teamGoal + '개만 모으면 성공해요.')
   if (group.topic === 'hunt' && list.some(([, p]) => !p.armed))
     el(
       root,
@@ -1217,6 +1237,7 @@ function paint() {
     !!pending,
     all[room]?.hunt?.n,
     waitHunt(),
+    idle(),
     S.raid.weapon,
     !!api,
     room,

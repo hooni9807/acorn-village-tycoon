@@ -91,15 +91,15 @@ with sync_playwright() as pw:
         # 테스트 브라우저에서만 희귀 보상 전부/없음 양쪽을 재현한다.
         a.evaluate("() => { const roll=Raid.dungeonLoot; Raid.dungeonLoot=r=>roll(r,()=>0) }")
         b.evaluate("() => { const roll=Raid.dungeonLoot; Raid.dungeonLoot=r=>roll(r,()=>0.99) }")
-        for i in range(5):
-            for p,j in [(a,0),(b,2) if i<4 else (c,1)]:
+        for i in range(4):
+            for p,j in [(a,0),(b,2) if i<3 else (c,1)]:
                 p.locator(".vein:enabled").nth(j).click()
             for p in (a,b):
                 p.wait_for_function("n=>document.querySelector('.mine-card progress').value===n",arg=(i+1)*2)
             if i==1:
                 capture(a,"mine")
                 capture(b,"mine-wide")
-            if i==3:
+            if i==2:
                 assert all(balance(p)==[120,0,False] for p in (a,b,observer))
         for p in (a,b,c,observer):
             p.wait_for_selector(".mine-card.won")

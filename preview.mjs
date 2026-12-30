@@ -2,7 +2,7 @@
 import { roster } from './public/party.mjs'
 import { dungeonResult } from './public/dungeon.mjs'
 import { advance, kinds } from './public/festival.mjs'
-import { strike, validHome } from './public/team.mjs'
+import { strike, crew, patience, validHome } from './public/team.mjs'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { createReadStream, statSync } from 'node:fs'
@@ -151,13 +151,13 @@ function update(payload) {
       if (
         !self.armed ||
         !other.armed ||
-        last?.uid === client.uid ||
+        (last?.uid === client.uid && Date.now() - last.at <= patience) ||
         n !== (last?.n || 0) ||
         Date.now() - (last?.at || 0) < 500
       )
         throw Error('STALE')
       group.hunt = {
-        ...strike(last, move),
+        ...strike(last, move, crew(group.started)),
         uid: client.uid,
         seat: client.seat,
         peer,

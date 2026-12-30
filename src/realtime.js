@@ -1,7 +1,7 @@
 import { roster } from '../public/party.mjs'
 import { dungeonResult } from '../public/dungeon.mjs'
 import { advance } from '../public/festival.mjs'
-import { strike } from '../public/team.mjs'
+import { strike, crew, patience } from '../public/team.mjs'
 import { initializeApp } from 'firebase/app'
 import {
   getAuth,
@@ -473,8 +473,9 @@ export async function connect(notify, network) {
       const result = await runTransaction(
         path,
         (prev) => {
-          if ((prev?.n || 0) !== n || prev?.uid === uid) return
-          return { ...strike(prev, move), uid, seat, peer, at: serverTimestamp() }
+          if ((prev?.n || 0) !== n) return
+          if (prev?.uid === uid && Date.now() + offset - prev.at <= patience) return
+          return { ...strike(prev, move, crew(state[room]?.started)), uid, seat, peer, at: serverTimestamp() }
         },
         { applyLocally: false },
       )
