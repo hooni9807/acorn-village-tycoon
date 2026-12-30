@@ -25,7 +25,7 @@ let version = 0,
   lastAt = 0,
   legacy,
   unsubscribe
-const account = { initial: null, save, paused: false }
+const account = { initial: null, save, paused: false, preview, away: 0 }
 const scripts = [
   'art',
   'sprites',
@@ -41,6 +41,9 @@ const scripts = [
   'actors',
   'dock',
   'awards',
+  'rest',
+  'status',
+  'friends',
 ]
 const brief = (text) => {
   info.textContent = text
@@ -177,6 +180,7 @@ async function logout() {
       if (frozen || !online || latest !== confirmed) return
     }
     await window.leaveChannel?.()
+    await window.Friends?.leave().catch(() => {})
     unsubscribe?.()
     await api.logout()
     location.reload()
@@ -252,6 +256,7 @@ async function play() {
   cache()
   flush()
   window.dispatchEvent(new Event('resize'))
+  window.Rest.welcome()
 }
 function chooseImport(raw, old) {
   element('destination').textContent = user.email || user.displayName
@@ -296,6 +301,8 @@ async function enter(person) {
     lastAt = record.updated
     confirmed = latest = record.payload
     account.initial = parse(confirmed)
+    // 기기 시계 대신 마지막으로 저장한 서버 시각을 기준으로 쉬었던 시간을 잰다.
+    account.away = Math.max(0, (await api.clock()) - record.updated)
   }
   const pending = JSON.parse(localStorage.getItem(cacheKey) || 'null')
   // 새로고침 직전의 쓰기가 서버에 반영된 경우 바로 뒤의 변경도 이어서 저장한다.
@@ -304,6 +311,8 @@ async function enter(person) {
   if (pending && pending.payload !== confirmed && (pending.version === version || previousArrived)) {
     account.initial = parse(pending.payload)
     latest = pending.payload
+    // 서버에 닿지 못한 기록에는 기기에 남긴 시각을 쓴다.
+    account.away = null
   }
   else if (pending && pending.payload !== confirmed) {
     // 다른 기기에서 먼저 저장했다면 이 기기의 기록을 지우지 않고 선택하게 한다.
@@ -364,6 +373,7 @@ async function init() {
         localStorage.setItem('village:trial', JSON.stringify({ version, payload, updated: Date.now() })),
       watch: () => () => {},
       online: (fn) => fn(true),
+      clock: async () => Date.now(),
     }
     if (sessionStorage.getItem('trial')) return enter(demo)
     trial.hidden = false

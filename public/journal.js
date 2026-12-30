@@ -255,7 +255,7 @@ window.Journal = (() => {
     if (key === 'd') album.click()
     if (/^[1-5]$/.test(key)) document.querySelectorAll('footer button')[Number(key) - 1].click()
   })
-  for (const modal of [book, panel, business, $('#wardrobe'), $('#profile'), $('#honors'), $('#orchard')]) {
+  for (const modal of [book, panel, business, $('#wardrobe'), $('#profile'), $('#honors'), $('#orchard'), $('#status'), $('#friends'), $('#rest')]) {
     modal.addEventListener('click', (e) => {
       if (e.target !== modal) return
       const { left, top, right, bottom } = modal.getBoundingClientRect()

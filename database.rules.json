@@ -242,6 +242,121 @@
           ".validate": false
         }
       }
+    },
+    "friendCodes": {
+      "$code": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists() && newData.val() === auth.uid",
+        ".validate": "$code.matches(/^[2-9A-HJ-NP-Z]{8}$/) && newData.parent().parent().child('friendCards').child(auth.uid).child('code').val() === $code"
+      }
+    },
+    "friendCards": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $uid || root.child('friends').child($uid).child(auth.uid).exists())",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['code','name','icon','wear','honor','level','rate'])",
+        "code": {
+          ".validate": "newData.isString() && newData.val().matches(/^[2-9A-HJ-NP-Z]{8}$/) && (!data.exists() || data.val() === newData.val()) && newData.parent().parent().parent().child('friendCodes').child(newData.val()).val() === auth.uid"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+        },
+        "icon": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+        },
+        "wear": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+        },
+        "honor": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+        },
+        "level": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
+        },
+        "rate": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "presence": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $uid || root.child('friends').child($uid).child(auth.uid).exists())",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        "last": {
+          ".validate": "newData.val() === now"
+        },
+        "sessions": {
+          "$session": {
+            ".validate": "newData.val() === now"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "friendRequests": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        "$from": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!newData.exists() && (auth.uid === $uid || auth.uid === $from)) || (newData.exists() && auth.uid === $from && $uid !== $from && !root.child('friends').child($uid).child($from).exists()))",
+          ".validate": "newData.hasChildren(['code','name','icon','wear','honor','level','at']) && newData.child('code').val() === root.child('friendCards').child($uid).child('code').val()",
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[2-9A-HJ-NP-Z]{8}$/)"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+          },
+          "icon": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+          },
+          "wear": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+          },
+          "honor": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+          },
+          "level": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "friendSent": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        "$to": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!newData.exists() && (auth.uid === $uid || auth.uid === $to)) || (newData.exists() && auth.uid === $uid))",
+          ".validate": "newData.hasChildren(['code','at']) && newData.parent().parent().parent().child('friendRequests').child($to).child($uid).exists()",
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[2-9A-HJ-NP-Z]{8}$/)"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        "$peer": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $uid || auth.uid === $peer) && (!newData.exists() || (auth.uid === $uid && root.child('friendRequests').child($uid).child($peer).exists()) || (auth.uid === $peer && root.child('friendRequests').child($peer).child($uid).exists()))",
+          ".validate": "newData.val() === now && newData.parent().parent().child($peer).child($uid).exists()"
+        }
+      }
     }
   }
 }

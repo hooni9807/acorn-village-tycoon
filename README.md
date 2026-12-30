@@ -34,6 +34,27 @@
 
 납품, 손님 만족, 숲지기 배지, 항해와 토벌 등 기존에 저장하던 실적도 인정합니다. 나무별 급수나 치료처럼 과거 기록이 없는 항목은 이번 업데이트부터 집계해요. 구글 계정에 마을을 저장할 때 밭 상태와 방역 만료 시각, 급여 기록과 대표 칭호도 함께 저장합니다.
 
+## 내 정보
+
+첫 화면의 **내 정보**를 누르면 초당 도토리와 손님 수입, 수확량, 전투 능력, 적용 중인 효과를 볼 수 있어요. 초당 도토리는 산도토리를 쉬지 않고 심고 거둘 때의 평균입니다. 땅심이 바닥난 상태와 병충해 확률, 6초에 한 그루라는 농부 모리의 속도까지 반영해요. 레벨은 수확, 납품, 손님, 토벌, 항해 기록을 합산한 표시이고 능력치는 바꾸지 않아요.
+
+## 도토리 창고
+
+게임을 닫거나 기기가 잠든 동안 수확단이 도토리를 모아 창고에 넣어요. 3분 넘게 쉬었다가 돌아오면 창고가 열리고, **받기**를 누르면 보유 도토리에 더해집니다. 모이는 양은 초당 도토리에 창고 효율과 쉰 시간을 곱한 값이에요.
+
+| 강화 | 단계 | 비용 |
+| --- | --- | --- |
+| 창고 넓히기 | 2 → 4 → 6 → 8시간 | 600 · 2,400 · 7,000골드 |
+| 야간 등불 | 20 → 25 → 30 → 35 → 40% | 500 · 1,500 · 4,000 · 9,000골드 |
+
+농부 모리가 없어도 쓸 수 있어요. 창고 시간이 차면 더 쌓이지 않고, 여기서 받은 도토리는 업적과 도전에 들어가지 않아요. 다시 접속할 때는 기기 시계가 아니라 마지막으로 저장한 서버 시각으로 쉰 시간을 잽니다.
+
+## 친구
+
+**친구** 창에 있는 8자리 코드를 보내거나 친구의 코드를 입력하세요. 상대가 수락하면 친구가 되고, 서로 요청하면 바로 맺어져요. 접속 중인 친구에게는 초록 점이 붙고, 아니라면 몇 분 전이나 몇 시간 전에 접속했는지 보여 줍니다. 친구와 보낸 요청을 합쳐 30명까지 등록할 수 있어요.
+
+구글 계정의 이름과 이메일은 친구에게 보이지 않아요. 처음 이름은 ‘숲지기’와 코드 앞 네 자리이고 친구 창에서 바꿀 수 있습니다. 수락하기 전에는 상대의 접속 상태를 읽을 수 없고, 친구를 지우면 양쪽 모두 바로 볼 수 없게 돼요.
+
 ## 구글 로그인과 이어하기
 
 첫 화면에서 구글 계정으로 로그인하세요. 로그인한 계정에 저장한 마을이 있으면 바로 불러오고 처음 방문한 계정이라면 튜토리얼을 열어요. 기존 마을이 이 브라우저에만 있다면 이메일과 보유 골드를 확인하고 ‘이 마을 이어하기’를 누르세요. ‘새 마을 시작하기’를 고르면 원래 브라우저 기록은 그대로 남아요.
@@ -214,6 +235,7 @@ Python과 Playwright, Chromium이 설치된 환경에서 저장소 최상위 폴
 export GAME_URL=http://127.0.0.1:3000/
 python tests/motion.py
 python tests/characters.py
+python tests/camp.py
 python tests/rooms.py
 python tests/channels.py
 node tests/team.mjs
@@ -230,9 +252,13 @@ python tests/raid.py
 
 채널 검사는 빈 시연 서버에서 실행하세요. 동시 요청 검사는 별도 터미널에서 `PORT=3099 node preview.mjs` 실행 후 `node tests/race.mjs`로 확인합니다.
 
-파이어베이스 검사는 `npm ci` 후 `firebase emulators:start --only auth,database --project demo-acorn`으로 시작하세요. 로컬 시연 서버를 켠 채 `python tests/account.py`로 계정 이전과 복원을 확인하세요. `python tests/recover.py`로 저장 충돌 보호와 방 재접속을 확인할 수 있어요. 대기실과 던전의 경우 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/rooms.py`로 검사합니다. 채널과 규칙은 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/channels.py`와 `node tests/rules.mjs`를 실행하세요. 권한 검사는 잘못된 요청을 보내므로 거부 경고가 정상입니다.
+파이어베이스 검사는 `npm ci` 후 `firebase emulators:start --only auth,database --project demo-acorn`으로 시작하세요. 로컬 시연 서버를 켠 채 `python tests/account.py`로 계정 이전과 복원을 확인하세요. `python tests/recover.py`로 저장 충돌 보호와 방 재접속을 확인할 수 있어요. 친구 기능은 `python tests/friends.py`와 `node tests/friend-rules.mjs`로 검사합니다. 대기실과 던전의 경우 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/rooms.py`로 검사합니다. 채널과 규칙은 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/channels.py`와 `node tests/rules.mjs`를 실행하세요. 권한 검사는 잘못된 요청을 보내므로 거부 경고가 정상입니다.
 
 축제 검사는 로컬 에뮬레이터를 켠 뒤 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/fair.py`로 실행합니다. `node tests/festival.mjs`로 종목별 30판씩 정답 경로와 초기화 조건도 확인합니다.
+
+## 도토리 창고와 친구 참고 자료
+
+[방치형 게임의 수학 3부](https://gamedeveloper.com/design/the-math-of-idle-games-part-iii)와 [방치형 게임 설계 안내](https://machinations.io/articles/idle-games-and-how-to-design-them)에서 쉬는 동안의 수익에 한도를 두는 이유와 오프라인 진행 방식을 참고했습니다. 돌아왔을 때 받는 화면은 [오프라인 수익 제작 영상](https://www.youtube.com/watch?v=26Er06dyviA)과 [Godot 방치형 게임 강좌 26편](https://www.youtube.com/watch?v=s-yEXR9En98)의 소개를 참고했어요. 접속 상태는 [파이어베이스 접속 상태 안내](https://firebase.google.com/docs/database/web/offline-capabilities)의 기기별 연결 기록 방식을 따릅니다. 창고와 등불 그림은 이 프로젝트를 위해 직접 그린 SVG입니다.
 
 ## 캐릭터와 방 참고 자료
 
