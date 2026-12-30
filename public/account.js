@@ -44,6 +44,7 @@ const scripts = [
   'rest',
   'status',
   'friends',
+  'records',
 ]
 const brief = (text) => {
   info.textContent = text
@@ -169,6 +170,11 @@ function flush() {
     })
   return syncing
 }
+// 지금까지의 변경이 서버에 모두 저장됐는지 확인한다.
+account.settle = async () => {
+  await flush()
+  return playing && online && !frozen && confirmed === latest
+}
 async function logout() {
   if (leaving) return
   leaving = true
@@ -181,6 +187,7 @@ async function logout() {
     }
     await window.leaveChannel?.()
     await window.Friends?.leave().catch(() => {})
+    window.Records?.stop()
     unsubscribe?.()
     await api.logout()
     location.reload()

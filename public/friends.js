@@ -330,5 +330,5 @@ window.Friends = (() => {
   }
   addEventListener('online', () => (failed = false))
   badge()
-  return { tick, leave: async () => api?.stop() }
+  return { tick, me: () => state?.me, leave: async () => api?.stop() }
 })()

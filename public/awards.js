@@ -28,10 +28,12 @@ window.Awards = (() => {
     [16, '숲의 수호자', '보스 다섯 종류 처치', 5, () => S.raid.progress.filter((x) => x.wins).length],
   ]
   const groups = ['재배', '관리', '경영', '모험']
-  const earned = (b) => (b[4]() || 0) >= b[3]
+  // 콘솔에서 칭호를 받으면 업적 수치와 관계없이 달성한 것으로 본다.
+  const count = (b) => (d.given?.includes(b[0]) ? b[3] : Math.min(b[3], b[4]() || 0))
+  const earned = (b) => count(b) >= b[3]
   const progress = (id) => {
-    const [, name, label, goal, value] = badges[id - 1]
-    return { name, label, goal, n: Math.min(goal, value() || 0) }
+    const [, name, label, goal] = badges[id - 1]
+    return { name, label, goal, n: count(badges[id - 1]) }
   }
   const equipped = () => (d.honor && badges[d.honor - 1] && earned(badges[d.honor - 1]) ? d.honor : 0)
   const title = (id) => badges[id - 1]?.[1] || ''
@@ -107,7 +109,7 @@ window.Awards = (() => {
   }
   function drawTitles(body) {
     const current = equipped(),
-      count = known.length
+      total = known.length
     const top = add(body, 'div', 'honor-top')
     top.append(Actors.sprite())
     const info = add(top, 'div', '')
@@ -115,9 +117,9 @@ window.Awards = (() => {
     add(info, 'span', '', title(current) || '칭호를 골라 보세요')
     if (current) action(top, '', '해제', () => wear(0))
     const summary = add(body, 'div', 'grove-pair')
-    add(summary, 'span', '', '업적 ' + count + ' / ' + badges.length)
-    const total = add(summary, 'div', 'honor-meter')
-    for (let n = 0; n < badges.length; n++) add(total, 'i', n < count ? 'filled' : '')
+    add(summary, 'span', '', '업적 ' + total + ' / ' + badges.length)
+    const meter = add(summary, 'div', 'honor-meter')
+    for (let n = 0; n < badges.length; n++) add(meter, 'i', n < total ? 'filled' : '')
     const nav = add(body, 'div', 'honor-tabs')
     groups.forEach((name, i) => {
       const b = action(nav, '', name, () => {
@@ -127,8 +129,8 @@ window.Awards = (() => {
       b.setAttribute('aria-pressed', String(tab === i))
     })
     for (const badge of badges.slice(tab * 4, tab * 4 + 4)) {
-      const [id, name, label, goal, value] = badge
-      const n = Math.min(goal, value() || 0)
+      const [id, name, label, goal] = badge
+      const n = count(badge)
       const row = add(body, 'div', 'honor-row' + (n === goal ? ' won' : ''))
       const image = [
         () => Paint.item(1),
@@ -176,7 +178,7 @@ window.Awards = (() => {
   function key() {
     return isShop
       ? [S.gold, choice, Orchard.timeLeft()].join()
-      : [tab, equipped(), ...badges.map((b) => Math.min(b[3], b[4]() || 0))].join()
+      : [tab, equipped(), ...badges.map(count)].join()
   }
   function paint() {
     const scroll = panel.scrollTop,
@@ -242,6 +244,12 @@ window.Awards = (() => {
     if (profileBtn.textContent !== text) profileBtn.textContent = text
     if (panel.open && key() !== last) paint()
   }
+  // 콘솔에서 정한 대표 칭호. 아직 열지 못한 칭호는 선물로 연다.
+  function give(id) {
+    if (id && !earned(badges[id - 1])) d.given = [...(d.given || []), id]
+    d.honor = id
+    window.dispatchEvent(new Event('outfit'))
+  }
   tick()
-  return { tick, equipped, title, shop: () => open(true) }
+  return { tick, equipped, title, give, shop: () => open(true) }
 })()

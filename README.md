@@ -55,6 +55,14 @@
 
 구글 계정의 이름과 이메일은 친구에게 보이지 않아요. 처음 이름은 ‘숲지기’와 코드 앞 네 자리이고 친구 창에서 바꿀 수 있습니다. 수락하기 전에는 상대의 접속 상태를 읽을 수 없고, 친구를 지우면 양쪽 모두 바로 볼 수 없게 돼요.
 
+## 파이어베이스 콘솔에서 숫자 고치기
+
+[콘솔의 players 칸](https://console.firebase.google.com/project/acorn-village-tycoon-9807/database/acorn-village-tycoon-9807-default-rtdb/data/~2Fplayers)을 열면 사용자마다 `수정`, `확인`, `정보`가 있어요. `정보`의 닉네임과 친구 코드로 사람을 찾고, `수정` 안의 숫자를 바꾸세요. 켜 둔 게임은 곧바로 따라오고, 꺼 둔 게임은 다음 접속 때 한 번 반영합니다.
+
+골드, 도토리, 쿠키, 칭호, 누적납품, 누적수확, 만족한손님, 비옥한흙, 화덕, 반죽기, 창고단계, 등불단계, 보호석, 물약을 고칠 수 있어요. 칭호는 업적 화면의 순서대로 1~16이고 0은 칭호 없음입니다. 비옥한흙·화덕·반죽기·창고단계는 0~3, 등불단계는 0~4까지 넣으세요. 숫자가 아니거나 범위를 벗어난 값은 게임의 값으로 되돌아가요.
+
+`확인`은 게임이 받은 값을 적어 두는 칸이라 고치지 마세요. 이 칸은 새 버전으로 한 번 접속한 계정부터 생기고, 체험 화면에는 적용되지 않습니다.
+
 ## 구글 로그인과 이어하기
 
 첫 화면에서 구글 계정으로 로그인하세요. 로그인한 계정에 저장한 마을이 있으면 바로 불러오고 처음 방문한 계정이라면 튜토리얼을 열어요. 기존 마을이 이 브라우저에만 있다면 이메일과 보유 골드를 확인하고 ‘이 마을 이어하기’를 누르세요. ‘새 마을 시작하기’를 고르면 원래 브라우저 기록은 그대로 남아요.
@@ -252,7 +260,7 @@ python tests/raid.py
 
 채널 검사는 빈 시연 서버에서 실행하세요. 동시 요청 검사는 별도 터미널에서 `PORT=3099 node preview.mjs` 실행 후 `node tests/race.mjs`로 확인합니다.
 
-파이어베이스 검사는 `npm ci` 후 `firebase emulators:start --only auth,database --project demo-acorn`으로 시작하세요. 로컬 시연 서버를 켠 채 `python tests/account.py`로 계정 이전과 복원을 확인하세요. `python tests/recover.py`로 저장 충돌 보호와 방 재접속을 확인할 수 있어요. 친구 기능은 `python tests/friends.py`와 `node tests/friend-rules.mjs`로 검사합니다. 대기실과 던전의 경우 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/rooms.py`로 검사합니다. 채널과 규칙은 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/channels.py`와 `node tests/rules.mjs`를 실행하세요. 권한 검사는 잘못된 요청을 보내므로 거부 경고가 정상입니다.
+파이어베이스 검사는 `npm ci` 후 `firebase emulators:start --only auth,database --project demo-acorn`으로 시작하세요. 로컬 시연 서버를 켠 채 `python tests/account.py`로 계정 이전과 복원을 확인하세요. `python tests/recover.py`로 저장 충돌 보호와 방 재접속을 확인할 수 있어요. 친구 기능은 `python tests/friends.py`와 `node tests/friend-rules.mjs`로 검사합니다. 콘솔 수정은 `python tests/records.py`로 검사해요. 대기실과 던전의 경우 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/rooms.py`로 검사합니다. 채널과 규칙은 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/channels.py`와 `node tests/rules.mjs`를 실행하세요. 권한 검사는 잘못된 요청을 보내므로 거부 경고가 정상입니다.
 
 축제 검사는 로컬 에뮬레이터를 켠 뒤 `GAME_URL=http://127.0.0.1:3000/?emulator=1 python tests/fair.py`로 실행합니다. `node tests/festival.mjs`로 종목별 30판씩 정답 경로와 초기화 조건도 확인합니다.
 

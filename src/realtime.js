@@ -73,6 +73,40 @@ export async function accounts() {
     },
   }
 }
+// 콘솔에서 고칠 수 있는 숫자 칸. '수정'과 '확인'이 다르면 콘솔에서 고쳤지만 게임이 아직 받지 않은 값이다.
+export function records(receive) {
+  const uid = auth?.currentUser?.uid
+  if (!uid) throw Error('LOGIN_REQUIRED')
+  const path = ref(db, 'players/' + uid)
+  const stop = onValue(
+    path,
+    (snap) => receive(snap.val() || {}),
+    () => {},
+  )
+  return {
+    stop,
+    // 트랜잭션으로 써서, 동시에 콘솔에서 고친 값을 게임의 옛 값으로 덮지 않는다.
+    sync: (values, info, taken) =>
+      runTransaction(
+        path,
+        (previous) => {
+          const edit = { ...previous?.수정 },
+            seen = { ...previous?.확인 },
+            next = { 수정: {}, 확인: {}, 정보: info }
+          for (const [key, value] of Object.entries(values)) {
+            const waiting = edit[key] !== seen[key]
+            if (waiting && !(key in taken && taken[key] === edit[key])) {
+              // 콘솔에 숫자가 아닌 값을 넣었거나 지웠다면 게임의 값으로 되돌리는 처리도 taken으로 들어온다.
+              if (edit[key] !== undefined) next.수정[key] = edit[key]
+              if (seen[key] !== undefined) next.확인[key] = seen[key]
+            } else next.수정[key] = next.확인[key] = value
+          }
+          return next
+        },
+        { applyLocally: false },
+      ),
+  }
+}
 // 친구는 요청을 받은 사람이 수락해야 맺어지고, 맺은 뒤에만 서로의 접속 상태를 읽을 수 있다.
 export async function friends(notify, seed) {
   const uid = auth?.currentUser?.uid
