@@ -44,6 +44,7 @@
   })
   const values = [18, 36, 95, 9, 65, 42, 6, 10, 8, 14, 21, 33, 22, 35, 145, 130]
   const items = Object.keys(names)
+  window.trailValues = Object.fromEntries(items.map((k, i) => [k, values[i]]))
   const get = (k) => F.items[k] || 0
   function gain(k, n = 1) {
     F.items[k] = get(k) + n

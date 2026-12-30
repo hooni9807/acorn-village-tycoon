@@ -30,7 +30,7 @@ const recordTask = (key, n = 1) => {
   window.Journal?.track(key, n)
 }
 // 업적과 칭호, 숲 이야기로 얻은 보너스. 대부분 퍼센트이고 마을 매력만 점수다.
-const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0)
+const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0) + (window.Realm?.boost(kind) || 0)
 const faster = (seconds, kind) => Math.round(seconds * (100 - boost(kind))) / 100
 // 작은 보너스도 사라지지 않게 1이 될 때까지 모았다가 더한다.
 function boosted(n, kind) {
@@ -516,6 +516,7 @@ function render() {
   window.Awards?.tick()
   window.Status?.tick()
   window.Tales?.tick()
+  window.Realm?.tick()
   window.Friends?.tick()
   window.Roads?.tick()
 }

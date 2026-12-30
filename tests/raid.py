@@ -21,7 +21,7 @@ with sync_playwright() as p:
     js('arrival=now()+600000;S.gold=20000;render()')
     for w,h in [(320,640),(390,844),(820,1100),(1366,768),(844,390)]:
         a.set_viewport_size({'width':w,'height':h})
-        assert js("""()=>{Roads.enter()
+        assert js("""()=>{Roads.enter();Roads.show(6)
         const b=document.querySelector('.raid-launch').getBoundingClientRect()
         const d=document.querySelector('aside').getBoundingClientRect()
         moveTo(true)

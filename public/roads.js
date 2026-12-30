@@ -28,6 +28,26 @@ window.Roads = (() => {
     box.append(...arts)
     return box
   }
+  const still = (src) => Object.assign(new Image(), { src, alt: '' })
+  const beast = (id) => {
+    const e = make('span', 'monster')
+    e.style.backgroundPosition = (id % 3) * 50 + '% ' + Math.floor(id / 3) * 100 + '%'
+    return e
+  }
+  // 먼 마을로 떠나는 버튼과 엽서 모양 그림
+  const gate = (id, to) => {
+    const b = make('button')
+    b.id = id
+    b.onclick = () => show(to)
+    return b
+  }
+  const postcard = (bg, landmark) => {
+    const card = make('span', 'postcard')
+    const view = make('i')
+    view.style.backgroundImage = `url(art/roads/${bg}.webp)`
+    card.append(view, landmark)
+    return card
+  }
   const junctions = [
     {
       name: '숲 갈림길',
@@ -36,7 +56,7 @@ window.Roads = (() => {
       spots: {
         tales: [$('#to-tales'), '세계수', null, [50, 16], [50, 19], $('#to-tales').lastChild],
         port: [$('#port-launch'), '별빛 항구', Paint.portIcon(4), [18, 36], [19, 27]],
-        raid: [$('.raid-launch'), '수호단 본부', make('span', 'monster spot-knight'), [82, 36], [81, 27]],
+        world: [gate('to-world', 2), '여행 마차', Paint.prop(4), [82, 36], [81, 27], true],
         trail: [$('#to-forest'), '탐험 숲길', Paint.portIcon(2), [20, 70], [21, 76]],
         rest: [$('#to-rest'), '도토리 창고', $('#to-rest svg').cloneNode(true), [80, 70], [79, 76]],
       },
@@ -48,11 +68,69 @@ window.Roads = (() => {
       spots: {
         hall: [$('#to-hall'), '마을 회관', Paint.shop(5), [22, 23], [23, 27], $('#to-hall').lastChild],
         staff: [$('#to-staff'), '직원 사무소', pair(Paint.friend(2), Paint.friend(3)), [78, 23], [77, 27], $('#to-staff').lastChild],
-        album: [$('#to-album'), '꾸미기 공방', Paint.prop(4), [22, 70], [23, 76]],
+        album: [$('#to-album'), '꾸미기 공방', Paint.shop(0), [22, 70], [23, 76]],
         friends: [$('#to-friends'), '친구 우체통', pair(Paint.friend(0), Paint.item(11), Paint.friend(1)), [78, 70], [77, 76]],
       },
     },
+    {
+      name: '여행 지도',
+      other: '숲 갈림길로',
+      center: [[50, 44], [50, 52]],
+      spots: {
+        snow: [gate('go-snow', 5), '눈꽃 마을', postcard('snow', Paint.portIcon(5, true)), [23, 18], [21, 24], '썰매와 온천'],
+        crystal: [gate('go-crystal', 3), '수정골', postcard('cave', Realm.pic('gate')), [77, 18], [79, 24], '던전과 광산'],
+        moon: [gate('go-moon', 4), '달빛 마을', postcard('tales', Paint.portIcon(3)), [23, 67], [21, 78], '야시장과 별점'],
+        ember: [gate('go-ember', 6), '용바위 마을', postcard('raid', beast(4)), [77, 67], [79, 78], '토벌과 대장간'],
+      },
+    },
+    {
+      name: '수정골',
+      other: '여행 지도로',
+      scene: 'cave',
+      locals: [{ icon: 7, wear: '421' }, { icon: 5, wear: '110' }],
+      center: [[50, 88], [50, 84]],
+      spots: {
+        dungeon: [$('#to-dungeon'), '수정 동굴 던전', Realm.pic('gate'), [29, 48], [27, 48], $('#to-dungeon').lastChild],
+        mine: [$('#to-mine'), '반짝 광산', still('art/vein.svg'), [74, 62], [73, 54], '혼자 캐는 수정'],
+      },
+    },
+    {
+      name: '달빛 마을',
+      other: '여행 지도로',
+      scene: 'tales',
+      locals: [{ icon: 6, wear: '432' }, { icon: 1, wear: '401' }],
+      center: [[50, 88], [50, 84]],
+      spots: {
+        market: [$('#to-market'), '달빛 야시장', Paint.portIcon(5), [29, 48], [27, 48], '매일 새 물건'],
+        fortune: [$('#to-fortune'), '별점 천막', pair(Paint.portIcon(4, true), Realm.pic('ball')), [74, 62], [73, 54], $('#to-fortune').lastChild],
+      },
+    },
+    {
+      name: '눈꽃 마을',
+      other: '여행 지도로',
+      scene: 'snow',
+      locals: [{ icon: 9, wear: '130' }, { icon: 4, wear: '310' }],
+      center: [[50, 88], [50, 84]],
+      spots: {
+        sled: [$('#to-sled'), '눈썰매 언덕', pair(Realm.pic('pine'), Realm.pic('sled')), [29, 48], [27, 48], $('#to-sled').lastChild],
+        spa: [$('#to-spa'), '노천 온천', Realm.pic('spa'), [74, 62], [73, 54], $('#to-spa').lastChild],
+      },
+    },
+    {
+      name: '용바위 마을',
+      other: '여행 지도로',
+      scene: 'raid',
+      locals: [{ icon: 2, wear: '103' }, { icon: 3, wear: '113' }],
+      center: [[50, 88], [50, 84]],
+      spots: {
+        raid: [$('.raid-launch'), '보스 토벌', beast(4), [29, 48], [27, 48], '수호단 본부'],
+        smith: [$('#to-smith'), '대장간', Raid.badge(9), [74, 62], [73, 54], '장비 강화'],
+      },
+    },
   ]
+  // 이정표를 누르면 돌아가는 곳과 이동 장면에 쓰는 이름
+  const back = [1, 0, 0, 2, 2, 2, 2],
+    names = ['wood', 'alley', 'world', 'crystal', 'moon', 'snow', 'ember']
   let place = 0,
     busy = null
   const pads = junctions.map(({ name, spots }, i) => {
@@ -69,7 +147,8 @@ window.Roads = (() => {
       }
       const sign = make('span', 'spot-sign')
       sign.append(make('b', '', title))
-      if (info) {
+      if (info === true) b.append(make('i', 'dot', '!'))
+      else if (info) {
         const small = make('small')
         small.append(info)
         sign.append(small)
@@ -94,8 +173,10 @@ window.Roads = (() => {
   const turn = make('button', 'road-turn')
   turn.append(Paint.prop(1), make('span'), make('i', 'dot'))
   turn.lastChild.hidden = true
-  turn.onclick = () => show(place ^ 1)
-  field.append(hero, turn)
+  turn.onclick = () => show(back[place])
+  // 먼 마을에서 만나는 주민
+  const folk = [0, 1].map((i) => make('span', 'local l' + i))
+  field.append(...folk, hero, turn)
 
   const tall = () => innerWidth / innerHeight < 1.2
   // 지도 그림: 마을 배경의 숲 테두리를 남기고 가운데를 풀밭으로 덮은 뒤 흙길을 잇는다.
@@ -108,8 +189,8 @@ window.Roads = (() => {
   // 같은 자리에는 늘 같은 장식이 놓이도록 정해진 난수를 쓴다.
   const dice = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
   function at([x, y]) {
-    const box = field.getBoundingClientRect()
-    return [box.left + (box.width * x) / 100, box.top + (box.height * y) / 100]
+    // 움직이는 중에도 제자리를 알 수 있도록 화면 좌표 대신 배치 값을 쓴다.
+    return [field.offsetLeft + (field.offsetWidth * x) / 100, field.offsetTop + (field.offsetHeight * y) / 100]
   }
   function paint() {
     if (root.hidden) return
@@ -122,6 +203,23 @@ window.Roads = (() => {
     const ctx = ground.getContext('2d')
     ctx.scale(scale, scale)
     const fill = (img, back) => (img.complete && img.naturalWidth ? ctx.createPattern(img, 'repeat') : back)
+    const put = () => {
+      const [hx, hy] = junctions[place].center[side]
+      hero.style.left = hx + '%'
+      hero.style.top = hy + '%'
+      for (const s of Object.values(junctions[place].spots)) {
+        s[0].style.left = s[3 + side][0] + '%'
+        s[0].style.top = s[3 + side][1] + '%'
+      }
+    }
+    if (junctions[place].scene) {
+      vista(ctx, w, h, side)
+      return put()
+    }
+    if (place === 2) {
+      atlas(ctx, w, h, side, fill)
+      return put()
+    }
     ctx.fillStyle = fill(grass, '#a3d93b')
     ctx.fillRect(0, 0, w, h)
     if (edge.complete && edge.naturalWidth && grass.naturalWidth) {
@@ -223,22 +321,175 @@ window.Roads = (() => {
         tallArt = img.naturalHeight || img.height
       if (wideArt) ctx.drawImage(img, x - size / 2, y - (size * tallArt) / wideArt, size, (size * tallArt) / wideArt)
     }
-    const [hx, hy] = center[side]
-    hero.style.left = hx + '%'
-    hero.style.top = hy + '%'
+    put()
+  }
+  // 먼 마을: 그 마을의 풍경을 화면 가득 깔고, 건물이 떠 보이지 않게 그늘을 놓는다.
+  const vistas = {}
+  function vista(ctx, w, h, side) {
+    const { scene, spots } = junctions[place]
+    const img = (vistas[scene] ??= Object.assign(picture(scene), { onload: () => paint() }))
+    ctx.fillStyle = { cave: '#1d3372', tales: '#3a2a66', snow: '#dcecfb', raid: '#5b2436' }[scene]
+    ctx.fillRect(0, 0, w, h)
+    if (!img.naturalWidth) return
+    // 땅이 화면의 절반쯤을 차지하도록 크게 그려 건물이 땅 위에 서게 한다.
+    const land = { cave: 0.3, tales: 0.36, snow: 0.37, raid: 0.36 }[scene]
+    const zoom = Math.max(w / img.naturalWidth, h / img.naturalHeight, (h * (side ? 0.5 : 0.52)) / land / img.naturalHeight)
+    const [iw, ih] = [img.naturalWidth * zoom, img.naturalHeight * zoom]
+    ctx.drawImage(img, (w - iw) / 2, h - ih, iw, ih)
+    const dusk = ctx.createLinearGradient(0, 0, 0, h)
+    dusk.addColorStop(0, '#10122a5c')
+    dusk.addColorStop(0.3, '#10122a00')
+    dusk.addColorStop(0.8, '#10122a00')
+    dusk.addColorStop(1, '#10122a66')
+    ctx.fillStyle = dusk
+    ctx.fillRect(0, 0, w, h)
     for (const s of Object.values(spots)) {
-      s[0].style.left = s[3 + side][0] + '%'
-      s[0].style.top = s[3 + side][1] + '%'
+      const [x, y] = at(s[3 + side])
+      const size = s[0].offsetWidth
+      ctx.fillStyle = '#10122a50'
+      ctx.beginPath()
+      ctx.ellipse(x, y + size * 0.14, size * 0.6, size * 0.15, 0, 0, 7)
+      ctx.fill()
     }
   }
+  // 여행 지도: 바다 위의 섬 하나에 네 마을의 땅을 나눠 칠한다.
+  const deco = Object.fromEntries(['pine', 'rock', 'mush', 'boulder'].map((k) => [k, still('data:image/svg+xml,' + encodeURIComponent(Realm.pics[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" ')))]))
+  function atlas(ctx, w, h, side, fill) {
+    const { spots, center } = junctions[2]
+    const sea = ctx.createLinearGradient(0, 0, 0, h)
+    sea.addColorStop(0, '#5cc9d6')
+    sea.addColorStop(1, '#2f93b8')
+    ctx.fillStyle = sea
+    ctx.fillRect(0, 0, w, h)
+    const roll = dice(41)
+    ctx.lineCap = 'round'
+    ctx.lineWidth = 3
+    for (let i = 0; i < 70; i++) {
+      const x = roll() * w,
+        y = roll() * h
+      ctx.strokeStyle = i % 2 ? '#a5eaf0' : '#267fa6'
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.quadraticCurveTo(x + 6, y - 6, x + 12, y)
+      ctx.quadraticCurveTo(x + 18, y + 6, x + 24, y)
+      ctx.stroke()
+    }
+    // 울퉁불퉁한 해안선
+    const box = { width: field.offsetWidth, height: field.offsetHeight }
+    const cx = w / 2,
+      cy = field.offsetTop + box.height * 0.5,
+      rx = side ? Math.min(w * 0.46, box.width * 0.52) : w * 0.56,
+      ry = box.height * (side ? 0.62 : 0.56)
+    const coast = new Path2D()
+    const n = 44
+    const pts = Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2
+      const r = 1 + Math.sin(a * 3 + 1) * 0.03 + Math.sin(a * 7) * 0.025 + (roll() - 0.5) * 0.05
+      // 네모에 가까운 타원이라 네 귀퉁이의 마을이 모두 땅 위에 놓인다.
+      const c = Math.cos(a),
+        s = Math.sin(a)
+      const f = Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), -1 / 5)
+      return [cx + c * f * rx * r, cy + s * f * ry * r]
+    })
+    pts.forEach((p, i) => {
+      const q = pts[(i + 1) % n],
+        mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+      if (i) coast.quadraticCurveTo(...p, ...mid)
+      else coast.moveTo(...mid)
+    })
+    coast.quadraticCurveTo(...pts[0], (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)
+    ctx.lineJoin = 'round'
+    for (const [size, color] of [[44, '#7fdbe2'], [28, '#c9f6f4'], [20, '#4a2e20'], [14, '#ffe2a0']]) {
+      ctx.lineWidth = size
+      ctx.strokeStyle = color
+      ctx.stroke(coast)
+    }
+    ctx.save()
+    ctx.clip(coast)
+    ctx.fillStyle = fill(grass, '#a3d93b')
+    ctx.fillRect(0, 0, w, h)
+    const lands = { snow: ['#f3faff', 0.9], crystal: ['#6f8fd6', 0.82], moon: ['#7a55b4', 0.8], ember: ['#8d3f3a', 0.86] }
+    for (const [key, [color, alpha]] of Object.entries(lands)) {
+      const [x, y] = at(spots[key][3 + side])
+      const tone = document.createElement('canvas')
+      tone.width = w
+      tone.height = h
+      const pen = tone.getContext('2d')
+      pen.shadowColor = color
+      pen.shadowBlur = 34
+      pen.shadowOffsetX = w * 3
+      const toX = x < cx ? -1 : 1,
+        toY = y < cy ? -1 : 1
+      pen.beginPath()
+      pen.ellipse(x - w * 3 + toX * rx * 0.14, y + toY * ry * 0.1, rx * 0.6, ry * 0.5, 0, 0, 7)
+      pen.fill()
+      ctx.globalAlpha = alpha
+      ctx.drawImage(tone, 0, 0, w, h)
+      ctx.globalAlpha = 1
+    }
+    const hub = at(center[side])
+    const roads = [...Object.values(spots).map((s) => at(s[3 + side])), at([50, 100])]
+    const wide = Math.max(20, Math.min(w, h) * 0.055)
+    for (const [grow, color] of [[8, '#4a2e2088'], [3, '#d08a35'], [0, fill(sand, '#f7c15c')]]) {
+      ctx.strokeStyle = ctx.fillStyle = color
+      ctx.lineWidth = wide + grow
+      for (const [i, [x, y]] of roads.entries()) {
+        ctx.beginPath()
+        ctx.moveTo(...hub)
+        ctx.quadraticCurveTo(hub[0] + (x - hub[0]) * 0.7, hub[1] + (y - hub[1]) * 0.25 + (i % 2 ? 10 : -10), x, y)
+        ctx.stroke()
+      }
+      ctx.beginPath()
+      ctx.ellipse(...hub, wide * 1.7 + grow, wide * 1.2 + grow, 0, 0, 7)
+      ctx.fill()
+    }
+    // 땅마다 어울리는 장식을 엽서와 길을 피해 놓는다.
+    const kinds = { snow: [deco.pine, deco.boulder], crystal: [deco.rock], moon: [deco.mush, oak], ember: [deco.rock, deco.boulder] }
+    const props = []
+    const near = (x, y) => Object.keys(lands).sort((a, b) => Math.hypot(x - at(spots[a][3 + side])[0], y - at(spots[a][3 + side])[1]) - Math.hypot(x - at(spots[b][3 + side])[0], y - at(spots[b][3 + side])[1]))[0]
+    for (let i = 0; i < 260 && props.length < (side ? 26 : 18); i++) {
+      const x = cx + (roll() * 2 - 1) * rx * 0.96,
+        y = cy + (roll() * 2 - 1) * ry * 0.96,
+        size = Math.min(w, h) * (0.055 + roll() * 0.045)
+      const tight = Object.values(spots).some((s) => {
+        const [a, b] = at(s[3 + side]),
+          r = s[0].offsetWidth
+        return Math.abs(x - a) < r * 0.62 + size * 0.5 && y > b - r * 0.75 && y - size < b + r * 0.6
+      })
+      const onRoad = roads.some(([a, b]) => {
+        const t = Math.max(0, Math.min(1, ((x - hub[0]) * (a - hub[0]) + (y - hub[1]) * (b - hub[1])) / (Math.hypot(a - hub[0], b - hub[1]) ** 2)))
+        return Math.hypot(x - hub[0] - t * (a - hub[0]), y - hub[1] - t * (b - hub[1])) < wide * 1.9 + size * 0.4
+      })
+      if (tight || onRoad || Math.hypot(x - hub[0], y - hub[1]) < wide * 2.6 + size || props.some((p) => Math.hypot(p.x - x, p.y - y) < size * 1.3)) continue
+      const list = kinds[near(x, y)]
+      props.push({ x, y, size, img: list[Math.floor(roll() * list.length)] })
+    }
+    props.sort((a, b) => a.y - b.y)
+    for (const { x, y, size, img } of props) {
+      ctx.fillStyle = '#2a1d3a44'
+      ctx.beginPath()
+      ctx.ellipse(x, y - size * 0.08, size * 0.42, size * 0.12, 0, 0, 7)
+      ctx.fill()
+      if (img.naturalWidth) ctx.drawImage(img, x - size / 2, y - (size * img.naturalHeight) / img.naturalWidth, size, (size * img.naturalHeight) / img.naturalWidth)
+    }
+    ctx.restore()
+  }
   function show(next) {
+    const from = place
     place = next
+    const { locals, scene } = junctions[place]
+    root.dataset.place = names[place]
+    root.classList.toggle('afar', !!scene)
+    folk.forEach((box, i) => {
+      box.hidden = !locals
+      if (locals) box.replaceChildren(Actors.sprite(locals[i]))
+    })
     pads.forEach((pad, i) => (pad.hidden = i !== place))
     turn.children[1].textContent = junctions[place].other
-    turn.dataset.road = place ? 'wood' : 'alley'
+    turn.dataset.road = names[back[place]]
     root.ariaLabel = junctions[place].name
     paint()
-    if (!Paint.still.matches) field.animate([{ opacity: 0, transform: `translateX(${place ? 60 : -60}px)` }, { opacity: 1, transform: 'none' }], 320)
+    if (!Paint.still.matches) field.animate([{ opacity: 0, transform: `translateX(${place < from ? -60 : 60}px)` }, { opacity: 1, transform: 'none' }], 320)
     tick()
   }
 
@@ -277,10 +528,15 @@ window.Roads = (() => {
     roads: () => [Paint.prop(1)],
     wood: () => [Paint.portIcon(4), Paint.prop(1)],
     alley: () => [Paint.shop(5), Paint.item(11)],
+    world: () => [Paint.prop(1), Paint.shop(4)],
+    crystal: () => [Realm.pic('gate'), Realm.pic('rock')],
+    moon: () => [Paint.portIcon(5), Paint.portIcon(3)],
+    snow: () => [Realm.pic('spa'), Realm.pic('pine')],
+    ember: () => [beast(4), Realm.pic('boulder')],
   }
   const cloud = '<svg viewBox="0 0 120 56"><path d="M20 50Q2 50 5 36Q8 24 24 27Q28 6 50 9Q68 10 72 24Q92 14 100 30Q118 32 114 44Q112 50 100 50Z" fill="#fffdf6" stroke="#8cc4dc" stroke-width="2.5"/><path d="M22 44H96" stroke="#d5edf5" stroke-width="5" stroke-linecap="round"/></svg>'
   const butterfly = '<svg viewBox="0 0 40 32"><path d="M20 17Q8 -2 3 8Q0 18 18 18Q4 22 9 28Q16 32 20 19Q24 32 31 28Q36 22 22 18Q40 18 37 8Q32 -2 20 17Z" fill="#9adcff" stroke="#3b4f78" stroke-width="2"/><path d="M20 12V25" stroke="#3b4f78" stroke-width="3" stroke-linecap="round"/></svg>'
-  const here = () => (root.hidden ? (view ? 'town' : 'farm') : place ? 'alley' : 'wood')
+  const here = () => (root.hidden ? (view ? 'town' : 'farm') : names[place])
   // 지도 사이의 이동: 땅과 건물이 함께 흐르고 먼 나무와 앞쪽 수풀은 다른 빠르기로 움직인다.
   function voyage(stage, key, from) {
     const { ride, pass } = scenes[key]
@@ -320,6 +576,11 @@ window.Roads = (() => {
       party.append(box)
     }
     if (ride === 'balloon') add('vehicle', Paint.prop(3))
+    if (ride === 'coach') {
+      add('vehicle', Paint.prop(4))
+      add('pet', Paint.portIcon(3, true))
+    }
+    if (ride === 'sleigh') add('vehicle', Realm.pic('sled'))
     if (ride === 'cart') {
       add('vehicle', Paint.prop(4))
       for (let i = 0; i < 4; i++) add('dust', '')
@@ -339,7 +600,7 @@ window.Roads = (() => {
   }
   const scenes = {
     port: { bg: 'port', name: '별빛 항구', fx: 'dot', colors: ['#fff6c9', '#ffffff'], extras: () => [['ship', Paint.portIcon(0)], ['bird a', markup(gull)], ['bird b', markup(gull)]] },
-    raid: { bg: 'raid', name: '수호단 본부', fx: 'dot', rise: true, colors: ['#ffb13d', '#ff6a2b', '#ffe08a'], extras: () => [['bird a', markup(bat)], ['bird b', markup(bat)], ['boss', make('span', 'monster')]] },
+    raid: { bg: 'raid', name: '보스 토벌', fx: 'dot', rise: true, colors: ['#ffb13d', '#ff6a2b', '#ffe08a'], extras: () => [['bird a', markup(bat)], ['bird b', markup(bat)], ['boss', make('span', 'monster')]] },
     trail: { bg: 'trail', name: '탐험 숲길', fx: 'leaf', colors: ['#8fd65c', '#ffc94d', '#f58a3c'], extras: () => [['partner', cast({ icon: 1, wear: '231' })]] },
     rest: { bg: 'friends', name: '도토리 창고', fx: 'star', colors: ['#ffe27a', '#fff6cf'], extras: () => [['moon', markup(moon)], ['tower', $('#to-rest .spot-art').cloneNode(true)], ['partner', cast({ icon: 2, wear: '020' })]] },
     tales: { bg: 'tales', name: '세계수', fx: 'leaf', colors: ['#b7ec7c', '#ffe27a', '#ffb3cf'], extras: () => [['halo', make('span')], ['world', markup($('#to-tales .tales-art').innerHTML)]] },
@@ -352,6 +613,18 @@ window.Roads = (() => {
     farm: { bg: 'friends', name: '도토리 농장', fx: 'leaf', colors: ['#ffc94d', '#8fd65c'], map: 1, ride: 'cart', pass: () => [Paint.prop(5), grown(3), Paint.prop(5)] },
     roads: { bg: 'friends', name: '갈림길', fx: 'dot', colors: ['#ffffff', '#fff6c9'], map: 2, ride: 'balloon', pass: () => [Paint.shop(4), Paint.portIcon(1), grown(4)] },
     wood: { bg: 'trail', name: '숲 갈림길', fx: 'leaf', colors: ['#8fd65c', '#ffc94d', '#f58a3c'], map: 2, ride: 'deer', pass: () => [Paint.prop(1), Paint.portIcon(2), Paint.prop(2)] },
+    world: { bg: 'friends', name: '여행 지도', fx: 'leaf', colors: ['#8fd65c', '#ffd98c'], map: 4, ride: 'coach', pass: () => [Paint.prop(1), Paint.shop(3), Paint.prop(0)] },
+    crystal: { bg: 'cave', name: '수정골', fx: 'star', rise: true, colors: ['#9ff0ff', '#d6c8ff', '#ffffff'], map: 5, ride: 'run', pass: () => [Realm.pic('rock'), Realm.pic('rock'), Realm.pic('chest')] },
+    moon: { bg: 'tales', name: '달빛 마을', fx: 'leaf', colors: ['#d8b5ff', '#ffb3e2', '#ffe27a'], map: 6, ride: 'balloon', pass: () => [Paint.portIcon(3), Paint.prop(2), Realm.pic('mush')] },
+    snow: { bg: 'snow', name: '눈꽃 마을', fx: 'dot', colors: ['#ffffff', '#e4f4ff'], map: 7, ride: 'sleigh', pass: () => [Realm.pic('pine'), Realm.pic('boulder'), Realm.pic('pine')] },
+    ember: { bg: 'raid', name: '용바위 마을', fx: 'dot', rise: true, colors: ['#ffb13d', '#ff6a2b', '#ffe08a'], map: 8, ride: 'walk', pass: () => [Realm.pic('boulder'), Realm.pic('rock'), Realm.pic('boulder')] },
+    dungeon: { bg: 'cave', name: '수정 동굴 던전', fx: 'star', rise: true, colors: ['#9ff0ff', '#d6c8ff'], extras: () => [['bird a', markup(bat)], ['bird b', markup(bat)], ['tower', Realm.pic('gate')]] },
+    mine: { bg: 'cave', name: '반짝 광산', fx: 'dot', rise: true, colors: ['#bdf6ff', '#ffe8a0'], extras: () => [['tower', still('art/vein.svg')], ['partner', cast({ icon: 7, wear: '421' })]] },
+    market: { bg: 'tales', name: '달빛 야시장', fx: 'star', colors: ['#ffe27a', '#ffb3e2'], extras: () => [['tower', Paint.portIcon(5)], ['partner', cast({ icon: 6, wear: '432' })]] },
+    fortune: { bg: 'tales', name: '별점 천막', fx: 'star', rise: true, colors: ['#ffe27a', '#d6c8ff'], extras: () => [['meet owl', Paint.portIcon(4, true)]] },
+    sled: { bg: 'snow', name: '눈썰매 언덕', fx: 'dot', colors: ['#ffffff', '#dff1ff'], extras: () => [['tower', Realm.pic('pine')], ['partner', cast({ icon: 9, wear: '130' })]] },
+    spa: { bg: 'snow', name: '노천 온천', fx: 'dot', colors: ['#ffffff', '#dff1ff'], extras: () => [['tower', Realm.pic('spa')]] },
+    smith: { bg: 'raid', name: '대장간', fx: 'dot', rise: true, colors: ['#ffb13d', '#ff6a2b', '#ffe08a'], extras: () => [['tower', Raid.badge(9)], ['partner', cast({ icon: 2, wear: '103' })]] },
     alley: { bg: 'friends', name: '마을 골목', fx: 'dot', rise: true, colors: ['#ffe27a', '#fff6cf'], map: 3, ride: 'run', pass: () => [Paint.prop(2), Paint.shop(3), Paint.prop(2)] },
   }
   const stock = {}
@@ -446,7 +719,14 @@ window.Roads = (() => {
   function guide(e) {
     if (!e.isTrusted) return
     const b = e.target.closest('[data-road]')
-    if (!b || b.ariaCurrent === 'location') return
+    if (!b) return
+    // 다른 지도에 있을 때 아래의 갈림길을 누르면 첫 갈림길로 돌아온다.
+    if (b === door && !root.hidden) {
+      e.stopPropagation()
+      if (place) go('wood', () => show(0))
+      return
+    }
+    if (b.ariaCurrent === 'location') return
     e.stopPropagation()
     e.preventDefault()
     go(b.dataset.road, () => b.click())
@@ -467,7 +747,7 @@ window.Roads = (() => {
     door.ariaCurrent = 'location'
     until = 0
     preload(...Object.keys(scenes))
-    show(place)
+    show(place > 1 ? 0 : place)
     render()
   }
   function leave() {
@@ -484,12 +764,17 @@ window.Roads = (() => {
     b.matches('.news, .ongoing, .alert') || !!b.dataset.state || !!b.querySelector('.dot:not([hidden]):not(.calm)')
   const badge = door.querySelector('.dot')
   function tick() {
-    const waiting = junctions.map(({ spots }) => Object.values(spots).filter(([b]) => news(b)).length)
-    const all = waiting[0] + waiting[1]
+    // 먼 마을의 소식은 여행 마차와 지도의 엽서에 모아 보여 준다.
+    const count = ({ spots }) => Object.entries(spots).filter(([key, [b]]) => key !== 'world' && news(b)).length
+    const waiting = junctions.map((j, i) => (i === 2 ? 0 : count(j)))
+    const afar = waiting.slice(3).reduce((a, b) => a + b, 0)
+    const all = waiting[0] + waiting[1] + afar
+    $('#to-world').lastChild.previousSibling.hidden = !afar
+    Object.values(junctions[2].spots).forEach(([b]) => b.classList.toggle('news', waiting[names.indexOf(b.dataset.road)] > 0))
     badge.hidden = !all
     if (badge.textContent !== String(all)) badge.textContent = all
     door.ariaLabel = all ? '갈림길 · 새 소식 ' + all + '곳' : '갈림길'
-    const far = waiting[place ^ 1]
+    const far = [waiting[1], waiting[0] + afar, waiting[0]][place] || 0
     turn.lastChild.hidden = !far
     turn.lastChild.textContent = far
   }
