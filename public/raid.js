@@ -43,6 +43,8 @@
     return icon
   }
   const itemArt = (i) => (gear[i].special ? emblem(gear[i].art) : picture(i))
+  Raid.art = picture
+  Raid.gearArt = itemArt
   const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
   function equipment(i) {
     return i < 0 ? '미착용' : gear[i].name + ' +' + R.items[i].level
@@ -237,6 +239,7 @@
             save()
             render()
             paint()
+            if (!still()) Duel.versus(opponent())
           }
         },
         st.fee,
@@ -686,7 +689,32 @@
       })
     }
   }
+  // 결과를 먼저 저장하고 장면을 보여 준다. 장면 중에 꺼도 같은 턴을 다시 계산하지 않는다.
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  function opponent() {
+    const { i, hp, turn } = R.run,
+      st = status(R, i),
+      phase = R.progress[i].phase,
+      plan = Raid.intent(R)
+    return {
+      i,
+      weapon: R.weapon,
+      skill: gear[R.weapon].skill,
+      name: bosses[i].name,
+      hp,
+      max: stats(R).max,
+      foeHp: st.hp,
+      foeMax: st.max,
+      phase,
+      turn,
+      plan: plan.name,
+      special: plan.special,
+      smash: plan.smash,
+    }
+  }
   function turn(k) {
+    if (!R.run) return
+    const before = opponent()
     const outcome = Raid.act(S, k)
     if (!outcome) return
     Actors.act(k === 'heal' ? 'gather' : k === 'guard' ? 'wave' : 'attack')
@@ -694,68 +722,10 @@
     beep()
     save()
     render()
-    paint(!!R.run)
-    if (R.run && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const scene = body.querySelector('.arena')
-      Actors.pose(
-        scene.querySelector('.hero .actor'),
-        k === 'heal' ? 'gather' : k === 'guard' ? 'wave' : 'attack',
-      )
-      if (outcome.heal) {
-        const heal = add(scene, 'span', 'damage recover', '+' + outcome.heal)
-        heal.style.color = '#afffaf'
-      }
-      for (let [selector, amount, delay] of [
-        ['.hero', outcome.taken, 220],
-        ['.boss', outcome.dealt, 0],
-      ]) {
-        const actor = scene.querySelector(selector),
-          hero = selector === '.hero'
-        actor.animate(
-          [{ translate: '0' }, { translate: hero ? '12%' : '-12%' }, { translate: '0' }],
-          {
-            duration: 240,
-            delay: hero ? 0 : 210,
-          },
-        )
-        if (amount > 0) {
-          const color = hero
-            ? '#ff7836'
-            : (['#53e0fc', '#ff7434', '#bdf130', '#cb78ff'][R.weapon] ?? '#ffb247')
-          const hit = hero ? 320 : 100
-          actor
-            .querySelector('.monster,.actor')
-            .animate([{ filter: 'brightness(3)' }, { filter: 'brightness(1)' }], {
-              duration: 195,
-              delay: hit,
-            })
-          for (let j = 0; j < (k === 'skill' ? 14 : 7); j++) {
-            const spark = add(scene, 'span', 'raid-spark')
-            const a = j * 2.4,
-              d = 27 + (j % 4) * 12
-            spark.style.cssText = 'left:' + (hero ? 24 : 73) + '%;top:59%;color:' + color
-            spark.animate(
-              [
-                { transform: 'translate(0,0) scale(1)' },
-                {
-                  opacity: 0,
-                  transform:
-                    'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(.25)',
-                },
-              ],
-              { duration: 320, delay: hit, fill: 'both', easing: 'ease-out' },
-            )
-          }
-        }
-        const t = add(
-          scene,
-          'span',
-          'damage ' + (hero ? 'left' : ''),
-          amount ? '−' + amount : '방어',
-        )
-        t.style.animationDelay = delay + 'ms'
-      }
-    }
+    const show = () => paint(!!R.run)
+    if (k === 'leave' || still()) return show()
+    const { dealt, heal, taken } = outcome
+    Duel.play({ ...before, action: k, dealt, heal, taken, end: R.run ? null : R.last.result }).then(show)
   }
   function result() {
     const { i, result, amount, log } = R.last,

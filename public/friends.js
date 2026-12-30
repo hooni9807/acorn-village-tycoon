@@ -9,7 +9,7 @@ window.Friends = (() => {
     message = '',
     naming = false,
     leaving = '',
-    known = null
+    known = []
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
     e.className = cls
@@ -29,9 +29,10 @@ window.Friends = (() => {
     message = ''
     naming = false
     leaving = ''
+    // 닫힌 창은 다시 그리지 않으므로 먼저 열어야 그동안 온 요청이 보인다.
+    panel.showModal()
     connect()
     draw()
-    panel.showModal()
     panel.scrollTop = 0
   }
   $('aside').append(launch)
@@ -83,7 +84,7 @@ window.Friends = (() => {
   function receive(next) {
     state = next
     const ids = Object.keys(state.requests)
-    if (known && ids.some((id) => !known.includes(id)) && !panel.open)
+    if (ids.some((id) => !known.includes(id)) && !panel.open)
       say('새 친구 요청이 왔어요 · 친구 창에서 확인하세요')
     known = ids
     badge()

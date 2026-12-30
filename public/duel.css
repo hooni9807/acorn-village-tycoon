@@ -1,0 +1,455 @@
+/* 토벌 전투 장면. 게임 규칙과 분리되어 있고 모든 이름이 duel로 시작한다. */
+#duel {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #120a16;
+  color: #fff6da;
+  overflow: hidden;
+  box-shadow: none;
+  outline: none;
+  touch-action: manipulation;
+  user-select: none;
+  cursor: pointer;
+}
+#duel[open] {
+  display: block;
+  animation: duel-open 0.2s ease-out;
+}
+#duel::backdrop {
+  background: #120a16;
+}
+@keyframes duel-open {
+  from {
+    opacity: 0;
+  }
+}
+.duel-back,
+.duel-land {
+  position: absolute;
+  background: url(art/arenas.png) center top / 100% 300%;
+}
+.duel-back {
+  inset: -30px;
+  background-size: auto 300%;
+  filter: blur(14px) brightness(0.42);
+}
+/* 세로 화면에서는 가운데 무대를 넓은 영화 화면처럼 자른다. */
+.duel-stage {
+  --dim: 0;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: min(100dvh, 158vw);
+  overflow: hidden;
+  border-block: 4px solid #2b1522;
+}
+.duel-stage:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, transparent 42%, #14061899);
+}
+.duel-cam {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.duel-land {
+  /* 그림의 땅이 무대 바닥과 맞도록 아래를 기준으로 키운다. */
+  left: 50%;
+  bottom: -6%;
+  height: 118%;
+  min-width: 112%;
+  aspect-ratio: 2;
+  translate: -50% 0;
+  image-rendering: pixelated;
+}
+.duel-land:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0f0520;
+  opacity: var(--dim);
+}
+:is(.duel-back, .duel-land):is(.landscape-1, .landscape-3) {
+  background-position: center;
+}
+.duel-land.landscape-2 {
+  filter: hue-rotate(-43deg) saturate(1.24);
+}
+.duel-land.landscape-3 {
+  filter: hue-rotate(57deg) brightness(0.76);
+}
+:is(.duel-back, .duel-land).landscape-4 {
+  background-position: bottom;
+}
+.duel-cam canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.duel-fighter {
+  position: absolute;
+  left: 0;
+  top: 0;
+  aspect-ratio: 1;
+  will-change: transform;
+}
+.duel-fighter:before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -4%;
+  height: 11%;
+  border-radius: 50%;
+  background: #1c0a1a8c;
+  scale: var(--lift, 1);
+}
+.duel-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 92%;
+  will-change: transform;
+}
+.duel-body > .actor {
+  width: 100%;
+}
+.duel-arm {
+  position: absolute;
+  left: 57%;
+  bottom: 21%;
+  width: 66%;
+  transform-origin: 12% 88%;
+  filter: drop-shadow(0 2px 0 #2d142099);
+}
+.duel-arm > .equipment {
+  width: 100%;
+  rotate: 12deg;
+  transform-origin: 12% 88%;
+}
+.duel-arm.bow,
+.duel-arm.bow > .equipment {
+  transform-origin: 50% 50%;
+}
+.duel-arm.bow {
+  left: 58%;
+  bottom: -4%;
+  width: 62%;
+}
+.duel-arm.bow > .equipment {
+  rotate: 45deg;
+}
+.duel-guard {
+  position: absolute;
+  left: 52%;
+  bottom: 8%;
+  width: 56%;
+  opacity: 0;
+}
+.duel-guard > .equipment,
+.duel-potion > .equipment {
+  width: 100%;
+}
+.duel-potion {
+  position: absolute;
+  left: 56%;
+  top: 8%;
+  width: 38%;
+  rotate: -70deg;
+  opacity: 0;
+}
+.duel-bars {
+  position: absolute;
+  z-index: 2;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  width: min(94vw, 900px);
+  display: flex;
+  gap: 5%;
+  pointer-events: none;
+}
+.duel-life {
+  flex: 1;
+  min-width: 0;
+}
+.duel-name {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: clamp(17px, 4.4vw, 23px);
+  line-height: 1.25;
+  text-shadow: 0 2px #2a1020;
+}
+.duel-life.foe .duel-name {
+  flex-direction: row-reverse;
+}
+.duel-track {
+  position: relative;
+  height: 17px;
+  margin-top: 4px;
+  border: 3px solid #fbe3a8;
+  border-radius: 10px;
+  background: #3a1828;
+  box-shadow: 0 3px #0008;
+  overflow: hidden;
+}
+.duel-fill,
+.duel-late {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(#a8f26a, #3da63c);
+}
+.duel-late {
+  background: #fff3cf;
+  transition: width 0.5s 0.22s ease-in;
+}
+.duel-life.foe :is(.duel-fill, .duel-late) {
+  inset: 0 0 0 auto;
+}
+.duel-life.foe .duel-fill {
+  background: linear-gradient(#ff8f5a, #c92f36);
+}
+.duel-life.seal .duel-fill {
+  background: linear-gradient(#a9ecff, #3b8fe0);
+}
+.duel-caption {
+  position: absolute;
+  z-index: 2;
+  bottom: max(9%, calc(50dvh - 79vw + 14px));
+  left: 50%;
+  width: max-content;
+  max-width: 92vw;
+  translate: -50% 0;
+  padding: 7px 20px 9px;
+  border: 3px solid #fbe3a8;
+  border-radius: 16px;
+  background: #3b1c33e6;
+  font-size: clamp(19px, 5vw, 26px);
+  line-height: 1.25;
+  text-align: center;
+  word-break: keep-all;
+  pointer-events: none;
+}
+.duel-caption:empty {
+  display: none;
+}
+.duel-caption.foe {
+  background: #7d2230ee;
+}
+.duel-caption.big {
+  background: linear-gradient(#ffe9a6, #ffc24f);
+  border-color: #4a2230;
+  color: #4a2230;
+  font-size: clamp(24px, 7vw, 38px);
+}
+.duel-skip {
+  position: absolute;
+  z-index: 2;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  width: 100%;
+  text-align: center;
+  font-size: 17px;
+  color: #ffe9c6;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+/* 필살기 이름이 비스듬한 띠와 함께 지나간다. */
+.duel-band {
+  position: absolute;
+  z-index: 3;
+  left: -6%;
+  right: -6%;
+  top: 50%;
+  height: clamp(110px, 30vw, 190px);
+  translate: 0 -50%;
+  rotate: -5deg;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  overflow: hidden;
+  border-block: 5px solid #ffe9a6;
+  background: repeating-linear-gradient(100deg, #ffffff12 0 14px, transparent 14px 40px), linear-gradient(90deg, #0d5a5a, #22a08c 55%, #0f4a55);
+  animation: duel-band-in 0.18s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  pointer-events: none;
+}
+.duel-band.foe {
+  flex-direction: row-reverse;
+  border-color: #ffbd7a;
+  background: repeating-linear-gradient(80deg, #ffffff12 0 14px, transparent 14px 40px), linear-gradient(90deg, #4a1030, #c3353a 55%, #591028);
+}
+.duel-band.leaving {
+  animation: duel-band-out 0.14s ease-in both;
+}
+.duel-face {
+  flex: none;
+  width: clamp(104px, 31vw, 200px);
+  animation: duel-face-in 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+.duel-face > .actor {
+  width: 100%;
+}
+.duel-band.foe .duel-face {
+  --from: 60%;
+}
+.duel-words {
+  text-shadow: 0 4px #2a1020;
+}
+.duel-sub {
+  font-size: clamp(17px, 4.5vw, 25px);
+  color: #ffe9a6;
+}
+.duel-title {
+  font-size: clamp(29px, 8.4vw, 58px);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+@keyframes duel-band-in {
+  from {
+    transform: scaleY(0) translateX(-30%);
+  }
+}
+@keyframes duel-band-out {
+  to {
+    transform: scaleY(0) translateX(30%);
+  }
+}
+@keyframes duel-face-in {
+  from {
+    transform: translateX(var(--from, -60%)) scale(1.3);
+  }
+}
+.duel-versus {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.duel-side {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-shadow: 0 4px #2a1020;
+  background: repeating-linear-gradient(115deg, #ffffff10 0 16px, transparent 16px 46px), linear-gradient(#24a18e, #0c4d55);
+  clip-path: polygon(0 0, 100% 0, 100% 38%, 0 58%);
+  animation: duel-from-left 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.duel-side.foe {
+  justify-content: end;
+  background: repeating-linear-gradient(65deg, #ffffff10 0 16px, transparent 16px 46px), linear-gradient(#5c1430, #cf4038);
+  clip-path: polygon(0 59%, 100% 39%, 100% 100%, 0 100%);
+  animation-name: duel-from-right;
+}
+.duel-side .duel-face {
+  width: min(56vw, 34dvh);
+}
+.duel-side.mine {
+  padding: 7dvh 26vw 0 0;
+}
+.duel-side.foe {
+  padding: 0 0 6dvh 20vw;
+}
+.duel-vs {
+  position: absolute;
+  left: 50%;
+  top: 48.5%;
+  font-size: min(27vw, 21dvh);
+  line-height: 1;
+  color: #ffe27a;
+  -webkit-text-stroke: 3px #4a1a2c;
+  text-shadow: 0 8px #4a1a2c;
+  translate: -50% -50%;
+  rotate: -9deg;
+  animation: duel-slam 0.24s cubic-bezier(0.3, 0, 0.4, 1) both;
+}
+.duel-versus.leaving .mine {
+  animation: duel-to-left 0.3s ease-in both;
+}
+.duel-versus.leaving .foe {
+  animation: duel-to-right 0.3s ease-in both;
+}
+.duel-versus.leaving .duel-vs {
+  display: none;
+}
+@keyframes duel-from-left {
+  from {
+    transform: translateX(-105%);
+  }
+}
+@keyframes duel-from-right {
+  from {
+    transform: translateX(105%);
+  }
+}
+@keyframes duel-to-left {
+  to {
+    transform: translateX(-105%);
+  }
+}
+@keyframes duel-to-right {
+  to {
+    transform: translateX(105%);
+  }
+}
+@keyframes duel-slam {
+  from {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+@media (min-aspect-ratio: 1) {
+  .duel-stage {
+    height: 100dvh;
+    border: 0;
+  }
+  .duel-side {
+    justify-content: center;
+    clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%);
+  }
+  .duel-side.foe {
+    justify-content: center;
+    clip-path: polygon(57% 0, 100% 0, 100% 100%, 45% 100%);
+  }
+  .duel-side.mine {
+    padding: 0 50vw 0 0;
+  }
+  .duel-side.foe {
+    padding: 0 0 0 50vw;
+  }
+  .duel-side .duel-face {
+    width: min(30vw, 58dvh);
+  }
+  .duel-vs {
+    left: 50.5%;
+    top: 50%;
+  }
+  .duel-caption {
+    bottom: max(34px, 7%);
+  }
+  .duel-band {
+    height: clamp(100px, 34dvh, 220px);
+  }
+  .duel-face {
+    width: clamp(100px, 32dvh, 220px);
+  }
+  .duel-title {
+    font-size: clamp(29px, 11dvh, 72px);
+  }
+}
