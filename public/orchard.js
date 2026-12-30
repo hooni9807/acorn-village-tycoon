@@ -19,8 +19,8 @@ const Orchard = (() => {
       : Math.min(3, b.soil + Math.floor(Math.max(0, now() - b.rest) / 90000))
   }
   const penalty = (level) => Number(level < 2)
-  const duration = (seed) => seed.time - (rain() ? 8 : 0) - (S.auto ? 8 : 0)
-  const risk = (seed) => seed.risk + (rain() ? 10 : 0)
+  const duration = (seed) => faster(seed.time - (rain() ? 8 : 0) - (S.auto ? 8 : 0), 'grow')
+  const risk = (seed) => Math.round((seed.risk + (rain() ? 10 : 0)) * (100 - boost('risk')) / 10) / 10
   const potential = (seed, level) => seed.count + S.up[0] + Number(hasDecor(0)) - penalty(level)
   const stats = () => (data().stats ??= {})
   function countEvent(key, n = 1) {
@@ -151,8 +151,9 @@ const Orchard = (() => {
     return true
   }
   function collect(i) {
-    const { c, ready, count, sick, threat } = inspect(i)
+    const { c, ready, count: fruit, sick, threat } = inspect(i)
     if (!ready) return 0
+    const count = boosted(fruit, 'nut')
     const b = bed(i)
     if (c) b.soil = Math.max(0, b.soil - 1)
     b.rest = now()

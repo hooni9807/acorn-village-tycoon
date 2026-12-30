@@ -1092,3 +1092,317 @@
     flex: 1 0 100%;
   }
 }
+
+/* 칭호와 업적 */
+#honors .grove-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.honor-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#honors .honor-modes button {
+  gap: 8px;
+  min-height: 50px;
+  font-size: 1.08em;
+}
+#honors .honor-modes small {
+  display: inline;
+  color: inherit;
+  opacity: 0.85;
+}
+.honor-effect {
+  display: block;
+  color: #0f5c4c;
+  font-size: 0.84em;
+}
+#honors .honor-top .honor-power {
+  color: #ffe58d;
+}
+.feat-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 2px solid #14304d;
+  border-radius: 18px;
+  color: #fff6d2;
+  background: radial-gradient(circle at 12% 20%, #3d6c9a, #1f4568 55%, #17324f);
+  box-shadow: 0 3px #0e2238;
+}
+#honors .feat-summary small {
+  color: #cfe6f5;
+}
+.feat-ring {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 92px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #17324f 59%, #0000 60%),
+    conic-gradient(#ffd75a var(--part), #0c2036 0);
+}
+.feat-ring b {
+  font-size: 1.5em;
+  font-weight: 400;
+  line-height: 1;
+  color: #ffe58d;
+}
+#honors .feat-ring small {
+  font-size: 0.72em;
+}
+.feat-grades {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+.feat-grades > span {
+  display: grid;
+  justify-items: center;
+  flex: 1;
+  min-width: 0;
+}
+.feat-grades .medal {
+  width: min(34px, 100%);
+}
+.feat-grades b {
+  font-size: 0.8em;
+  font-weight: 400;
+}
+.medal {
+  display: block;
+  width: 34px;
+}
+.medal svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 0 #0003);
+}
+.feat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.feat-chips span {
+  padding: 2px 10px 3px;
+  border-radius: 14px;
+  color: #3f2a1c;
+  background: #e3f2c4;
+  font-size: 17px;
+}
+.feat-chips b {
+  font-weight: 400;
+  color: #0b6449;
+}
+.feat-card {
+  display: grid;
+  gap: 8px;
+  padding: 11px 12px 12px;
+  border: 2px solid #d6ae78;
+  border-radius: 16px;
+  background: #fffaea;
+}
+.feat-card.complete {
+  border-color: #b98a1c;
+  background: linear-gradient(135deg, #fff8d6, #ffe79b);
+}
+.feat-head {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.feat-head > :is(canvas, .equipment) {
+  width: 38px;
+}
+.feat-head b {
+  font-weight: 400;
+  color: #0f5c4c;
+}
+.feat-medals {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+#honors .feat-medal,
+#admin .feat-medal {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 0 6px;
+  border: 2px solid #0000;
+  border-radius: 13px;
+  color: #5b4634;
+  background: #efe0bd;
+  box-shadow: none;
+}
+#honors .feat-medal small {
+  font-size: 15px;
+  color: inherit;
+}
+:is(#honors, #admin) .feat-medal:not(.won) .medal {
+  filter: grayscale(1);
+  opacity: 0.42;
+}
+#honors .feat-medal.won,
+#admin .feat-medal.won {
+  color: #0b5a42;
+  background: #dcf3b6;
+}
+#honors .feat-medal[aria-pressed='true'] {
+  border-color: #1a6758;
+  box-shadow: 0 0 0 1px #1a6758;
+  color: #3d2a1c;
+  background: #fff;
+}
+.won .grade-4 svg {
+  animation: medal-glow 2.6s ease-in-out infinite;
+}
+@keyframes medal-glow {
+  50% {
+    filter: drop-shadow(0 0 5px #b57bff);
+  }
+}
+.feat-detail {
+  padding: 7px 11px 9px;
+  border-radius: 12px;
+  background: #f7ead0;
+}
+.feat-detail.won {
+  background: #e4f5c8;
+}
+.feat-detail > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.feat-detail b {
+  font-weight: 400;
+}
+.feat-detail span {
+  flex: none;
+  padding: 0 9px 1px;
+  border-radius: 12px;
+  font-size: 0.74em;
+  color: #fff;
+  background: #7d5a3c;
+}
+.feat-detail.won span {
+  background: #1f7a55;
+}
+.feat-detail progress {
+  width: 100%;
+  margin-top: 5px;
+}
+
+.admin-titles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 7px;
+}
+#admin .admin-title {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1px;
+  min-height: 56px;
+  padding: 5px 10px 8px;
+  text-align: left;
+  font-size: 19px;
+  white-space: normal;
+}
+#admin .admin-title small {
+  font-size: 14px;
+  line-height: 1.2;
+}
+#admin .admin-title.won {
+  background: linear-gradient(#e8ffc9, #b9e98a);
+}
+#admin .admin-title.won span:before {
+  content: '✓ ';
+}
+.admin-quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.admin-quick button,
+#admin .honor-tabs button {
+  min-height: 44px;
+  padding-inline: 4px;
+  font-size: 18px;
+}
+#admin .honor-tabs button[aria-pressed='true'] {
+  color: #fffbdc;
+  background: #6b469a;
+}
+.admin-feats {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0;
+}
+.admin-feats[hidden] {
+  display: none;
+}
+.admin-feat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(5, 46px);
+  align-items: center;
+  gap: 5px;
+}
+.admin-feat > span {
+  font-size: 18px;
+  line-height: 1.1;
+}
+.admin-feat > span small {
+  display: block;
+  font-size: 15px;
+}
+#admin :is(.feat-medal, .admin-title).changed {
+  border-color: #e08a1a;
+  box-shadow: 0 0 0 2px #ffcf70;
+}
+#admin .feat-medal {
+  min-height: 48px;
+}
+@media (max-width: 520px) {
+  .admin-feat {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .admin-feat > span {
+    grid-column: 1 / -1;
+  }
+  .admin-feat > span small {
+    display: inline;
+    margin-left: 6px;
+  }
+}
+@media (max-width: 350px) {
+  .feat-summary {
+    gap: 9px;
+    padding: 9px;
+  }
+  .feat-ring {
+    width: 66px;
+  }
+  .feat-grades {
+    gap: 2px;
+  }
+  .medal {
+    width: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .won .grade-4 svg {
+    animation: none;
+  }
+}

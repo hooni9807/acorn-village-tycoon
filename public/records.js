@@ -7,6 +7,8 @@ window.Records = (() => {
     골드: [1e12, () => S.gold, (n) => (S.gold = n)],
     도토리: [1e9, () => S.nuts, (n) => (S.nuts = n)],
     쿠키: [1e9, () => S.cookies, (n) => (S.cookies = n)],
+    칭호목록: [16, () => window.Awards.bits(), (id, on) => window.Awards.grant(id, on)],
+    업적목록: [100, () => window.Feats.bits(), (id, on) => window.Feats.grant(id, on)],
     칭호: [16, () => window.Awards.equipped(), (n) => window.Awards.give(n)],
     누적납품: [1e9, () => S.sold, (n) => (S.sold = n)],
     누적수확: [1e12, () => Orchard.stats().harvest || 0, (n) => (Orchard.stats().harvest = n)],
@@ -26,9 +28,14 @@ window.Records = (() => {
     보호석: [1e6, () => S.raid.shards, (n) => (S.raid.shards = n)],
     물약: [1e6, () => S.raid.potions, (n) => (S.raid.potions = n)],
   }
+  // 목록은 번호 순서대로 달성은 1, 미달성은 0을 적은 글자다.
+  const lists = { 칭호목록: 16, 업적목록: 100 }
   const values = () =>
     Object.fromEntries(
-      Object.entries(fields).map(([key, [max, read]]) => [key, Math.min(max, Math.max(0, Math.floor(read() || 0)))]),
+      Object.entries(fields).map(([key, [max, read]]) => [
+        key,
+        lists[key] ? read() : Math.min(max, Math.max(0, Math.floor(read() || 0))),
+      ]),
     )
   const info = () => {
     const me = window.Friends.me()
@@ -47,6 +54,18 @@ window.Records = (() => {
     for (const [key, [max, , write]] of Object.entries(fields)) {
       if (edit[key] === seen[key] || (key in taken && taken[key] === edit[key])) continue
       taken[key] = edit[key]
+      if (lists[key]) {
+        if (!new RegExp('^[01]{' + max + '}$').test(edit[key])) continue
+        // 운영자가 바꾼 자리만 따른다. 그사이 게임에서 달성한 것은 지우지 않는다.
+        const before = seen[key] || '0'.repeat(max)
+        const moved = [...edit[key]].flatMap((bit, i) => (bit === before[i] ? [] : [[i + 1, bit === '1']]))
+        for (const [id, on] of moved) write(id, on)
+        const given = moved.filter(([, on]) => on).length
+        const name = key.slice(0, 2)
+        if (given) changed.push(name + ' ' + given + '개 부여')
+        if (moved.length > given) changed.push(name + ' ' + (moved.length - given) + '개 회수')
+        continue
+      }
       const n = typeof edit[key] === 'string' && !edit[key].trim() ? NaN : Number(edit[key])
       // 지웠거나 숫자가 아니거나 범위를 벗어난 값은 넣지 않고 게임의 값으로 되돌린다.
       if (!Number.isFinite(n) || n < 0 || n > max) continue
@@ -87,7 +106,8 @@ window.Records = (() => {
   })
   const timer = setInterval(() => main.inert || sync(), 1000)
   return {
-    limits: Object.fromEntries(Object.entries(fields).map(([key, [max]]) => [key, max])),
+    limits: Object.fromEntries(Object.entries(fields).flatMap(([key, [max]]) => (lists[key] ? [] : [[key, max]]))),
+    lists,
     stop() {
       clearInterval(timer)
       api?.stop()

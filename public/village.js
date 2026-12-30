@@ -30,6 +30,7 @@ const charm = () =>
   (V.staff[2] ? 10 : 0) +
   (S.forest?.rebuilt === 3 ? 15 : 0) +
   (hasDecor(2) ? 8 : 0) +
+  Math.floor(boost('charm')) +
   3 * (S.raid?.progress.filter((p) => p.wins > 0).length || 0)
 const rate = () => (V.visits ? Math.round((100 * V.happy) / V.visits) : 0)
 let view = true,
@@ -159,7 +160,8 @@ function sale() {
 }
 const visitGap = () => Math.max(5200, 15000 - charm() * 75 - rate() * 20)
 function ticket() {
-  const { key, item, money, good } = sale()
+  const { key, item, money: price, good } = sale()
+  const money = boosted(price, 'visit')
   if (key) S[key]--
   V.visits++
   V.happy += Number(good)

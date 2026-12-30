@@ -203,7 +203,7 @@ window.Port = (() => {
       row.append(Paint.portIcon(i + 1))
       const info = el(row, 'div', 'sea-info')
       el(info, 'strong', '', route.title)
-      const duration = route.time * (state.beacon >= 1 ? 0.8 : 1)
+      const duration = faster(route.time * (state.beacon >= 1 ? 0.8 : 1), 'voyage')
       const qty = 3 + Number(state.beacon >= 3) + (pack ? 2 : 0)
       if (v) {
         el(info, 'small', '', route.item + ' × ' + v.qty + (ready(i) ? ' · 귀항 완료' : ''))

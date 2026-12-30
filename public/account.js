@@ -42,6 +42,7 @@ const scripts = [
   'dock',
   'awards',
   'rest',
+  'feats',
   'status',
   'friends',
   'records',

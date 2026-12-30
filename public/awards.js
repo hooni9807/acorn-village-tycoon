@@ -27,6 +27,27 @@ window.Awards = (() => {
     [15, '축제의 별', '서로 다른 축제 종목 승리', 5, () => Object.keys(S.fair?.wins || {}).length],
     [16, '숲의 수호자', '보스 다섯 종류 처치', 5, () => S.raid.progress.filter((x) => x.wins).length],
   ]
+  // 칭호 효과는 업적보다 훨씬 크지만 대표로 단 하나만 적용된다.
+  const powers = [
+    { nut: 6 },
+    { grow: 8 },
+    { nut: 12 },
+    { nut: 25 },
+    { risk: 25, nut: 5 },
+    { risk: 40 },
+    { risk: 40, grow: 8 },
+    { risk: 60, grow: 12 },
+    { order: 20 },
+    { visit: 25, charm: 10 },
+    { trail: 25 },
+    { voyage: 25 },
+    { rest: 25 },
+    { attack: 20, hp: 10 },
+    { market: 20, visit: 10 },
+    { attack: 25, hp: 25, guard: 15 },
+  ]
+  const effects = (id) => powers[id - 1] || {}
+  const effectText = (id) => Object.entries(effects(id)).map(([k, n]) => window.Feats.effect(k, n)).join(' · ')
   const groups = ['재배', '관리', '경영', '모험']
   // 콘솔에서 칭호를 받으면 업적 수치와 관계없이 달성한 것으로 본다.
   const count = (b) => (d.given?.includes(b[0]) ? b[3] : Math.min(b[3], b[4]() || 0))
@@ -39,6 +60,7 @@ window.Awards = (() => {
   const title = (id) => badges[id - 1]?.[1] || ''
   let known = badges.filter(earned),
     tab = 0,
+    feats = false,
     isShop = false,
     choice = 0,
     last = ''
@@ -113,11 +135,12 @@ window.Awards = (() => {
     const top = add(body, 'div', 'honor-top')
     top.append(Actors.sprite())
     const info = add(top, 'div', '')
-    add(info, 'small', '', '대표 칭호 · 채널에 표시')
+    add(info, 'small', '', '대표 칭호 · 하나만 적용')
     add(info, 'span', '', title(current) || '칭호를 골라 보세요')
+    if (current) add(info, 'small', 'honor-power', effectText(current))
     if (current) action(top, '', '해제', () => wear(0))
     const summary = add(body, 'div', 'grove-pair')
-    add(summary, 'span', '', '업적 ' + total + ' / ' + badges.length)
+    add(summary, 'span', '', '칭호 ' + total + ' / ' + badges.length)
     const meter = add(summary, 'div', 'honor-meter')
     for (let n = 0; n < badges.length; n++) add(meter, 'i', n < total ? 'filled' : '')
     const nav = add(body, 'div', 'honor-tabs')
@@ -155,6 +178,7 @@ window.Awards = (() => {
       const heading = add(text, 'div', 'honor-name', name)
       const friend = Actors.reward(id)
       if (friend) add(heading, 'span', 'honor-gift', friend + ' 해금')
+      add(text, 'span', 'honor-effect', effectText(id))
       add(text, 'small', '', label + '  ' + n + '/' + goal)
       const bar = add(text, 'div', 'honor-track')
       add(bar, 'i', '').style.width = (n * 100) / goal + '%'
@@ -178,6 +202,8 @@ window.Awards = (() => {
   function key() {
     return isShop
       ? [S.gold, choice, Orchard.timeLeft()].join()
+      : feats
+        ? window.Feats.key()
       : [tab, equipped(), ...badges.map(count)].join()
   }
   function paint() {
@@ -193,13 +219,30 @@ window.Awards = (() => {
     action(banner, 'grove-close', '닫기', () => panel.close()).autofocus = true
     const body = add(panel, 'div', 'grove-body')
     if (isShop) drawShop(body)
-    else drawTitles(body)
+    else {
+      const modes = add(body, 'div', 'honor-modes')
+      ;[
+        ['칭호', known.length + '/' + badges.length],
+        ['업적', window.Feats.size() + '/' + window.Feats.total],
+      ].forEach(([name, n], i) => {
+        const b = action(modes, '', name, () => {
+          feats = !!i
+          paint()
+          panel.scrollTop = 0
+        })
+        add(b, 'small', '', n)
+        b.setAttribute('aria-pressed', String(feats === !!i))
+      })
+      if (feats) window.Feats.draw(body, paint)
+      else drawTitles(body)
+    }
     panel.querySelectorAll('button')[focus]?.focus({ preventScroll: true })
     panel.scrollTop = scroll
   }
   function open(shop = false) {
     isShop = shop
     choice = Orchard.active() ? (d.passId ?? 0) : 0
+    feats = false
     if (!isShop && equipped()) tab = Math.floor((equipped() - 1) / 4)
     paint()
     panel.showModal()
@@ -219,7 +262,22 @@ window.Awards = (() => {
   toast.role = 'status'
   // 열린 대화상자보다 위에 보이도록 최상위 레이어를 쓴다.
   toast.popover = 'manual'
-  let timeout
+  // 칭호와 업적이 한꺼번에 열려도 차례대로 보여 준다.
+  const queue = []
+  let showing = false
+  function announce(text) {
+    if (text) queue.push(text)
+    if (showing || !queue.length) return
+    showing = true
+    toast.textContent = queue.shift()
+    toast.hidePopover()
+    toast.showPopover()
+    setTimeout(() => {
+      toast.hidePopover()
+      showing = false
+      announce()
+    }, 3200)
+  }
   function tick() {
     Actors.sync(progress)
     const unlocked = badges.filter(earned)
@@ -229,16 +287,18 @@ window.Awards = (() => {
       if (fresh.length) {
         if (!panel.open) tab = Math.floor((fresh[0][0] - 1) / 4)
         const friends = fresh.map((b) => Actors.reward(b[0])).filter(Boolean)
-        toast.textContent =
+        announce(
           '새 칭호 · ' +
-          fresh.map((b) => b[1]).join(', ') +
-          '   /   ' +
-          (friends.length ? friends.join(', ') + ' 캐릭터 해금' : '경영에서 달기')
-        toast.hidePopover()
-        toast.showPopover()
-        clearTimeout(timeout)
-        timeout = setTimeout(() => toast.hidePopover(), 3500)
+            fresh.map((b) => b[1]).join(', ') +
+            '   /   ' +
+            (friends.length ? friends.join(', ') + ' 캐릭터 해금' : '경영에서 달기'),
+        )
       }
+    }
+    const done = window.Feats?.check() || []
+    if (done.length) {
+      const { name, effect } = window.Feats.info(done.at(-1))
+      announce('업적 달성 · ' + name + (done.length > 1 ? ' 외 ' + (done.length - 1) + '개' : '') + '   /   ' + effect)
     }
     const text = equipped() ? '대표 칭호 · ' + title(equipped()) : '업적과 칭호'
     if (profileBtn.textContent !== text) profileBtn.textContent = text
@@ -250,6 +310,14 @@ window.Awards = (() => {
     d.honor = id
     window.dispatchEvent(new Event('outfit'))
   }
+  // 운영자가 칭호를 클리어로 부여하거나 부여한 칭호를 거둔다. 기록으로 연 칭호는 거둘 수 없다.
+  function grant(id, on) {
+    if (!badges[id - 1]) return
+    if (on && !earned(badges[id - 1])) d.given = [...(d.given || []), id]
+    if (!on) d.given = (d.given || []).filter((x) => x !== id)
+    window.dispatchEvent(new Event('outfit'))
+  }
+  const bits = () => badges.map((b) => (earned(b) ? 1 : 0)).join('')
   tick()
-  return { tick, equipped, title, titles: badges.map((b) => b[1]), give, shop: () => open(true) }
+  return { tick, equipped, title, titles: badges.map((b) => b[1]), effects, effectText, grant, bits, give, shop: () => open(true) }
 })()

@@ -34,6 +34,8 @@
     el.setAttribute('aria-hidden', 'true')
     return el
   }
+  Raid.boost = boost
+  Raid.badge = (key) => picture(key)
   function emblem(art) {
     const icon = node('span', 'equipment relic-art')
     icon.style.backgroundImage = 'url(art/' + art + '.svg)'

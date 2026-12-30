@@ -2,7 +2,7 @@
 window.Admin = (() => {
   if (window.villageAccount.preview) return { stop() {} }
   const panel = $('#admin')
-  const limits = window.Records.limits
+  const { limits, lists } = window.Records
   const steps = (names) => names.map((name, i) => [i, name])
   const level = (max, first = '강화 전') => steps([first, ...Array.from({ length: max }, (_, i) => i + 1 + '단계')])
   // [칸 이름, 화면 이름, 고를 값 또는 더하기 버튼]
@@ -43,10 +43,14 @@ window.Admin = (() => {
     chosen = '',
     query = '',
     draft = {},
+    marks = {},
+    hint = '',
     sent = false,
     busy = false,
     message = '',
     inputs = {},
+    toggles = [],
+    shelf = 0,
     view = {}
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
@@ -59,7 +63,29 @@ window.Admin = (() => {
   const saved = (key) => players?.[chosen]?.수정?.[key] ?? 0
   const pending = (id) => {
     const { 수정: edit = {}, 확인: seen = {} } = players?.[id] || {}
-    return Object.keys(limits).some((key) => edit[key] !== seen[key])
+    return [...Object.keys(limits), ...Object.keys(lists)].some((key) => edit[key] !== seen[key])
+  }
+  // marks에는 '목록 이름:번호'마다 새로 고른 값만 담아, 그사이 달성한 것을 덮지 않는다.
+  const savedBits = (key) => players?.[chosen]?.수정?.[key] || '0'.repeat(lists[key])
+  const isOn = (key, id) => marks[key + ':' + id] ?? savedBits(key)[id - 1] === '1'
+  const moved = () =>
+    Object.entries(marks).filter(([mark, on]) => {
+      const [key, id] = mark.split(':')
+      return on !== (savedBits(key)[id - 1] === '1')
+    }).length
+  const listChanges = () =>
+    Object.keys(lists).flatMap((key) => {
+      const text = [...savedBits(key)].map((_, i) => (isOn(key, i + 1) ? 1 : 0)).join('')
+      return text === savedBits(key) ? [] : [[key, text]]
+    })
+  const clear = () => {
+    hint = ''
+    draft = {}
+    marks = {}
+  }
+  function mark(key, ids, on) {
+    for (const id of ids) marks[key + ':' + id] = on
+    edited()
   }
   // 고친 칸만 [이름, 숫자]로 돌려준다. 잘못된 값의 숫자는 NaN이다.
   const changes = () =>
@@ -74,7 +100,7 @@ window.Admin = (() => {
   function choose(id) {
     if (busy || id === chosen) return
     chosen = id
-    draft = {}
+    clear()
     sent = false
     message = ''
     build()
@@ -150,9 +176,21 @@ window.Admin = (() => {
       input.ariaInvalid = wrong.includes(key)
       input.closest('.admin-row').classList.toggle('changed', list.some(([k]) => k === key))
     }
-    view.save.disabled = busy || !list.length || wrong.length > 0
-    view.save.textContent = busy ? '저장 중' : list.length ? list.length + '개 저장' : '저장'
-    view.undo.disabled = busy || !Object.keys(draft).length
+    for (const { key, id, node } of toggles) {
+      const on = isOn(key, id)
+      node.ariaPressed = String(on)
+      node.disabled = busy
+      node.classList.toggle('won', on)
+      node.classList.toggle('changed', on !== (savedBits(key)[id - 1] === '1'))
+    }
+    for (const [node, key] of view.counts) {
+      const n = [...savedBits(key)].filter((_, i) => isOn(key, i + 1)).length
+      node.textContent = n + ' / ' + lists[key]
+    }
+    const size = list.length + moved()
+    view.save.disabled = busy || !size || wrong.length > 0
+    view.save.textContent = busy ? '저장 중' : size ? size + '개 저장' : '저장'
+    view.undo.disabled = busy || !(Object.keys(draft).length + Object.keys(marks).length)
     const waiting = pending(chosen)
     view.note.textContent = wrong.length
       ? wrong.map((key) => key + '에는 0부터 ' + comma(limits[key]) + '까지 숫자만 넣어 주세요.').join(' ')
@@ -161,20 +199,20 @@ window.Admin = (() => {
           ? '저장했어요. 게임을 켜면 바로 반영돼요.'
           : sent
             ? '게임에 반영됐어요!'
-            : list.length
-              ? '저장을 눌러야 바뀌어요.'
+            : size
+              ? hint || '저장을 눌러야 바뀌어요.'
               : '바꿀 숫자를 눌러 고쳐 주세요.')
     view.note.classList.toggle('wrong', wrong.length > 0 || !!message)
   }
   async function save() {
     const list = changes()
-    if (busy || !list.length || list.some(([, n]) => Number.isNaN(n))) return
+    if (busy || !(list.length + moved()) || list.some(([, n]) => Number.isNaN(n))) return
     busy = true
     message = ''
     refresh()
     try {
-      await api.save(chosen, Object.fromEntries(list))
-      draft = {}
+      await api.save(chosen, Object.fromEntries([...list, ...listChanges()]))
+      clear()
       sent = true
       document.activeElement?.blur()
     } catch {
@@ -184,9 +222,81 @@ window.Admin = (() => {
       refresh()
     }
   }
+  function toggle(parent, cls, key, id, name) {
+    const b = el(parent, 'button', cls)
+    b.type = 'button'
+    b.ariaLabel = name
+    b.onclick = () => {
+      hint = name.replace(/ (칭호|업적) 클리어\.? ?/, ' · ') + (isOn(key, id) ? ' 해제' : ' 부여')
+      mark(key, [id], !isOn(key, id))
+    }
+    toggles.push({ key, id, node: b })
+    return b
+  }
+  function heading(parent, title, key) {
+    const h = el(parent, 'h3', '', title)
+    view.counts.push([el(h, 'small'), key])
+  }
+  function grantTitles(body) {
+    const box = el(body, 'section', 'stat-group')
+    heading(box, '칭호 클리어', '칭호목록')
+    const grid = el(box, 'div', 'admin-titles')
+    window.Awards.titles.forEach((name, i) => {
+      const b = toggle(grid, 'admin-title', '칭호목록', i + 1, name + ' 칭호 클리어. ' + window.Awards.effectText(i + 1))
+      el(b, 'span', '', name)
+      el(b, 'small', '', window.Awards.effectText(i + 1))
+    })
+  }
+  function grantFeats(body) {
+    const box = el(body, 'section', 'stat-group')
+    heading(box, '업적 클리어', '업적목록')
+    const { groups: fields, families, medal, info, total } = window.Feats
+    const quick = el(box, 'div', 'admin-quick')
+    const area = () => Array.from({ length: 25 }, (_, i) => shelf * 25 + i + 1)
+    const all = Array.from({ length: total }, (_, i) => i + 1)
+    for (const [text, run] of [
+      ['이 분야 모두', () => mark('업적목록', area(), true)],
+      ['100개 모두', () => mark('업적목록', all, true)],
+      ['모두 해제', () => mark('업적목록', all, false)],
+    ]) {
+      const b = el(quick, 'button', '', text)
+      b.onclick = () => {
+        hint = ''
+        run()
+      }
+    }
+    const nav = el(box, 'div', 'honor-tabs')
+    const pages = fields.map((name, i) => {
+      const b = el(nav, 'button', '', name)
+      const page = el(box, 'div', 'admin-feats')
+      const show = () => {
+        shelf = i
+        pages.forEach(([tab, p], j) => {
+          tab.ariaPressed = String(i === j)
+          p.hidden = i !== j
+        })
+      }
+      b.onclick = show
+      families.slice(i * 5, i * 5 + 5).forEach((f, k) => {
+        const line = el(page, 'div', 'admin-feat')
+        const title = el(line, 'span', '', f.label)
+        el(title, 'small', '', info((i * 5 + k) * 5 + 1).effect.replace(/ [+−][^ ]*$/, ''))
+        for (let g = 0; g < 5; g++) {
+          const x = info((i * 5 + k) * 5 + g + 1)
+          const m = toggle(line, 'feat-medal', '업적목록', x.id, x.name + ' 업적 클리어. ' + x.effect)
+          m.title = x.name + ' · ' + x.need + ' · ' + x.effect
+          m.append(medal(g))
+        }
+      })
+      return [b, page, show]
+    })
+    pages[shelf][2]()
+    el(box, 'small', '', '기록으로 달성한 칭호와 업적은 해제해도 다시 달성돼요.')
+  }
   function build() {
     inputs = {}
-    view = {}
+    toggles = []
+    view = { counts: [] }
     panel.replaceChildren()
     const hero = el(panel, 'div', 'grove-banner admin-banner')
     const heading = el(hero, 'div', 'grove-heading')
@@ -216,13 +326,17 @@ window.Admin = (() => {
         const box = el(body, 'section', 'stat-group')
         el(box, 'h3', '', title)
         for (const f of fields) field(box, f)
+        if (title === '칭호') {
+          grantTitles(body)
+          grantFeats(body)
+        }
       }
       const bar = el(panel, 'div', 'admin-bar')
       view.note = el(bar, 'p')
       view.note.role = 'status'
       view.undo = el(bar, 'button', '', '되돌리기')
       view.undo.onclick = () => {
-        draft = {}
+        clear()
         edited()
       }
       view.save = el(bar, 'button', 'green', '저장')
@@ -236,7 +350,7 @@ window.Admin = (() => {
     players = next
     if (!players[chosen]) {
       chosen = Object.keys(players).length === 1 ? Object.keys(players)[0] : ''
-      draft = {}
+      clear()
       if (panel.open) return build()
     }
     if (panel.open) first ? build() : refresh()
@@ -267,7 +381,7 @@ window.Admin = (() => {
   // 창을 닫으면 다른 숲지기의 기록을 더 받지 않는다.
   panel.addEventListener('close', () => {
     api?.stop()
-    draft = {}
+    clear()
     sent = false
     message = ''
   })

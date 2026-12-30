@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     for i, (width, height) in enumerate(((320, 600), (844, 390), (1280, 800), (390, 844))):
         boss.set_viewport_size(dict(width=width, height=height))
         # 입력칸이 카드 밖으로 잘리지 않는다.
-        assert boss.evaluate("""[...document.querySelectorAll('#admin :is(input,select,button)')].every(e=>{
+        assert boss.evaluate("""[...document.querySelectorAll('#admin :is(input,select,button)')].filter(e=>e.offsetParent).every(e=>{
             const a=e.getBoundingClientRect(),b=(e.closest('.stat-group')||e.closest('#admin')).getBoundingClientRect();
             return a.left>=b.left&&a.right<=b.right})"""), width
         snap(boss, f"admin-s{i}")
@@ -91,6 +91,37 @@ with sync_playwright() as pw:
     note("게임에 반영됐어요")
     snap(boss, "admin-2")
     print("운영자에게만 버튼 노출, 다른 숲지기의 숫자와 칭호 반영 확인")
+
+    # 칭호와 업적을 클리어로 부여한다. 고르는 사이 상대가 달성한 업적도 남는다.
+    done = lambda page: page.evaluate("Feats.bits()")
+    assert boss.locator(".admin-title").count() == 16 and boss.locator("#admin .feat-medal").count() == 100
+    boss.get_by_label("숲의 수호자 칭호 클리어").click()
+    boss.locator("#admin .honor-tabs button").nth(3).click()
+    boss.locator("#admin .feat-medal:visible").nth(4).click()
+    boss.locator("#admin .feat-medal:visible").nth(9).click()
+    guest.evaluate("Orchard.stats().harvest=50;render();save()")
+    boss.wait_for_selector("#admin .feat-medal.won[aria-label*='첫 바구니']", state="attached")
+    assert "불멸의 영웅 · 공격력 +1.6% 부여" in boss.locator(".admin-bar p").inner_text()
+    assert save.inner_text() == "3개 저장"
+    boss.locator(".admin-feats:visible").scroll_into_view_if_needed()
+    snap(boss, "admin-3")
+    save.click()
+    guest.wait_for_function("Feats.has(80)&&Feats.has(85)&&Awards.bits()[15]==='1'")
+    note("게임에 반영됐어요")
+    assert done(guest).count("1") == 3 and guest.evaluate("Feats.has(1)")
+    assert abs(guest.evaluate("boost('voyage')") - 1.6) < 1e-9
+    assert guest.evaluate("Awards.equipped()") == 9
+    # 부여한 것은 거둘 수 있고, 기록으로 달성한 것은 다시 달성된다.
+    boss.get_by_text("모두 해제").click()
+    boss.get_by_label("숲의 수호자 칭호 클리어").click()
+    save.click()
+    guest.wait_for_function("!Feats.has(80)&&Awards.bits()[15]==='0'")
+    guest.wait_for_function("Feats.has(1)")
+    boss.get_by_text("100개 모두").click()
+    save.click()
+    guest.wait_for_function("Feats.size()===100")
+    note("게임에 반영됐어요")
+    print("칭호와 업적 부여, 회수, 모두 클리어 확인")
 
     # 잘못된 값은 저장할 수 없고 되돌릴 수 있다.
     field("도토리").fill("많이")
