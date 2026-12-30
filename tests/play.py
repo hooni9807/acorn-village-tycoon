@@ -14,7 +14,7 @@ with sync_playwright() as p:
         page.locator(selector).first.evaluate('el=>{if(el.disabled)throw Error(el.innerText);el.click()}')
     def area(n):
         if not js("document.querySelector('#forest').open"):
-            click('footer button:last-child')
+            click('#to-forest')
         elif not page.locator('.calendar').count():
             click('#forest .bar button')
         click(f'#forest .cards button:nth-child({n})')

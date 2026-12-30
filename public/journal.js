@@ -99,7 +99,7 @@ window.Journal = (() => {
   function go(where) {
     panel.close()
     if (where === 'farm' || where === 'town') {
-      if (view !== (where === 'town')) toggle.click()
+      moveTo(where === 'town')
     } else if (where === 'orders' || where === 'oven') openPage(where === 'orders' ? 0 : 1)
     else window.openTrail(where)
   }
@@ -253,7 +253,7 @@ window.Journal = (() => {
     }
     if (key === 'q') goals.click()
     if (key === 'd') album.click()
-    if (/^[1-6]$/.test(key)) document.querySelectorAll('footer button')[Number(key) - 1].click()
+    if (/^[1-5]$/.test(key)) document.querySelectorAll('footer button')[Number(key) - 1].click()
   })
   for (const modal of [book, panel]) {
     modal.addEventListener('click', (e) => {

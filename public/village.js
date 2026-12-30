@@ -40,18 +40,24 @@ let view = true,
   baker = now() + 7000,
   historyMsg = '',
   historyEnd = 0
-let toggle = button($('footer'), 3, '농장', () => {
-  view = !view
+function moveTo(town) {
+  view = town
   main.classList.toggle('town', view)
-  toggle.lastChild.data = view ? '농장' : '마을'
-  icon(toggle.firstChild, view ? 3 : 11)
+  townBtn.setAttribute('aria-current', view ? 'location' : 'false')
+  farmBtn.setAttribute('aria-current', view ? 'false' : 'location')
   $('.title span').textContent = view ? '도토리 마을' : '도토리 농장'
   swap = -1
   until = 0
   rebuild()
   render()
-})
-$('footer').prepend(toggle)
+  window.dispatchEvent(new Event('village-move'))
+}
+const townBtn = button($('footer'), 11, '마을', () => moveTo(true))
+townBtn.id = 'to-town'
+townBtn.setAttribute('aria-current', 'location')
+const farmBtn = button($('footer'), 3, '농장', () => moveTo(false))
+farmBtn.id = 'to-farm'
+farmBtn.setAttribute('aria-current', 'false')
 const score = button($('aside'), 12, '', () => openPage(6)),
   hire = button($('aside'), 13, '', () => openPage(7))
 score.title = '마을 경영과 판매 설정'

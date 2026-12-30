@@ -41,7 +41,7 @@ with sync_playwright() as p:
     reload()
     assert js('S.album.claimed===1 && S.gold===140 && !sound')
     js('S.nuts=15;render()')
-    click('footer button', 1)
+    click('#to-business'); click('#business .tasks button', 0)
     for n in range(3):
         click('#book .row button')
     assert js('S.gold===440 && S.sold===3 && !S.nuts && S.album.jobs[2].value===1')
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     assert js('S.album.giftDay===day() && S.forest.items.berry===2 && S.gold===450')
     reload()
     assert not page.locator('#balloon').is_visible()
-    click('footer button', 3)
+    click('#to-business'); click('#business .tasks button', 2)
     before = js('S.gold')
     click('#book .row button', 2)
     assert js('S.album.tradeDay===day()') and js('S.gold') < before
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     reload()
     js('S.start-=90000;render()')
     assert page.locator('#balloon').is_visible()
-    click('footer button',3)
+    click('#to-business'); click('#business .tasks button', 2)
     assert page.locator('#book .row button').nth(2).is_enabled()
     escape()
     print('선물과 이동 상점의 중복 수령 방지, 다음 날 갱신 확인')

@@ -1,0 +1,135 @@
+{
+  "rules": {
+    "acornRooms": {
+      ".read": "auth != null",
+      "$room": {
+        ".validate": "$room.matches(/^[123]$/)",
+        "players": {
+          "$seat": {
+            ".write": "auth != null && ((!newData.exists() && data.child('uid').val() === auth.uid) || (newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid || data.child('at').val() < now - 90000)))",
+            ".validate": "$seat.matches(/^[0-5]$/) && newData.hasChildren(['uid','icon','place','emote','at','lots','farm','rev','armed','ack']) && newData.child('at').val() === now",
+            "uid": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "icon": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+            },
+            "place": {
+              ".validate": "newData.isString() && newData.val().matches(/^(town|farm|tree|visit|hunt)$/)"
+            },
+            "emote": {
+              ".validate": "newData.val() === '' || newData.val() === 'hello' || newData.val() === 'thanks' || newData.val() === 'ready'"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            },
+            "lots": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5]{6}$/)"
+            },
+            "farm": {
+              ".validate": "newData.isString() && newData.val().matches(/^[xeps]{6}$/)"
+            },
+            "rev": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{16}$/)"
+            },
+            "ack": {
+              ".validate": "newData.isString() && newData.val().matches(/^([a-f0-9]{16})?$/)"
+            },
+            "armed": {
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        },
+        "tree": {
+          ".write": "auth != null && newData.exists() && newData.child('uid').val() === auth.uid && data.child('uid').val() !== auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('at').val() > now - 90000 && root.child('acornRooms').child($room).child('players').child(newData.child('peer').val()).child('at').val() > now - 90000 && root.child('acornRooms').child($room).child('players').child(newData.child('peer').val()).child('uid').val() !== auth.uid",
+          ".validate": "newData.hasChildren(['n','seat','peer','at','uid']) && ((!data.exists() && newData.child('n').val() === 1) || (data.exists() && newData.child('n').val() === data.child('n').val()+1 && now >= data.child('at').val() + 500)) && newData.child('at').val() === now",
+          "uid": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "seat": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+          },
+          "peer": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+          },
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "work": {
+          "$target": {
+            "uid": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "seat": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            },
+            ".write": "auth != null && newData.exists() && newData.child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('at').val() > now - 90000 && root.child('acornRooms').child($room).child('players').child($target).child('at').val() > now - 90000 && root.child('acornRooms').child($room).child('players').child($target).child('uid').val() !== auth.uid && root.child('acornRooms').child($room).child('players').child($target).child('rev').val() === newData.child('rev').val() && data.child('rev').val() !== newData.child('rev').val()",
+            ".validate": "$target.matches(/^[0-5]$/) && newData.hasChildren(['uid','seat','at','crop','plot','rev']) && newData.child('at').val() === now",
+            "plot": {
+              ".validate": "newData.isNumber() && newData.val()>=0 && newData.val()<=5 && newData.val()%1===0"
+            },
+            "rev": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{16}$/)"
+            },
+            "crop": {
+              ".validate": "newData.isString() && newData.val().matches(/^[eps]$/)"
+            }
+          }
+        },
+        "hunt": {
+          ".write": "auth != null && newData.exists() && newData.child('uid').val() === auth.uid && data.child('uid').val() !== auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('at').val() > now - 90000 && root.child('acornRooms').child($room).child('players').child(newData.child('peer').val()).child('at').val() > now - 90000 && root.child('acornRooms').child($room).child('players').child(newData.child('peer').val()).child('uid').val() !== auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('armed').val() === true && root.child('acornRooms').child($room).child('players').child(newData.child('peer').val()).child('armed').val() === true",
+          ".validate": "newData.hasChildren(['n','seat','peer','stage','turn','move','hp','life','at','uid']) && ((!data.exists() && newData.child('n').val() === 1) || (data.exists() && newData.child('n').val() === data.child('n').val()+1 && now >= data.child('at').val() + 500)) && newData.child('at').val() === now && newData.child('stage').val() === (!data.exists()? 0 : (data.child('hp').val() <= 0 ? (data.child('stage').val()+1)%5 : data.child('stage').val())) && newData.child('turn').val() === ((!data.exists() || data.child('hp').val() <= 0 || data.child('life').val() <= 0) ? 1 : data.child('turn').val()+1) && (newData.child('turn').val() === 1 || newData.child('move').val() !== 'guard' || data.child('move').val() !== 'guard') && newData.child('hp').val() === (newData.child('turn').val() === 1 ? 10+4*newData.child('stage').val() : data.child('hp').val()) - (newData.child('move').val() === 'guard' ? 1 : (newData.child('turn').val() !== 1 && data.child('move').val() === 'guard' ? 3 : 2)) && newData.child('life').val() === (newData.child('turn').val() === 1 ? 10 : data.child('life').val()) - (newData.child('move').val() === 'guard' || newData.child('hp').val() <= 0 ? 0 : (newData.child('turn').val()%3 === 0 ? 6 : 1))",
+          "uid": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "seat": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+          },
+          "peer": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+          },
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "stage": {
+            ".validate": "newData.isNumber()"
+          },
+          "turn": {
+            ".validate": "newData.isNumber()"
+          },
+          "hp": {
+            ".validate": "newData.isNumber()"
+          },
+          "life": {
+            ".validate": "newData.isNumber()"
+          },
+          "move": {
+            ".validate": "newData.isString() && newData.val().matches(/^(attack|guard)$/)"
+          }
+        }
+      }
+    }
+  }
+}

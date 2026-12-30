@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/realtime.js --bundle --minify --format=esm --legal-comments=inline --outfile=public/realtime.js",
+    "start": "node preview.mjs"
+  },
+  "dependencies": {
+    "firebase": "11.10.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

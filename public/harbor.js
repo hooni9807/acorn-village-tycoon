@@ -537,7 +537,7 @@ window.Port = (() => {
           state.sponsored += cost
           S.forest.bond = S.forest.bond.map((x) => x + bond)
           pane.close()
-          if (!view) toggle.click()
+          if (!view) moveTo(true)
           say('별밤 축제 ' + state.shows + '회 · 모든 이웃 호감도 +' + bond)
           fireworks(i)
         },

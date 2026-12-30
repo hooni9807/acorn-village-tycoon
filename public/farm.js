@@ -87,8 +87,14 @@ mute.ariaPressed = String(sound)
 mute.title = '효과음 켜기 / 끄기'
 const diary = button($('.tools'), 10, '', () => openPage(4))
 diary.title = diary.ariaLabel = '농장 일지'
-let tabs = ['주문서', '제과점', '시장', '강화'].map((n, i) =>
-  button($('footer'), [5, 17, 8, 9][i], n, () => openPage(i)),
+const business = $('#business')
+const tasks = document.createElement('div')
+tasks.className = 'tasks'
+const tabs = ['주문서', '제과점', '시장', '시설 강화'].map((n, i) =>
+  button(tasks, [5, 17, 8, 9][i], n, () => {
+    business.close()
+    openPage(i)
+  }),
 )
 let plots = S.trees.map((_, i) => {
   let b = document.createElement('button')
@@ -292,7 +298,7 @@ function menu() {
       (S.sold >= 10 && S.trees.every((x) => x >= 0)
         ? '★ 마을 대표 농장 달성!'
         : '목표 · 밭 6칸 개방과 주문 10건 납품') +
-      '</p><p>빈 밭을 눌러 무료로 심고, 물을 주면<br>수확까지 남은 시간이 5초씩 줄어요.</p><p>주문서에서 도토리와 쿠키를 납품해<br>시설을 강화하고 밭을 늘려 보세요.</p><p>하루는 90초예요. 3일마다 비가 내려<br>새로 심은 나무가 8초 빨리 자라요.</p><p>매일 길가의 선물 풍선을 눌러 보세요.<br>시장에선 이동 상인이 새 재료를 팔아요.</p><small>숫자 1~6 · 하단 메뉴　Q · 도전　D · 꾸미기</small>'
+      '</p><p>빈 밭을 눌러 무료로 심고, 물을 주면<br>수확까지 남은 시간이 5초씩 줄어요.</p><p>경영 → 주문서에서 도토리와 쿠키를 납품해<br>시설을 강화하고 밭을 늘려 보세요.</p><p>하루는 90초예요. 3일마다 비가 내려<br>새로 심은 나무가 8초 빨리 자라요.</p><p>매일 길가의 선물 풍선을 눌러 보세요.<br>시장에선 이동 상인이 새 재료를 팔아요.</p><small>숫자 1~5 · 하단 메뉴　Q · 도전　D · 꾸미기</small>'
   if (page === 5) {
     let p = selected === 4 ? 160 : 280
     row(selected + 1 + '번 밭', '영구적으로 사용할 수 있어요', p + '골드', S.gold >= p, () => {
@@ -402,6 +408,7 @@ function render() {
   window.Journal?.tick()
   window.Port?.tick()
   window.raidTick?.()
+  window.dockTick?.()
 }
 scene()
 render()

@@ -77,6 +77,7 @@
     scenery = '',
     lastSeason = -1
   const explore = button($('footer'), 0, '탐험', () => open(0))
+  explore.id = 'to-forest'
   Paint.item(9, explore.firstChild)
   const node = (tag, cls, txt) => {
     let el = document.createElement(tag)
@@ -164,7 +165,7 @@
         '농장으로',
         () => {
           closePanel()
-          if (view) toggle.click()
+          moveTo(false)
         },
         'cta',
       )
@@ -181,7 +182,7 @@
           '빈 밭을 눌러 도토리를 심어 봐. 씨앗은 무료야!',
           '물을 한 번 주면 5초 빨리 자라. 연습 밭은 한 번이면 돼!',
           '도토리가 열렸어! 수확한 뒤에는 다시 심을 수 있어.',
-          '다람쥐 상점에서 도토리 4개를 찾고 있어. 주문서에서 납품해 봐.',
+          '다람쥐 상점에서 도토리 4개를 찾고 있어. 경영에서 주문서를 열어 납품해 봐.',
         ][n],
       )
       if (n < 4) {
@@ -263,7 +264,7 @@
         '마을로 돌아가기',
         () => {
           closePanel()
-          if (!view) toggle.click()
+          moveTo(true)
         },
         'quiet',
       )
