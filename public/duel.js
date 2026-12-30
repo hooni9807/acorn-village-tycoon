@@ -1310,7 +1310,7 @@ window.Duel = (() => {
       await k.wait(850)
       card.classList.add('leaving')
       k.settle(420)
-      k.say(info.phase ? info.name + '의 본체가 모습을 드러냈어요!' : '결계를 두른 ' + info.name + '!', 'big')
+      k.say(info.phase ? '드디어 본체가 나타났어요!' : '먼저 결계를 깨야 해요!', 'big')
       await k.wait(560)
       k.noise(620, 520, 0.24)
       k.quake(13)
