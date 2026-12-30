@@ -710,7 +710,7 @@ window.Realm = (() => {
     const pads = el(body, 'div', 'hill-pads')
     const left = button(pads, '', '◀ 왼쪽', () => steer(-1))
     const right = button(pads, '', '오른쪽 ▶', () => steer(1))
-    el(body, 'small', 'sheet-note', '최고 기록 ' + D.sled.best + '개 · ' + (D.sled.day !== today() ? '오늘 첫 완주는 보상 2배!' : '화면 좌우나 방향키로도 움직여요'))
+    el(body, 'small', 'sheet-note', '최고 기록 ' + D.sled.best + '개 · ' + (D.sled.day !== today() ? '오늘 첫 보상은 2배!' : '화면 좌우나 방향키로도 움직여요'))
     const ctx = canvas.getContext('2d')
     let W = 0,
       H = 0,
