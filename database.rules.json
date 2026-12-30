@@ -407,6 +407,12 @@
           "물약": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
           },
+          "칭호목록": {
+            ".validate": "newData.isString() && newData.val().length === 16 && newData.val().matches(/^[01]+$/)"
+          },
+          "업적목록": {
+            ".validate": "newData.isString() && newData.val().length === 100 && newData.val().matches(/^[01]+$/)"
+          },
           "$other": {
             ".validate": false
           }
@@ -453,6 +459,12 @@
           },
           "물약": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "칭호목록": {
+            ".validate": "newData.isString() && newData.val().length === 16 && newData.val().matches(/^[01]+$/)"
+          },
+          "업적목록": {
+            ".validate": "newData.isString() && newData.val().length === 100 && newData.val().matches(/^[01]+$/)"
           },
           "$other": {
             ".validate": false

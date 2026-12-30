@@ -49,6 +49,12 @@
     F.items[k] = get(k) + n
     if (n > 0) F.found[k] = true
   }
+  // 업적과 칭호의 덤 확률. 탐험에서 재료를 얻을 때마다 하나를 더 얻을 수 있다.
+  function lucky(k) {
+    if (!boost('trail') || Math.random() * 100 >= boost('trail')) return ''
+    gain(k)
+    return ' · 덤 +1'
+  }
   const can = (recipe) => Object.entries(recipe).every(([k, n]) => get(k) >= n)
   const payItems = (recipe) => Object.entries(recipe).forEach(([k, n]) => gain(k, -n))
   const ingredients = (recipe) =>
@@ -343,7 +349,7 @@
         gain(k)
         F.catch++
         recordTask('fish')
-        result(names[k] + ' 한 마리를 낚았어요!')
+        result(names[k] + ' 한 마리를 낚았어요!' + lucky(k))
       },
       'cta',
     )
@@ -414,7 +420,7 @@
           const n = 1 + Number(travelsWith(1)) + F.tools[1] + Math.floor(F.depth / 5)
           gain(rock.k, n)
           recordTask('mine')
-          result(names[rock.k] + ' +' + n)
+          result(names[rock.k] + ' +' + n + lucky(rock.k))
         },
         '',
         !rock.seen,
@@ -465,7 +471,7 @@
           Actors.act('gather')
           recordTask('gather')
           gain(k, n)
-          let msg = names[k] + ' +' + n
+          let msg = names[k] + ' +' + n + lucky(k)
           if (Math.random() < 0.3) {
             const extra = pick(['berry', 'wood', 'herb'])
             gain(extra)
@@ -497,7 +503,7 @@
             Actors.act('gather')
             recordTask('crop')
             F.beds[i] = null
-            result(names[bed.k] + ' +' + bed.qty)
+            result(names[bed.k] + ' +' + bed.qty + lucky(bed.k))
           },
         )
         b.dataset.ready = bed.end
@@ -559,7 +565,7 @@
             F.animals[i] = -1
             Actors.act('gather')
             recordTask('ranch')
-            result(names[k] + ' +2')
+            result(names[k] + ' +2' + lucky(k))
           }
         },
         !t ? S.gold >= cost : t === -1 ? get('herb') > 0 : true,

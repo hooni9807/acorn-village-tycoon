@@ -132,8 +132,8 @@ const Raid = (() => {
     const a = R.armor,
       w = R.weapon
     return {
-      max: 100 + (a === -1 ? 0 : 20 + R.items[a].level * 8),
-      attack: w === -1 ? 0 : attr(w, R.items[w].level),
+      max: Math.round((100 + (a === -1 ? 0 : 20 + R.items[a].level * 8)) * (1 + api.boost('hp') / 100)),
+      attack: w === -1 ? 0 : Math.round(attr(w, R.items[w].level) * (1 + api.boost('attack') / 100)),
       defense: a === -1 ? 0 : attr(a, R.items[a].level),
     }
   }
@@ -289,6 +289,7 @@ const Raid = (() => {
       }
     }
     if (a === moonMail) taken *= 0.8
+    taken *= 1 - api.boost('guard') / 100
     const heal = Math.min(
       s.max - hp,
       Math.round(s.max * (med ? 0.55 : skill && w === 3 ? 0.25 : 0)),
@@ -353,7 +354,9 @@ const Raid = (() => {
     else f.turn++
     return d
   }
-  return {
+  const api = {
+    // 업적과 칭호의 전투 보너스(%). 게임 화면에서 연결한다.
+    boost: () => 0,
     gear,
     relics,
     materials,
@@ -386,5 +389,6 @@ const Raid = (() => {
     enough,
     turns,
   }
+  return api
 })()
 if (typeof module !== 'undefined') module.exports = Raid

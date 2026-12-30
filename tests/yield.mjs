@@ -12,6 +12,9 @@ const context = {
   hasDecor: () => false,
   harvestCount: () => 4,
   recordTask() {},
+  boost: () => 0,
+  faster: (n) => n,
+  boosted: (n) => n,
   price: () => 12,
 }
 const O = runInNewContext(readFileSync('public/orchard.js', 'utf8') + '\nOrchard', context)

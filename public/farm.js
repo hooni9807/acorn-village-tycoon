@@ -23,11 +23,27 @@ const S = state,
   price = () => [9, 12, 8, 14][day() % 4]
 let sound = S.sound ?? true
 const travelsWith = (id) => S.harbor?.companion === id
-const recordTask = (key, n = 1) => window.Journal?.track(key, n)
+// 업적에 쓰는 누적 기록과 소수점 이하로 남은 보너스
+S.feats ??= { done: [], tally: {}, carry: {} }
+const recordTask = (key, n = 1) => {
+  S.feats.tally[key] = (S.feats.tally[key] || 0) + n
+  window.Journal?.track(key, n)
+}
+// 업적과 칭호로 얻은 보너스. 대부분 퍼센트이고 마을 매력만 점수다.
+const boost = (kind) => window.Feats?.boost(kind) || 0
+const faster = (seconds, kind) => Math.round(seconds * (100 - boost(kind))) / 100
+// 작은 보너스도 사라지지 않게 1이 될 때까지 모았다가 더한다.
+function boosted(n, kind) {
+  const { carry } = S.feats
+  carry[kind] = (carry[kind] || 0) + (n * boost(kind)) / 100
+  const extra = Math.floor(carry[kind] + 1e-9)
+  carry[kind] -= extra
+  return n + extra
+}
 const hasDecor = (i) => !!S.album?.decor?.[i]
 const harvestCount = () => 4 + S.up[0] + Number(hasDecor(0))
-const bakeTime = () => 12 - S.up[1] * 3
-const orderPay = (a, b) => a * 17 + b * 65 + (hasDecor(1) ? 10 : 0)
+const bakeTime = () => faster(12 - S.up[1] * 3, 'bake')
+const orderPay = (a, b) => Math.round(((a * 17 + b * 65 + (hasDecor(1) ? 10 : 0)) * (100 + boost('order'))) / 100)
 const stampBonus = () => (S.sold % 3 === 2 ? 45 : 0)
 // 금액 표기는 모든 화면에서 이 함수를 함께 쓴다.
 const won = (n) => n.toLocaleString('ko-KR') + '골드'
@@ -262,8 +278,8 @@ function menu() {
       ['nuts', '도토리', price()],
       ['cookies', '쿠키', price() * 4],
     ])
-      row(name + ' 판매', '한 개당 ' + p + '골드', '모두 판매', S[key] > 0, () => {
-        let total = S[key] * p
+      row(name + ' 판매', '한 개당 ' + p + '골드' + (boost('market') ? ' · ' + window.Feats.effect('market', boost('market')) : ''), '모두 판매', S[key] > 0, () => {
+        const total = Math.round((S[key] * p * (100 + boost('market'))) / 100)
         S.gold += total
         S[key] = 0
         say('판매 완료! +' + won(total))

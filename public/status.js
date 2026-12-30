@@ -8,7 +8,7 @@ window.Status = (() => {
     (Orchard.stats().harvest || 0) + S.sold * 10 + V.happy * 2 + wins() * 40 + trips() * 15
   const level = () => Math.min(999, 1 + Math.floor(Math.sqrt(points() / 12)))
   const per = (n) => (n < 10 ? n.toFixed(2) : n.toFixed(1))
-  const income = () => (sale().money * 1000) / visitGap()
+  const income = () => ((sale().money * 1000) / visitGap()) * (1 + boost('visit') / 100)
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
     e.className = cls
@@ -54,7 +54,9 @@ window.Status = (() => {
     return item ? Raid.gear[id].name + (item.level ? ' +' + item.level : '') : empty
   }
   function effects() {
+    const honor = window.Awards.equipped()
     const list = [
+      honor && '칭호 ' + window.Awards.title(honor) + ' · ' + window.Awards.effectText(honor),
       S.up[0] && '비옥한 흙 · 수확 +' + S.up[0],
       hasDecor(0) && '꽃길 화단 · 수확 +1',
       S.auto && '자동 급수기 · 성장 −8초',
@@ -82,6 +84,7 @@ window.Status = (() => {
       gold: income(),
       fight: Raid.stats(S.raid),
       honor: window.Awards.equipped(),
+      feats: window.Feats.owned(),
       look: Actors.profile(),
       effects: effects(),
       charm: charm(),
@@ -171,6 +174,9 @@ window.Status = (() => {
     const chips = el(perks, 'div', 'pairs')
     if (v.effects.length) v.effects.forEach((text) => el(chips, 'span', '', text))
     else el(perks, 'small', '', '시설을 강화하거나 직원을 고용하면 여기에 모여요.')
+    const merit = section(body, 10, '업적 효과', window.Feats.size() + '/' + window.Feats.total)
+    if (v.feats.length) window.Feats.chips(merit, v.feats)
+    else el(merit, 'small', '', '업적을 달성하면 작은 효과가 자동으로 쌓여요.')
     const foot = el(body, 'div', 'sheet-actions')
     for (const [text, go] of [
       ['꾸미기', () => Actors.dress()],

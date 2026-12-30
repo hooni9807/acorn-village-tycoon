@@ -16,15 +16,15 @@ window.Rest = (() => {
   function flow() {
     const seed = Orchard.seeds[0]
     const fields = S.trees.filter((t) => t >= 0).length
-    const seconds = seed.time - (S.auto ? 8 : 0) - 8 / 3
+    const seconds = (seed.time - (S.auto ? 8 : 0) - 8 / 3) * (1 - boost('grow') / 100)
     const healthy = Math.max(1, Orchard.potential(seed, 0))
-    const risk = Orchard.active() ? 0 : (seed.risk + 10 / 3) / 100
-    const each = healthy * (1 - risk) + Math.max(1, healthy - 2) * risk
+    const risk = Orchard.active() ? 0 : ((seed.risk + 10 / 3) / 100) * (1 - boost('risk') / 100)
+    const each = (healthy * (1 - risk) + Math.max(1, healthy - 2) * risk) * (1 + boost('nut') / 100)
     // 수확단은 6초에 한 그루를 돌본다.
     const trips = Math.min(1 / 6, fields / seconds)
     return { fields, seconds, each, second: trips * each }
   }
-  const second = () => (flow().second * lamps[R.lamp]) / 100
+  const second = () => ((flow().second * lamps[R.lamp]) / 100) * (1 + boost('rest') / 100)
   const span = (s) => {
     const h = Math.floor(s / 3600),
       m = Math.floor((s % 3600) / 60)
@@ -139,7 +139,7 @@ window.Rest = (() => {
     }
     row(body, barn, '창고 넓히기', rooms[R.room] + '시간', rooms[R.room + 1] && rooms[R.room + 1] + '시간', roomCost[R.room], () => R.room++)
     row(body, lampArt, '야간 등불', '효율 ' + lamps[R.lamp] + '%', lamps[R.lamp + 1] && lamps[R.lamp + 1] + '%', lampCost[R.lamp], () => R.lamp++)
-    el(body, 'small', 'sheet-note', '밭, 비옥한 흙, 자동 급수기를 갖출수록 더 많이 모아요. 3분 넘게 쉬면 쌓이고 업적과 도전에는 들어가지 않아요.')
+    el(body, 'small', 'sheet-note', '밭, 비옥한 흙, 자동 급수기를 갖출수록 더 많이 모아요. 3분 넘게 쉬면 쌓여요. 받은 양은 창고 업적에만 더해져요.')
     refocus()
     panel.scrollTop = scroll
   }
