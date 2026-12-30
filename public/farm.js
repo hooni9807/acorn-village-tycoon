@@ -496,6 +496,8 @@ function render() {
   window.dockTick?.()
   Grove.tick()
   window.Awards?.tick()
+  window.Status?.tick()
+  window.Friends?.tick()
 }
 scene()
 render()

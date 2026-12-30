@@ -687,6 +687,7 @@ const Actors = (() => {
     scene,
     sync,
     reward,
+    species: (i) => cast[i][1],
     owned: () => cast.filter((_, i) => owns(i)).length,
     names: cast.map((c) => c[0]),
   }

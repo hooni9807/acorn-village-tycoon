@@ -19,6 +19,8 @@ import {
   set,
   remove,
   onDisconnect,
+  push,
+  update,
   runTransaction,
   serverTimestamp,
   connectDatabaseEmulator,
@@ -53,12 +55,187 @@ export async function accounts() {
     logout: () => signOut(auth),
     watch: (fn) => onAuthStateChanged(auth, fn),
     online: (fn) => onValue(ref(db, '.info/connected'), (snap) => fn(snap.val())),
+    // .info는 이 기기 안의 값이라 get으로 읽을 수 없다.
+    clock: () =>
+      new Promise((resolve) =>
+        onValue(
+          ref(db, '.info/serverTimeOffset'),
+          (snap) => resolve(Date.now() + (snap.val() || 0)),
+          { onlyOnce: true },
+        ),
+      ),
     async read(uid) {
       return (await get(ref(db, 'villages/' + uid))).val()
     },
     async write(uid, version, payload) {
       if (auth.currentUser?.uid !== uid) throw Error('ACCOUNT_CHANGED')
       await set(ref(db, 'villages/' + uid), { version, payload, updated: serverTimestamp() })
+    },
+  }
+}
+// 친구는 요청을 받은 사람이 수락해야 맺어지고, 맺은 뒤에만 서로의 접속 상태를 읽을 수 있다.
+export async function friends(notify, seed) {
+  const uid = auth?.currentUser?.uid
+  if (!uid) throw Error('LOGIN_REQUIRED')
+  const at = (path) => ref(db, path)
+  const state = { uid, me: null, list: {}, requests: {}, sent: {}, connected: false, offset: 0 }
+  const live = new Map()
+  let stopped = false,
+    session
+  const publish = () => !stopped && notify(state)
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+  const cardPath = 'friendCards/' + uid
+  state.me = (await get(at(cardPath))).val()
+  for (let n = 0; !state.me && n < 5; n++) {
+    const code = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => alphabet[b % 32]).join('')
+    const card = { ...seed, code, name: '숲지기 ' + code.slice(0, 4) }
+    try {
+      await update(at('/'), { [cardPath]: card, ['friendCodes/' + code]: uid })
+      state.me = card
+    } catch {
+      // 다른 탭에서 먼저 만들었거나 코드가 겹친 경우다.
+      state.me = (await get(at(cardPath))).val()
+    }
+  }
+  if (!state.me) throw Error('NO_CODE')
+  onValue(at('.info/serverTimeOffset'), (snap) => {
+    state.offset = snap.val() || 0
+  })
+  const sessions = at('presence/' + uid + '/sessions'),
+    last = at('presence/' + uid + '/last')
+  onValue(at('.info/connected'), async (snap) => {
+    state.connected = !!snap.val()
+    publish()
+    if (!state.connected || stopped) return
+    // 기기와 탭마다 자리를 따로 두고, 끊길 때 할 일을 서버에 먼저 맡긴 뒤 접속을 알린다.
+    const mine = (session = push(sessions))
+    try {
+      await onDisconnect(mine).remove()
+      await onDisconnect(last).set(serverTimestamp())
+      if (stopped || session !== mine) return
+      await set(mine, serverTimestamp())
+      await set(last, serverTimestamp())
+    } catch {} // 다시 연결되면 새 자리로 알린다.
+  })
+  function follow(peer) {
+    const entry = (state.list[peer] = { card: null, online: false, last: 0 })
+    const lost = () => unfollow(peer)
+    live.set(peer, [
+      onValue(
+        at('friendCards/' + peer),
+        (snap) => {
+          entry.card = snap.val()
+          publish()
+        },
+        lost,
+      ),
+      onValue(
+        at('presence/' + peer),
+        (snap) => {
+          entry.online = snap.child('sessions').exists()
+          entry.last = snap.child('last').val() || 0
+          entry.ready = true
+          publish()
+        },
+        lost,
+      ),
+    ])
+  }
+  function unfollow(peer) {
+    live.get(peer)?.forEach((off) => off())
+    live.delete(peer)
+    delete state.list[peer]
+    publish()
+  }
+  onValue(at('friends/' + uid), (snap) => {
+    const now = snap.val() || {}
+    for (const peer of live.keys()) if (!now[peer]) unfollow(peer)
+    for (const peer of Object.keys(now)) if (!live.has(peer)) follow(peer)
+    state.loaded = true
+    publish()
+  })
+  for (const [key, path] of [
+    ['requests', 'friendRequests/'],
+    ['sent', 'friendSent/'],
+  ])
+    onValue(at(path + uid), (snap) => {
+      state[key] = snap.val() || {}
+      publish()
+    })
+  const online = () => {
+    if (!state.connected) throw Error('OFFLINE')
+  }
+  const clear = (peer) => ({
+    ['friendRequests/' + uid + '/' + peer]: null,
+    ['friendRequests/' + peer + '/' + uid]: null,
+    ['friendSent/' + uid + '/' + peer]: null,
+    ['friendSent/' + peer + '/' + uid]: null,
+  })
+  async function accept(peer) {
+    online()
+    await update(at('/'), {
+      ...clear(peer),
+      ['friends/' + uid + '/' + peer]: serverTimestamp(),
+      ['friends/' + peer + '/' + uid]: serverTimestamp(),
+    })
+  }
+  return {
+    accept,
+    async add(code) {
+      online()
+      if (code === state.me.code) throw Error('SELF')
+      const peer = (await get(at('friendCodes/' + code))).val()
+      if (!peer) throw Error('NOBODY')
+      if (state.list[peer]) throw Error('ALREADY')
+      if (state.requests[peer]) {
+        await accept(peer)
+        return 'accepted'
+      }
+      if (Object.keys(state.list).length + Object.keys(state.sent).length >= 30) throw Error('FULL')
+      const { name, icon, wear, honor, level } = state.me
+      await update(at('/'), {
+        ['friendRequests/' + peer + '/' + uid]: {
+          code,
+          name,
+          icon,
+          wear,
+          honor,
+          level,
+          at: serverTimestamp(),
+        },
+        ['friendSent/' + uid + '/' + peer]: { code, at: serverTimestamp() },
+      })
+      return 'sent'
+    },
+    // 거절과 요청 취소는 같은 기록을 지운다.
+    async dismiss(peer) {
+      online()
+      await update(at('/'), clear(peer))
+    },
+    async remove(peer) {
+      online()
+      await update(at('/'), {
+        ['friends/' + uid + '/' + peer]: null,
+        ['friends/' + peer + '/' + uid]: null,
+      })
+    },
+    async card(change) {
+      online()
+      const next = { ...state.me, ...change }
+      await set(at(cardPath), next)
+      state.me = next
+      publish()
+    },
+    async stop() {
+      stopped = true
+      for (const peer of [...live.keys()]) unfollow(peer)
+      if (!state.connected || !session) return
+      await onDisconnect(session).cancel()
+      await onDisconnect(last).cancel()
+      await update(at('presence/' + uid), {
+        ['sessions/' + session.key]: null,
+        last: serverTimestamp(),
+      })
     },
   }
 }

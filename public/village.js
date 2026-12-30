@@ -147,26 +147,20 @@ function animateTown() {
     if (!view && !portrait && side === -1) place(5, x, h * 0.74, 1.35)
   }
 }
+// 다음 손님이 살 물건과 낼 금액. 내 정보의 초당 수입도 같은 값을 쓴다.
+function sale() {
+  const tip = Math.floor(charm() / 10) + (S.forest?.rebuilt ? 3 : 0)
+  if (V.lots.includes(3) && !V.keep && S.cookies)
+    return { key: 'cookies', item: '쿠키', money: 75 + tip, good: true }
+  if (V.lots.includes(1) && S.nuts > V.reserve)
+    return { key: 'nuts', item: '도토리', money: 21 + tip, good: true }
+  const tower = V.lots.includes(5)
+  return { item: '입장료', money: (tower ? 13 : 3) + tip, good: tower }
+}
+const visitGap = () => Math.max(5200, 15000 - charm() * 75 - rate() * 20)
 function ticket() {
-  let good = false,
-    money = 0,
-    item = ''
-  if (V.lots.includes(3) && !V.keep && S.cookies) {
-    S.cookies--
-    money = 75
-    item = '쿠키'
-    good = true
-  } else if (V.lots.includes(1) && S.nuts > V.reserve) {
-    S.nuts--
-    money = 21
-    item = '도토리'
-    good = true
-  } else {
-    money = V.lots.includes(5) ? 13 : 3
-    item = '입장료'
-    good = V.lots.includes(5)
-  }
-  money += Math.floor(charm() / 10) + (S.forest?.rebuilt ? 3 : 0)
+  const { key, item, money, good } = sale()
+  if (key) S[key]--
   V.visits++
   V.happy += Number(good)
   V.income += money
@@ -209,7 +203,7 @@ function operate() {
   }
   if (t >= arrival) {
     ticket()
-    arrival = t + Math.max(5200, 15000 - charm() * 75 - rate() * 20)
+    arrival = t + visitGap()
     changed = true
   }
   if (changed) {
@@ -329,7 +323,7 @@ function villageMenu() {
       },
     )
     html +=
-      '<small>접속 중에만 일해요. 방역권 사용 중에는 급여가 나가지 않아요.<br>방제 ' +
+      '<small>접속 중에만 일해요. 쉬는 동안에는 도토리 창고가 대신 모아요.<br>방역권 사용 중에는 급여가 나가지 않아요.<br>방제 ' +
       (Orchard.stats().jobs || 0) +
       '건 · 누적 급여 ' +
       7 * (Orchard.stats().jobs || 0) +

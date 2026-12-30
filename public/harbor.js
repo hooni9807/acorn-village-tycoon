@@ -618,6 +618,7 @@ window.Port = (() => {
       tick()
     },
     paint,
+    perk: () => animals[state.companion]?.slice(0, 2),
   }
 })()
 animateTown()

@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         page.keyboard.press("Arrow"+key)
         page.wait_for_selector("#my-actor .actor[data-dir="+key.lower()+"]")
         page.wait_for_timeout(180)
-    page.mouse.click(192,190)
+    page.mouse.click(215,215)
     page.wait_for_selector("#my-actor .actor[data-dir=up]")
     for i in range(6):
         page.evaluate("i=>{S.harbor.companion=i;animateTown()}",i)
