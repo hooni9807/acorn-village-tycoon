@@ -87,6 +87,7 @@ window.Records = (() => {
   })
   const timer = setInterval(() => main.inert || sync(), 1000)
   return {
+    limits: Object.fromEntries(Object.entries(fields).map(([key, [max]]) => [key, max])),
     stop() {
       clearInterval(timer)
       api?.stop()

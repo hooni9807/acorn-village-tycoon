@@ -96,4 +96,25 @@ await denied(a.set('players/' + a.uid + '/수정/골드', '많이'))
 await denied(a.set('players/' + a.uid + '/수정/칭호', 17))
 await denied(a.set('players/' + a.uid + '/수정/없는칸', 1))
 console.log('콘솔 수정 칸의 본인 확인과 값 제한 확인')
+
+// 운영자는 다른 사람의 수정 칸만 고칠 수 있고, 앱에서는 아무도 운영자를 정할 수 없다.
+await denied(c.set('admins/' + c.uid, true))
+await denied(a.get('admins/' + c.uid))
+const grant = await fetch(`http://127.0.0.1:9000/admins/${c.uid}.json?ns=demo-acorn-default-rtdb`, {
+  method: 'PUT',
+  headers: { Authorization: 'Bearer owner' },
+  body: 'true',
+})
+assert.ok(grant.ok)
+assert.ok((await c.get('players'))[a.uid])
+await c.set('players/' + a.uid + '/수정/골드', 5)
+await denied(c.set('players/' + a.uid + '/수정/골드', -1))
+await denied(c.set('players/' + a.uid + '/확인/골드', 5))
+await denied(c.set('players/' + a.uid + '/정보/닉네임', 'x'))
+await denied(c.set('players/' + a.uid + '/수정', null))
+await denied(c.set('players/' + b.uid + '/수정/골드', 5))
+await denied(c.set('admins/' + b.uid, true))
+await denied(c.get('villages/' + a.uid))
+await denied(b.set('players/' + a.uid + '/수정/골드', 5))
+console.log('운영자만 다른 사람의 숫자 수정, 운영자 임의 지정 차단 확인')
 process.exit(0)

@@ -251,5 +251,5 @@ window.Awards = (() => {
     window.dispatchEvent(new Event('outfit'))
   }
   tick()
-  return { tick, equipped, title, give, shop: () => open(true) }
+  return { tick, equipped, title, titles: badges.map((b) => b[1]), give, shop: () => open(true) }
 })()

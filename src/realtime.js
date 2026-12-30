@@ -107,6 +107,24 @@ export function records(receive) {
       ),
   }
 }
+// 운영자가 아니면 null이다. 화면에서 숨기는 것과 별개로 규칙이 읽기와 쓰기를 막는다.
+export async function admin() {
+  const uid = auth?.currentUser?.uid
+  if (!uid || (await get(ref(db, 'admins/' + uid))).val() !== true) return null
+  let off
+  const stop = () => {
+    off?.()
+    off = null
+  }
+  return {
+    stop,
+    watch(receive, failed) {
+      stop()
+      off = onValue(ref(db, 'players'), (snap) => receive(snap.val() || {}), failed)
+    },
+    save: (id, values) => update(ref(db, 'players/' + id + '/수정'), values),
+  }
+}
 // 친구는 요청을 받은 사람이 수락해야 맺어지고, 맺은 뒤에만 서로의 접속 상태를 읽을 수 있다.
 export async function friends(notify, seed) {
   const uid = auth?.currentUser?.uid

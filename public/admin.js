@@ -1,0 +1,280 @@
+// 운영자 화면. 버튼은 데이터베이스의 admins 목록에 있는 계정에만 보이고, 권한은 규칙이 다시 확인한다.
+window.Admin = (() => {
+  if (window.villageAccount.preview) return { stop() {} }
+  const panel = $('#admin')
+  const limits = window.Records.limits
+  const steps = (names) => names.map((name, i) => [i, name])
+  const level = (max, first = '강화 전') => steps([first, ...Array.from({ length: max }, (_, i) => i + 1 + '단계')])
+  // [칸 이름, 화면 이름, 고를 값 또는 더하기 버튼]
+  const groups = [
+    [
+      '재화',
+      [
+        ['도토리', '도토리', null, [100, 1000]],
+        ['골드', '골드', null, [1000, 10000]],
+        ['쿠키', '쿠키', null, [10, 100]],
+      ],
+    ],
+    ['칭호', [['칭호', '대표 칭호', steps(['칭호 없음', ...window.Awards.titles])]]],
+    [
+      '강화',
+      [
+        ['비옥한흙', '비옥한 흙', level(3)],
+        ['화덕', '화덕', level(3)],
+        ['반죽기', '반죽기', level(3)],
+        ['창고단계', '도토리 창고', steps(['2시간', '4시간', '6시간', '8시간'])],
+        ['등불단계', '야간 등불', steps(['20%', '25%', '30%', '35%', '40%'])],
+      ],
+    ],
+    [
+      '토벌과 기록',
+      [
+        ['물약', '물약', null, [1, 10]],
+        ['보호석', '보호석', null, [1, 10]],
+        ['누적수확', '누적 수확'],
+        ['누적납품', '누적 납품'],
+        ['만족한손님', '만족한 손님'],
+      ],
+    ],
+  ]
+  let api,
+    stopped = false,
+    players = null,
+    chosen = '',
+    query = '',
+    draft = {},
+    sent = false,
+    busy = false,
+    message = '',
+    inputs = {},
+    view = {}
+  const el = (parent, tag, cls = '', text) => {
+    const e = document.createElement(tag)
+    e.className = cls
+    if (text != null) e.textContent = text
+    parent.append(e)
+    return e
+  }
+  const comma = (n) => n.toLocaleString('ko-KR')
+  const saved = (key) => players?.[chosen]?.수정?.[key] ?? 0
+  const pending = (id) => {
+    const { 수정: edit = {}, 확인: seen = {} } = players?.[id] || {}
+    return Object.keys(limits).some((key) => edit[key] !== seen[key])
+  }
+  // 고친 칸만 [이름, 숫자]로 돌려준다. 잘못된 값의 숫자는 NaN이다.
+  const changes = () =>
+    Object.entries(draft)
+      .map(([key, text]) => {
+        const plain = String(text).replace(/[,\s]/g, '')
+        const n = /^\d+$/.test(plain) ? Number(plain) : NaN
+        return [key, n <= limits[key] ? n : NaN]
+      })
+      .filter(([key, n]) => n !== saved(key))
+
+  function choose(id) {
+    if (busy || id === chosen) return
+    chosen = id
+    draft = {}
+    sent = false
+    message = ''
+    build()
+  }
+  function people() {
+    const found = Object.entries(players || {})
+      .map(([id, p]) => ({ id, name: p.정보?.닉네임 || '이름 없음', code: p.정보?.친구코드 || '', level: p.정보?.레벨 || 1 }))
+      .filter((p) => (p.name + p.code).toLowerCase().includes(query.replace(/\s/g, '').toLowerCase()) || !query)
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+    const state = JSON.stringify([found, chosen, found.map((p) => pending(p.id))])
+    if (view.people === state) return
+    view.people = state
+    const refocus = keepFocus(view.list)
+    view.list.replaceChildren()
+    for (const p of found) {
+      const b = el(view.list, 'button', 'admin-person')
+      b.ariaPressed = p.id === chosen
+      const text = el(b, 'span')
+      el(text, 'b', '', p.name)
+      el(text, 'small', '', 'Lv.' + p.level + (p.code ? ' · ' + p.code.slice(0, 4) + ' ' + p.code.slice(4) : ''))
+      if (pending(p.id)) el(b, 'em', '', '반영 대기')
+      b.onclick = () => choose(p.id)
+    }
+    if (!found.length) el(view.list, 'p', '', query ? '찾는 숲지기가 없어요.' : '아직 기록이 없어요.')
+    refocus()
+  }
+  function field(parent, [key, label, options, adds]) {
+    const row = el(parent, 'div', 'admin-row')
+    const name = el(row, 'label', '', label)
+    name.htmlFor = 'admin-' + key
+    const line = el(row, 'div', 'admin-input')
+    for (const n of adds || []) {
+      const b = el(line, 'button', '', '+' + comma(n))
+      b.type = 'button'
+      b.ariaLabel = label + ' ' + comma(n) + ' 더하기'
+      b.onclick = () => {
+        const now = changes().find(([k]) => k === key)?.[1] ?? saved(key)
+        draft[key] = String(Math.min(limits[key], (Number.isNaN(now) ? saved(key) : now) + n))
+        input.value = comma(Number(draft[key]))
+        edited()
+      }
+    }
+    const input = el(line, options ? 'select' : 'input')
+    input.id = 'admin-' + key
+    if (options) for (const [value, text] of options) el(input, 'option', '', text).value = value
+    else {
+      input.inputMode = 'numeric'
+      input.autocomplete = 'off'
+      input.onfocus = () => input.select()
+    }
+    input.oninput = () => {
+      draft[key] = input.value
+      edited()
+    }
+    inputs[key] = input
+  }
+  function edited() {
+    sent = false
+    message = ''
+    refresh()
+  }
+  // 서버 값이 바뀌어도 입력 중인 칸은 그대로 둔다.
+  function refresh() {
+    if (!panel.open || !view.list) return
+    people()
+    if (!chosen || !view.save) return
+    const list = changes()
+    const wrong = list.filter(([, n]) => Number.isNaN(n)).map(([key]) => key)
+    for (const [key, input] of Object.entries(inputs)) {
+      const plain = input.tagName === 'SELECT' ? String(saved(key)) : comma(saved(key))
+      if (!(key in draft) && document.activeElement !== input && input.value !== plain) input.value = plain
+      input.disabled = busy
+      input.ariaInvalid = wrong.includes(key)
+      input.closest('.admin-row').classList.toggle('changed', list.some(([k]) => k === key))
+    }
+    view.save.disabled = busy || !list.length || wrong.length > 0
+    view.save.textContent = busy ? '저장 중' : list.length ? list.length + '개 저장' : '저장'
+    view.undo.disabled = busy || !Object.keys(draft).length
+    const waiting = pending(chosen)
+    view.note.textContent = wrong.length
+      ? wrong.map((key) => key + '에는 0부터 ' + comma(limits[key]) + '까지 숫자만 넣어 주세요.').join(' ')
+      : message ||
+        (waiting
+          ? '저장했어요. 게임을 켜면 바로 반영돼요.'
+          : sent
+            ? '게임에 반영됐어요!'
+            : list.length
+              ? '저장을 눌러야 바뀌어요.'
+              : '바꿀 숫자를 눌러 고쳐 주세요.')
+    view.note.classList.toggle('wrong', wrong.length > 0 || !!message)
+  }
+  async function save() {
+    const list = changes()
+    if (busy || !list.length || list.some(([, n]) => Number.isNaN(n))) return
+    busy = true
+    message = ''
+    refresh()
+    try {
+      await api.save(chosen, Object.fromEntries(list))
+      draft = {}
+      sent = true
+      document.activeElement?.blur()
+    } catch {
+      message = '저장하지 못했어요. 연결과 운영자 권한을 확인해 주세요.'
+    } finally {
+      busy = false
+      refresh()
+    }
+  }
+  function build() {
+    inputs = {}
+    view = {}
+    panel.replaceChildren()
+    const hero = el(panel, 'div', 'grove-banner admin-banner')
+    const heading = el(hero, 'div', 'grove-heading')
+    el(heading, 'small', '', '숲지기 ' + Object.keys(players || {}).length + '명')
+    el(heading, 'h2', '', '운영자 화면').id = 'admin-label'
+    hero.append(Paint.friend(4))
+    const close = el(hero, 'button', 'grove-close', '닫기')
+    close.onclick = () => panel.close()
+    const body = el(panel, 'div', 'sheet')
+    if (!players) {
+      el(body, 'p', 'sheet-note', message || '숲지기 목록을 불러오고 있어요')
+      return
+    }
+    if (Object.keys(players).length > 5) {
+      const search = el(body, 'input', 'admin-search')
+      search.placeholder = '닉네임이나 친구 코드로 찾기'
+      search.ariaLabel = '숲지기 찾기'
+      search.value = query
+      search.oninput = () => {
+        query = search.value
+        people()
+      }
+    }
+    view.list = el(body, 'div', 'admin-people')
+    if (players[chosen]) {
+      for (const [title, fields] of groups) {
+        const box = el(body, 'section', 'stat-group')
+        el(box, 'h3', '', title)
+        for (const f of fields) field(box, f)
+      }
+      const bar = el(panel, 'div', 'admin-bar')
+      view.note = el(bar, 'p')
+      view.note.role = 'status'
+      view.undo = el(bar, 'button', '', '되돌리기')
+      view.undo.onclick = () => {
+        draft = {}
+        edited()
+      }
+      view.save = el(bar, 'button', 'green', '저장')
+      view.save.onclick = save
+    }
+    refresh()
+    view.list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+  }
+  function receive(next) {
+    const first = !players
+    players = next
+    if (!players[chosen]) {
+      chosen = Object.keys(players).length === 1 ? Object.keys(players)[0] : ''
+      draft = {}
+      if (panel.open) return build()
+    }
+    if (panel.open) first ? build() : refresh()
+  }
+  import('./realtime.js')
+    .then(({ admin }) => admin())
+    .then((granted) => {
+      if (!granted || stopped) return
+      api = granted
+      const launch = document.createElement('button')
+      launch.id = 'to-admin'
+      launch.className = 'green'
+      launch.textContent = '운영자 화면'
+      launch.onclick = () => {
+        $('#profile').close()
+        api.watch(receive, () => {
+          players = null
+          message = '목록을 불러오지 못했어요. 운영자 권한을 확인해 주세요.'
+          if (panel.open) build()
+        })
+        panel.showModal()
+        build()
+        panel.scrollTop = 0
+      }
+      $('.account-body').prepend(launch)
+    })
+    .catch(() => {})
+  // 창을 닫으면 다른 숲지기의 기록을 더 받지 않는다.
+  panel.addEventListener('close', () => {
+    api?.stop()
+    draft = {}
+    sent = false
+    message = ''
+  })
+  return {
+    stop() {
+      stopped = true
+      api?.stop()
+    },
+  }
+})()
