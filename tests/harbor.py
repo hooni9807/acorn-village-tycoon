@@ -3,7 +3,7 @@ import os
 import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from session import login, ready
+from session import login, ready, road
 
 default_url = 'http://127.0.0.1:3000/'
 with sync_playwright() as p:
@@ -34,7 +34,7 @@ with sync_playwright() as p:
 
     click('#forest .flex button',1)
     js('arrival=now()+600000')
-    click('#port-launch')
+    road(page, '#port-launch')
     assert page.locator('.depart:enabled').count()==0
     js('S.gold=200000;S.cookies=4;render()')
     click('.port-options button')

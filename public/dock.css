@@ -1,4 +1,4 @@
-/* 마을과 농장은 고정 목적지, 나머지 세 칸은 메뉴다. */
+/* 마을, 농장, 갈림길은 장소이고 나머지 두 칸은 메뉴다. */
 main footer {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -54,7 +54,7 @@ main footer button[aria-current='location']:after {
   transform: rotate(45deg);
   border-radius: 3px;
 }
-main footer button:nth-child(3):before {
+main footer button:nth-child(4):before {
   content: '';
   position: absolute;
   left: 0;

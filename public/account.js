@@ -43,8 +43,10 @@ const scripts = [
   'awards',
   'rest',
   'feats',
+  'tales',
   'status',
   'friends',
+  'roads',
   'records',
   'admin',
 ]
@@ -306,13 +308,15 @@ async function enter(person) {
     if (ok) flush()
   })
   const record = await api.read(user.uid)
+  // 출석 날짜를 기기 시계 대신 서버 시각으로 정한다.
+  account.offset = (await api.clock()) - Date.now()
   if (record) {
     version = record.version
     lastAt = record.updated
     confirmed = latest = record.payload
     account.initial = parse(confirmed)
     // 기기 시계 대신 마지막으로 저장한 서버 시각을 기준으로 쉬었던 시간을 잰다.
-    account.away = Math.max(0, (await api.clock()) - record.updated)
+    account.away = Math.max(0, Date.now() + account.offset - record.updated)
   }
   const pending = JSON.parse(localStorage.getItem(cacheKey) || 'null')
   // 새로고침 직전의 쓰기가 서버에 반영된 경우 바로 뒤의 변경도 이어서 저장한다.

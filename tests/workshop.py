@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
-from session import login, ready
+from session import login, ready, road
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or shutil.which("chromium"))
@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     try:
         click("#forest .flex button:last-child")
         js("arrival=now()+600000; delete S.raid.materials; save()")
-        click(".raid-launch")
+        road(page, ".raid-launch")
         click(".raid-nav button:last-child")
         assert page.locator(".make-relic").is_disabled()
         snap("empty-shop")
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
         page.reload()
         ready(page)
         assert js("S.raid.armor===8 && S.raid.weapon===7 && S.raid.items[8].miss===1")
-        click(".raid-launch")
+        road(page, ".raid-launch")
         click("#raid .major")
         click("#raid .guard")
         click("#raid .skill")

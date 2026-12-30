@@ -70,6 +70,7 @@ window.Status = (() => {
       Orchard.active() && '방역권 · ' + Orchard.timeLeft(),
       S.forest.tools.some(Boolean) &&
         '탐험 도구 · 낚싯대 ' + S.forest.tools.map((n) => n + 1).join(' / 곡괭이 ').replace(/ \/ 곡괭이 (\d+)$/, ' / 바구니 $1'),
+      ...window.Tales.effects(),
     ].filter(Boolean)
     const perk = window.Port.perk()
     if (perk) list.push(perk[0] + ' · ' + perk[1])

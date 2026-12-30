@@ -138,3 +138,7 @@ No shadows or scenery. No lettering, no numbers, no labels or frames, no lines s
 수정 동굴 배경과 광맥은 직접 작성한 SVG입니다. `public/art/crystal-cave.svg` 위에 `vein.svg`를 세 곳 배치하고, 모험 광장과 대기실에서도 같은 광맥을 표시합니다. 대기실은 캐릭터의 실제 의상과 준비 상태를 함께 표시합니다.
 
 `sun-blade.svg`와 `ember.svg`에는 불꽃과 태양의 금빛을, `moon-mail.svg`와 `scale.svg`에는 달과 푸른 비늘을 사용했습니다. 장비 미리보기의 빛 효과와 움직임은 `public/workshop.css`에서 제어하며 기기의 동작 줄이기 설정을 따릅니다.
+
+## 갈림길과 이동 장면
+
+`public/art/roads`의 WebP는 기존 그림을 작게 잘라 만든 파일입니다. 항구, 전투 배경, 축제, 로그인, 마을 그림에서 장면 배경을 가져왔고, 풀밭과 흙길, 참나무는 마을, 농장, 재배 그림에서 잘랐습니다. 세계수, 황금 도토리, 갈매기, 박쥐, 달과 떠다니는 잎은 직접 작성한 SVG입니다.

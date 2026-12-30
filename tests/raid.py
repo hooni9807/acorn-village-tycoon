@@ -2,7 +2,7 @@
 import os
 import shutil
 from playwright.sync_api import sync_playwright
-from session import login, ready
+from session import login, ready, road
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.getenv('CHROME_PATH') or shutil.which('chromium'))
@@ -21,11 +21,13 @@ with sync_playwright() as p:
     js('arrival=now()+600000;S.gold=20000;render()')
     for w,h in [(320,640),(390,844),(820,1100),(1366,768),(844,390)]:
         a.set_viewport_size({'width':w,'height':h})
-        assert js("""()=>{const b=document.querySelector('.raid-launch').getBoundingClientRect()
+        assert js("""()=>{Roads.enter()
+        const b=document.querySelector('.raid-launch').getBoundingClientRect()
         const d=document.querySelector('aside').getBoundingClientRect()
-        return b.right<=d.left && b.bottom<innerHeight && b.top>0}"""),(w,h)
+        moveTo(true)
+        return (b.right<=d.left || b.top>=d.bottom) && b.right<=innerWidth && b.bottom<innerHeight && b.top>0}"""),(w,h)
     a.set_viewport_size({'width':390,'height':844})
-    click('.raid-launch')
+    road(a, '.raid-launch')
     click('.major')
     click('#raid .options button')
     assert js('S.gold===19880 && S.raid.weapon===0')

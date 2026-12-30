@@ -1,7 +1,7 @@
 """종자, 재배, 알바, 시간제 방역권과 칭호를 체험 계정에서 확인한다."""
 from playwright.sync_api import sync_playwright
 import os, shutil
-from session import login, ready
+from session import login, ready, road
 
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.getenv('CHROME_PATH') or shutil.which('chromium'))
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
     assert js('Orchard.soil(2)===3')
     print('급수 제한, 진딧물 치료와 저장, 흰가루병 예방, 영양제와 휴경 확인')
     click('#to-town')
-    click('aside button',1)
+    road(p, '#to-staff')
     check('hire')
     click('#book .row button',3)
     assert js('S.orchard.working && S.gold===0 && !Orchard.plant(2,2)')
