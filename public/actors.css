@@ -1,0 +1,497 @@
+.actor {
+  display: inline-block;
+  width: 60px;
+  pointer-events: none;
+  line-height: 0;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.actor svg {
+  width: 100%;
+  overflow: visible;
+}
+.actor .torso {
+  animation: breathe 2.2s ease-in-out infinite;
+  transform-origin: 50px 78px;
+}
+.actor .eyes {
+  animation: blink 4.9s infinite;
+  transform-origin: 50px 46px;
+}
+.actor .tail {
+  animation: tail 2s ease-in-out infinite;
+  transform-origin: 34px 80px;
+}
+.actor .tool {
+  display: none;
+  transform-origin: 62px 76px;
+}
+.actor[data-pose='water'] .prop-water,
+.actor[data-pose='mine'] .prop-mine,
+.actor[data-pose='attack'] .prop-attack,
+.actor[data-pose='plant'] .prop-plant,
+.actor[data-pose='fish'] .prop-fish,
+.actor[data-pose='gather'] .prop-gather {
+  display: block;
+  animation: use-tool 0.72s infinite ease-in-out;
+}
+.actor[data-pose='water'] .prop-water {
+  animation: pour 1.2s infinite;
+}
+.actor .drops {
+  animation: drops 0.55s infinite linear;
+}
+.actor[data-pose='wave'] .torso {
+  animation: hop 0.4s infinite;
+}
+.actor[data-pose='wave'] .foot {
+  animation: hop 0.4s infinite;
+}
+@keyframes hop {
+  50% {
+    transform: translateY(-8px) rotate(6deg);
+  }
+}
+@keyframes blink {
+  0%,
+  45%,
+  49%,
+  100% {
+    transform: scaleY(1);
+  }
+  47% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(2px) scaleY(0.98);
+  }
+}
+@keyframes tail {
+  50% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes use-tool {
+  0%,
+  100% {
+    transform: rotate(-38deg);
+  }
+  65% {
+    transform: rotate(24deg);
+  }
+}
+@keyframes pour {
+  20%,
+  75% {
+    transform: rotate(20deg);
+  }
+}
+@keyframes drops {
+  to {
+    transform: translate(6px, 13px);
+    opacity: 0;
+  }
+}
+#my-actor {
+  position: absolute;
+  left: 43%;
+  top: 51%;
+  width: clamp(54px, min(9vw, 12vh), 100px);
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  translate: -50% -50%;
+  z-index: 1;
+  transition:
+    left 0.5s,
+    top 0.5s;
+}
+#my-actor .actor {
+  width: 100%;
+  filter: drop-shadow(0 1px 2px #fff5b6);
+}
+#my-actor:after {
+  content: '내 캐릭터';
+  position: absolute;
+  top: 93%;
+  font-size: 16px;
+  color: #fffcef;
+  background: #14564e;
+  border: 2px solid #fff4c6;
+  padding: 2px 8px 3px;
+  border-radius: 15px;
+  box-shadow: 0 2px 0 #49232455;
+}
+.trail-scene {
+  position: relative;
+  overflow: hidden;
+}
+.working {
+  position: absolute;
+  width: clamp(60px, 20%, 100px);
+  bottom: 5%;
+  animation: arrive 0.55s ease-out;
+  filter: drop-shadow(0 2px 1px #43332655);
+}
+.grove-banner .working {
+  width: 77px;
+  right: 30%;
+  bottom: 1%;
+}
+@keyframes arrive {
+  from {
+    transform: translateX(-60%);
+  }
+}
+#wardrobe {
+  width: min(96vw, 472px);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  overflow: auto;
+  background: #fff4d2;
+}
+#wardrobe .biz-head {
+  padding: 10px 16px;
+}
+.fitting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7%;
+  padding: 4px 10px 8px;
+  background:
+    linear-gradient(90deg, #143d2522, #063428aa),
+    url(art/meadow.png) center 51% / cover;
+  border-bottom: var(--rim);
+}
+.model {
+  width: min(37%, 148px);
+}
+.model .actor {
+  width: 100%;
+  filter: drop-shadow(0 3px 2px #38201855);
+}
+.fitting h3 {
+  color: white;
+  text-shadow: 0 2px 3px #213620;
+  font-weight: 400;
+  margin: 4px 0 9px;
+}
+.closet {
+  display: grid;
+  gap: 14px;
+  padding: 14px 16px 19px;
+}
+.cast,
+.try,
+.closet .options,
+.closet .options > div {
+  display: grid;
+  gap: 7px;
+}
+.try {
+  grid-template-columns: repeat(2, 1fr);
+}
+.cast {
+  grid-template-columns: repeat(5, 1fr);
+  row-gap: 10px;
+}
+#wardrobe :is(.avatar, .trim, .swatch, .demo) {
+  padding: 5px 3px 7px;
+  font-size: 19px;
+  border: 2px solid #dfb777;
+  box-shadow: 0 2px #bc874d;
+  background: #fffcf0;
+  border-radius: 12px;
+  min-width: 0;
+}
+#wardrobe .demo {
+  padding: 6px 12px;
+}
+#wardrobe .avatar {
+  flex-direction: column;
+  gap: 0;
+  padding: 1px 0 5px;
+}
+#wardrobe .avatar .actor {
+  width: 85%;
+}
+#wardrobe [aria-pressed='true'] {
+  border-color: #126157;
+  box-shadow:
+    inset 0 0 0 1px #126157,
+    0 2px #126157;
+  background: #d8f7aa;
+  color: #0a5245;
+}
+#wardrobe .demo[aria-pressed='true'] {
+  background: #166555;
+  color: white;
+  border-color: #d8f7aa;
+}
+.closet .options {
+  gap: 10px;
+}
+.closet .options > div {
+  grid-template-columns: 48px repeat(4, 1fr);
+  align-items: center;
+  font-size: 20px;
+}
+.closet .options > div:first-child {
+  grid-template-columns: 48px repeat(6, 1fr);
+}
+#wardrobe .swatch {
+  height: 32px;
+  border: 2px solid #5c3830;
+  box-shadow: inset 0 3px #fff6;
+}
+#wardrobe .swatch[aria-pressed='true']:after {
+  content: '✓';
+  color: white;
+  font: bold 20px sans-serif;
+  text-shadow: 0 1px 3px #332433;
+}
+@media (max-width: 460px) {
+  .closet {
+    padding: 12px 10px 15px;
+  }
+  #wardrobe .trim {
+    font-size: clamp(14px, 4.25vw, 18px);
+    white-space: normal;
+  }
+  .closet .options > div,
+  .closet .options > div:first-child {
+    column-gap: 5px;
+  }
+  .grove-banner .working {
+    width: 62px;
+    right: 26%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .actor,
+  .actor * {
+    animation: none !important;
+  }
+  #my-actor {
+    transition: none;
+  }
+}
+#raid .hero:has(.actor) {
+  transform: none;
+}
+#raid .hero .actor {
+  width: 100%;
+}
+main:not(.town) #my-actor:has([data-pose]:not([data-pose=''])) {
+  pointer-events: none;
+}
+main:not(.town) #my-actor:has([data-pose]:not([data-pose=''])):after {
+  display: none;
+}
+
+.actor .view-side,
+.actor .view-back {
+  display: none;
+}
+.actor:is([data-dir='left'], [data-dir='right']) .view-front,
+.actor[data-dir='up'] .view-front {
+  display: none;
+}
+.actor:is([data-dir='left'], [data-dir='right']) .view-side,
+.actor[data-dir='up'] .view-back {
+  display: inline;
+}
+.actor[data-dir='left'] svg {
+  transform: scaleX(-1);
+}
+.actor .rear {
+  transform-origin: 48px 79px;
+}
+.actor .paw {
+  transform-origin: 50px 63px;
+}
+.actor .ear-flex {
+  transform-origin: 47px 33px;
+}
+.actor .head-turn,
+.actor .face {
+  transform-origin: 50px 63px;
+}
+.actor[data-pose='walk'] {
+  --beat: 0.54s;
+}
+.actor[data-pose='walk'] .torso {
+  animation: stride-body var(--beat) ease-in-out infinite;
+}
+.actor[data-pose='walk'] :is(.head-turn, .face) {
+  animation: nod var(--beat) ease-in-out infinite;
+}
+.actor[data-pose='walk'] .ear-flex {
+  animation: ear-bounce var(--beat) ease-in-out infinite;
+}
+.actor[data-pose='walk'] .foot {
+  animation: step-forward var(--beat) ease-in-out infinite;
+}
+.actor[data-pose='walk'] .view-back .foot {
+  animation-name: step-away;
+}
+.actor[data-pose='walk'] .view-side .foot {
+  animation-name: step-profile;
+}
+.actor[data-pose='walk'] .paw {
+  animation: arm-forward var(--beat) ease-in-out infinite;
+}
+.actor[data-pose='walk'] .view-side .paw {
+  animation-name: arm-profile;
+}
+.actor[data-pose='walk'] .tail {
+  animation: tail-swing var(--beat) ease-in-out infinite;
+}
+.actor[data-pose='walk'] :is(.foot.far, .paw.near) {
+  animation-delay: calc(var(--beat) * -0.5);
+}
+.actor[data-pose='walk'] .view-back .paw {
+  animation-direction: reverse;
+}
+@keyframes stride-body {
+  0%,
+  50%,
+  100% {
+    transform: translateY(1px) scaleY(0.98);
+  }
+  25% {
+    transform: translate(-1px, -4px) rotate(-3deg);
+  }
+  75% {
+    transform: translate(1px, -4px) rotate(3deg);
+  }
+}
+@keyframes nod {
+  25% {
+    transform: rotate(3deg);
+  }
+  75% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes ear-bounce {
+  0%,
+  50%,
+  100% {
+    transform: rotate(-4deg) scaleY(0.94);
+  }
+  25%,
+  75% {
+    transform: rotate(4deg) scaleY(1.04);
+  }
+}
+@keyframes step-forward {
+  0%,
+  100% {
+    transform: translateY(3px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+  75% {
+    transform: translate(-2px, -10px);
+  }
+}
+@keyframes step-away {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+  45% {
+    transform: translateY(2px);
+  }
+  72% {
+    transform: translate(2px, -8px);
+  }
+}
+@keyframes step-profile {
+  0%,
+  100% {
+    transform: translate(9px, 0);
+  }
+  45% {
+    transform: translate(-10px, 0);
+  }
+  67% {
+    transform: translate(-6px, -8px);
+  }
+  85% {
+    transform: translate(5px, -6px);
+  }
+}
+@keyframes arm-forward {
+  0%,
+  100% {
+    transform: translateY(4px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes arm-profile {
+  0%,
+  100% {
+    transform: translate(10px, -3px) rotate(-20deg);
+  }
+  50% {
+    transform: translate(-7px, 0) rotate(31deg);
+  }
+}
+@keyframes tail-swing {
+  0%,
+  100% {
+    transform: rotate(9deg);
+  }
+  50% {
+    transform: rotate(-13deg);
+  }
+}
+.villager {
+  position: absolute;
+  z-index: 0;
+  translate: -50% -91%;
+  width: clamp(42px, min(13vw, 9vh), 70px);
+  pointer-events: none;
+}
+.villager[data-pose='walk'] {
+  --beat: 0.72s;
+}
+.villager:nth-child(odd)[data-pose='walk'] {
+  --beat: 0.61s;
+}
+#my-actor {
+  transition-timing-function: linear;
+}
+#my-actor[data-free='true'] {
+  pointer-events: none;
+}
+#my-actor[data-free='true']:after {
+  pointer-events: auto;
+}
+#wardrobe .directions {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  margin-top: 7px;
+}
+#wardrobe .directions button {
+  font-size: 18px;
+  padding: 4px 6px;
+  min-width: 30px;
+  border-radius: 9px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #my-actor {
+    transition: none !important;
+  }
+}

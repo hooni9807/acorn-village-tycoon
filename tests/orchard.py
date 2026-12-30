@@ -4,7 +4,7 @@ import os, shutil
 from session import login, ready
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=shutil.which('chromium'))
+    b = pw.chromium.launch(executable_path=os.getenv('CHROME_PATH') or shutil.which('chromium'))
     p = b.new_page(viewport={'width':390,'height':844}, reduced_motion='reduce')
     errors = []
     p.on('pageerror', lambda e: (errors.append(str(e)),print(e)))

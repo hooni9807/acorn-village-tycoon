@@ -1,4 +1,5 @@
 export async function connect(notify, network) {
+  let changing = false
   let key,
     uid,
     poll = 0,
@@ -38,19 +39,32 @@ export async function connect(notify, network) {
   }
   await request('list')
   setInterval(() => {
-    if (key || document.querySelector('#party[open]')) request('list').catch(() => {})
-  }, 1000)
+    if (!changing && (key || document.querySelector('#party[open]')))
+      request('list').catch(() => {})
+  }, 350)
   addEventListener('pagehide', () => {
     if (key) navigator.sendBeacon('/_party', JSON.stringify({ action: 'leave', key }))
   })
   return {
-    async join(room, icon, home) {
-      return (await request('join', { room, icon, home })).seat
+    async join(room, icon, home, create, tag) {
+      changing = true
+      try {
+        return (await request('join', { room, icon, home, create, tag })).seat
+      } finally {
+        changing = false
+      }
     },
     async leave() {
-      await request('leave')
+      changing = true
+      try {
+        await request('leave')
+      } finally {
+        changing = false
+      }
     },
-    presence: (place, emote, home) => request('presence', { place, emote, home }),
+    ready: (ready) => request('ready', { ready }),
+    start: () => request('start'),
+    presence: (place, emote, home, icon) => request('presence', { place, emote, home, icon }),
     help: (peer, plot, rev, crop) => request('help', { peer, plot, rev, crop }),
     hunt: (n, peer, move) => request('hunt', { n, peer, move }),
     festival: (kind, n, peer, move) => request('festival', { kind, n, peer, move }),

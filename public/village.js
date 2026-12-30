@@ -69,7 +69,6 @@ const logLine = (txt) => {
   historyEnd = now() + 3100
 }
 const props = [0, 1, 2, 3, 4, 5].map(Paint.prop)
-const castSprites = [0, 1, 2, 3, 4, 5].map((k) => Art.icon(k))
 function rebuild() {
   const width = innerWidth,
     height = innerHeight
@@ -129,31 +128,8 @@ function animateTown() {
       pixel(x - len, y, len * 2, 1, '#fffcd6dc')
       pixel(x, y - len, len ? 1 : 0, len * 2, '#ffffffaa')
     }
-  const size = Math.round(Math.min(h * 0.087, w * 0.124, 60))
   const visitors = (view ? (w / h < 1 ? 3 : 5) : 2) + (V.staff[2] ? 1 : 0)
-  for (let i = 0; i < visitors; i++) {
-    const dir = i % 2 ? -1 : 1
-    const offset = Math.floor(i / 2) / Math.ceil((visitors - (i % 2)) / 2) + (i % 2 ? 0.51 : 0.08)
-    const f = (time * (w / h < 1 ? 0.055 : 0.032) + offset) % 1
-    const x = (dir === 1 ? f : 1 - f) * (w + size) - size * 0.5
-    const bounce = Math.abs(Math.sin(time * 5 + i))
-    const y = h * (0.523 - 0.009 * dir)
-    ctx.save()
-    ctx.translate(Math.round(x), Math.round(y))
-    ctx.scale(dir, 1)
-    ctx.fillStyle = '#99512759'
-    ctx.beginPath()
-    ctx.ellipse(0, 0, size * 0.34, size * 0.065, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.drawImage(
-      (i === 0 && window.Port?.companion()) || castSprites[i % 6],
-      -Math.round(size * 0.52),
-      -size - Math.round(bounce * 3),
-      size,
-      size,
-    )
-    ctx.restore()
-  }
+  window.stroll?.(time,visitors)
   if (view && window.Port) window.Port.paint(ctx, w, h)
   // 장식은 빈 부지를 차지하지 않는다.
   for (const side of [-1, 1]) {

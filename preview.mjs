@@ -1,4 +1,6 @@
 // 로컬 시연 전용. 호스팅에는 public 폴더만 배포한다.
+import { roster } from './public/party.mjs'
+import { dungeonResult } from './public/dungeon.mjs'
 import { advance, kinds } from './public/festival.mjs'
 import { strike, validHome } from './public/team.mjs'
 import { createServer } from 'node:http'
@@ -7,12 +9,17 @@ import { createReadStream, statSync } from 'node:fs'
 import { extname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('./public/', import.meta.url))
-const rooms = Object.fromEntries(['1', '2', '3'].map((id) => [id, { players: {} }]))
+const rooms = Object.create(null)
+function release(client) {
+  const group = rooms[client.room]
+  delete group.players[client.seat]
+  if (!Object.keys(group.players).length) delete rooms[client.room]
+}
 const clients = new Map()
 const expire = () => {
   for (const [key, s] of clients) {
     if (Date.now() - s.active > 30000) {
-      delete rooms[s.room].players[s.seat]
+      release(s)
       clients.delete(key)
     }
   }
@@ -23,20 +30,62 @@ function update(payload) {
   const { action, key, n, room, icon, place, emote, home, peer, plot, rev, move, crop } = payload
   if (
     (action === 'join' || action === 'presence') &&
-    (!validHome(home) || Object.keys(home).length !== (Object.hasOwn(home, 'honor') ? 6 : 5))
+    (!validHome(home) ||
+      Object.keys(home).length !== 12 ||
+      typeof home.wear !== 'string' ||
+      !/^[0-5][0-3][0-3]$/.test(home.wear) ||
+      !Number.isInteger(home.honor) ||
+      !['idle', 'walk', 'wave', 'water', 'mine', 'fish', 'plant', 'gather', 'attack'].includes(
+        home.action,
+      ) ||
+      ![home.x, home.y, home.gems, home.step].every(Number.isInteger) ||
+      home.x < 8 ||
+      home.x > 92 ||
+      home.y < 32 ||
+      home.y > 90 ||
+      home.gems < 0 ||
+      home.gems > 5 ||
+      home.step < 0 ||
+      home.step > 999999)
   )
     throw Error('INPUT')
   const client = clients.get(key)
   if (client) client.active = Date.now()
   if (action === 'join') {
-    if (!['1', '2', '3'].includes(room) || !['0', '1', '2', '3', '4', '5'].includes(icon))
+    const { create, tag } = payload
+    if (
+      !/^r[1-9][0-9]{0,3}$/.test(room) ||
+      typeof room !== 'string' ||
+      !/^\d$/.test(icon) ||
+      typeof icon !== 'string' ||
+      typeof tag !== 'string' ||
+      !/^[a-f0-9]{16}$/.test(tag) ||
+      home.gems !== 0
+    )
       throw Error('INPUT')
+    if (create) {
+      if (!['fair', 'tree', 'farm', 'hunt', 'dungeon', 'town'].includes(create))
+        throw Error('INPUT')
+      if (rooms[room]) throw Error('STALE')
+      rooms[room] = { topic: create, tag, players: {} }
+    }
+    if (rooms[room]?.tag !== tag || rooms[room].started) throw Error('STALE')
     const uid = randomUUID(),
       secret = randomUUID()
     const { players } = rooms[room]
     const seat = ['0', '1', '2', '3', '4', '5'].find((i) => !players[i])
     if (!seat) throw Error('FULL')
-    players[seat] = { ...home, uid, icon, place: 'tree', emote: '', at: Date.now() }
+    players[seat] = {
+      ...home,
+      joined: Date.now(),
+      ready: false,
+      uid,
+      icon,
+      tag,
+      place: rooms[room].topic,
+      emote: '',
+      at: Date.now(),
+    }
     clients.set(secret, { room, seat, uid, active: Date.now() })
     return { key: secret, uid, seat, rooms }
   }
@@ -45,26 +94,41 @@ function update(payload) {
   const group = rooms[client.room]
   const self = group.players[client.seat]
   self.at = Date.now()
+  if (action === 'ready') {
+    if (group.started || typeof payload.ready !== 'boolean') throw Error('STALE')
+    self.ready = payload.ready
+  }
+  if (action === 'start') {
+    const list = roster(group, Date.now())
+    if (!list || list.host !== client.seat) throw Error('STALE')
+    group.started = list
+  }
+  if (!group.started && ['help', 'hunt', 'play', 'festival'].includes(action)) throw Error('STALE')
   if (action === 'leave') {
     clients.delete(key)
-    delete group.players[client.seat]
+    release(client)
   }
   if (action === 'presence') {
     if (
-      !['tree', 'town', 'farm', 'visit', 'hunt', 'fair', ...kinds].includes(place) ||
+      !['dungeon', 'tree', 'town', 'farm', 'visit', 'hunt', 'fair', ...kinds].includes(place) ||
       !['', 'hello', 'thanks', 'ready'].includes(emote)
     )
       throw Error('INPUT')
-    Object.assign(self, {
-      lots: home.lots,
-      farm: home.farm,
-      honor: home.honor,
-      ack: home.ack,
-      rev: home.rev,
-      armed: home.armed,
-      place,
-      emote,
-    })
+    if (typeof icon !== 'string' || !/^[0-9]$/.test(icon)) throw Error('INPUT')
+    if (
+      home.gems !== self.gems &&
+      (!group.started ||
+        group.cleared ||
+        home.gems !== self.gems + 1 ||
+        place !== 'dungeon' ||
+        home.action !== 'mine')
+    )
+      throw Error('STALE')
+    Object.assign(self, { ...home, icon, place, emote })
+    if (!group.cleared && home.gems > 0) {
+      const result = dungeonResult(group, Date.now())
+      if (result) group.cleared = result
+    }
   }
   if (action === 'help' || action === 'hunt') {
     const other = group.players[peer]
@@ -92,7 +156,13 @@ function update(payload) {
         Date.now() - (last?.at || 0) < 500
       )
         throw Error('STALE')
-      group.hunt = { ...strike(last, move), uid: client.uid, seat: client.seat, peer, at: Date.now() }
+      group.hunt = {
+        ...strike(last, move),
+        uid: client.uid,
+        seat: client.seat,
+        peer,
+        at: Date.now(),
+      }
     }
   }
   if (action === 'festival') {
@@ -156,7 +226,9 @@ createServer(async (req, res) => {
       res.end(JSON.stringify(result))
     } catch (e) {
       res.end(
-        JSON.stringify({ error: ['STALE', 'LOST', 'FULL'].includes(e.message) ? e.message : 'INPUT' }),
+        JSON.stringify({
+          error: ['STALE', 'LOST', 'FULL'].includes(e.message) ? e.message : 'INPUT',
+        }),
       )
     }
     return
@@ -169,4 +241,4 @@ createServer(async (req, res) => {
   }
   res.setHeader('Content-Type', types[extname(path)] || 'application/octet-stream')
   createReadStream(path).pipe(res)
-}).listen(Number(process.env.PORT) || 3000, '0.0.0.0')
+}).listen(Number(process.env.PORT) || 3000, process.env.HOST || '0.0.0.0')

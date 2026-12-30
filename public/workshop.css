@@ -1,0 +1,332 @@
+.equipment.relic-art {
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+#raid .raid-nav button {
+  gap: 4px;
+}
+#raid .gear-chance,
+#raid .next-rate {
+  color: #0f6957;
+}
+#raid .gear-picker {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#raid .gear-picker button {
+  width: clamp(50px, 13%, 73px);
+}
+#raid .gear-picker .next-rate {
+  font-size: 17px;
+}
+#raid .gear-picker .selected .next-rate {
+  color: inherit;
+}
+#raid .forge-chance,
+#raid .pattern-title,
+#raid .material-stock,
+#raid .material-stock span,
+#raid .patterns,
+#raid .relic-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#raid .forge-chance,
+#raid .pattern-title {
+  margin: 14px 0 7px;
+}
+#raid .forge-chance strong {
+  color: #116050;
+}
+#raid .forge-chance small,
+#raid .pattern-title span {
+  color: #78472c;
+}
+.chance-meter,
+.recipe-track {
+  border-radius: 12px;
+  display: flex;
+  overflow: hidden;
+}
+.chance-meter {
+  height: 14px;
+  border: 2px solid #693521;
+}
+.chance-meter i {
+  background: #48bb82;
+}
+.chance-meter i:nth-child(2) {
+  background: #ffcf62;
+}
+.chance-meter i:last-child {
+  background: #f18055;
+}
+#raid .odds {
+  margin: 8px 0 15px;
+}
+#raid .odds span {
+  flex: 1;
+  padding-inline: 3px;
+}
+#raid .patterns {
+  margin: 12px 0 15px;
+}
+#raid .patterns button {
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
+#raid .patterns .equipment {
+  width: 32px;
+}
+.relic-show {
+  --gleam: #ffd576;
+  --aura: #e05c23;
+  background: radial-gradient(ellipse at 20% 45%, #8e4134, #47243e 46%, #251c35 100%);
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  align-items: center;
+  gap: 4%;
+  padding: 13px 4% 15px;
+  text-align: left;
+  border: 3px solid #462333;
+  box-shadow:
+    inset 0 0 0 2px #f2c27091,
+    0 3px #cc935c;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #fff5d7;
+}
+.relic-show.moon-mail {
+  --gleam: #9ef7ff;
+  --aura: #5592fb;
+  background: radial-gradient(ellipse at 20% 45%, #3c80b7, #242e62 46%, #241c37 100%);
+}
+.relic-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: auto;
+  width: min(100%, 172px);
+}
+.relic-stage:before,
+.relic-stage:after {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  border: 1px solid var(--gleam);
+  opacity: 0.65;
+  z-index: -1;
+  box-shadow:
+    0 0 18px var(--aura),
+    inset 0 0 16px var(--aura);
+}
+.relic-stage:after {
+  inset: 0;
+  border: 3px dotted var(--gleam);
+  border-spacing: 8px;
+  opacity: 0.48;
+  animation: orbit-smith 75s linear infinite;
+  box-shadow: none;
+}
+.relic-stage .equipment {
+  width: 91%;
+  filter: drop-shadow(0 4px 1px #251936) drop-shadow(0 0 7px var(--aura));
+  animation: temper 3.2s ease-in-out infinite;
+}
+@keyframes orbit-smith {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes temper {
+  50% {
+    transform: translateY(-4px) rotate(3deg);
+  }
+}
+.relic-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+#raid .relic-copy h3 {
+  font-size: clamp(25px, 7vw, 36px);
+  line-height: 1.1;
+}
+.relic-copy strong,
+.relic-copy small:first-child {
+  color: var(--gleam);
+}
+.relic-copy strong {
+  font-size: 22px;
+  margin-top: 4px;
+}
+.base-stat {
+  font-size: 19px;
+  padding: 3px 9px;
+  background: #150c244d;
+  border-radius: 8px;
+}
+#raid .pattern-title h3 {
+  font-size: 24px;
+}
+#raid .pattern-title span {
+  font-size: 19px;
+  color: #126556;
+}
+#raid .relic-copy small:last-child {
+  color: #fff4dc;
+}
+.recipe-supplies {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.supply {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+  position: relative;
+  border-radius: 13px;
+  background: #fffaf0;
+  padding: 8px 14px 12px 9px;
+  border: 2px solid #dfb688;
+  overflow: hidden;
+}
+.supply .equipment,
+.supply canvas {
+  width: 100%;
+}
+.supply.ready {
+  background: #f5ffe1;
+  border-color: #9ac384;
+}
+.supply .quantity {
+  font-size: 22px;
+  color: #9b4327;
+}
+.ready .quantity {
+  color: #156250;
+}
+.recipe-track {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: #efddba;
+}
+.recipe-track i {
+  background: #f5ac27;
+}
+.ready .recipe-track i {
+  background: #3eae7f;
+}
+#raid .supply small {
+  display: block;
+  color: #795f45;
+}
+#raid .craft-help {
+  display: block;
+  margin: 10px auto 0;
+}
+#raid .relic-controls button {
+  flex: 1;
+}
+#raid .material-stock {
+  margin-top: 12px;
+  padding: 10px 4px 0;
+  border-top: 2px dashed #dcaf76;
+  font-size: 20px;
+}
+#raid .material-stock .equipment {
+  width: 29px;
+}
+#party .drop-guide {
+  color: #ffedb7;
+  font-size: 17px;
+  margin: 7px 5px 0;
+}
+#party .drop-guide summary {
+  cursor: pointer;
+}
+#party .drop-guide p {
+  font-size: 17px;
+  text-align: left;
+  color: #fff7e2;
+  margin: 7px;
+  line-height: 1.25;
+}
+#party .mine-extra {
+  padding: 6px 10px;
+  background: #ffdfa4;
+  border-radius: 10px;
+  font-size: 20px;
+  color: #532443;
+}
+@media (max-width: 600px) {
+  #raid .raid-nav button {
+    flex-direction: column;
+    font-size: clamp(15px, 4.5vw, 19px);
+    gap: 2px;
+  }
+  #raid .raid-nav .equipment {
+    width: 24px;
+  }
+  #raid .gear-picker button {
+    width: 17%;
+  }
+  #raid .patterns button {
+    padding-inline: 2px;
+    font-size: clamp(17px, 5vw, 22px);
+  }
+  #raid .patterns .equipment {
+    width: 27px;
+  }
+  #raid .material-stock {
+    font-size: clamp(15px, 4.4vw, 18px);
+    gap: 2px;
+  }
+  #raid .material-stock span {
+    gap: 2px;
+  }
+  #raid .material-stock .equipment {
+    width: 24px;
+  }
+  .supply {
+    grid-template-columns: 39px 1fr auto;
+    font-size: 21px;
+  }
+  .relic-copy strong {
+    font-size: 19px;
+  }
+  .base-stat {
+    font-size: 17px;
+  }
+  #raid .relic-copy small {
+    font-size: 16px;
+  }
+  #raid .relic-show {
+    grid-template-columns: 37% 1fr;
+  }
+  #raid .major.make-relic {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relic-stage:after,
+  .relic-stage .equipment {
+    animation: none;
+  }
+}

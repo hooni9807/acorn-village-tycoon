@@ -106,7 +106,10 @@
       return
     }
     let cv = node('canvas', 'cover')
-    panel.append(cv)
+    const trail = node('div', 'trail-scene')
+    trail.append(cv)
+    Actors.scene(trail, kind)
+    panel.append(trail)
     scenery = kind
     lastSeason = season()
     Art.paint(cv, kind, lastSeason)
@@ -150,7 +153,8 @@
     if (n === 0) {
       text(paper, '숲지기 토리의 초대', 'div', 'ribbon')
       text(paper, '도토리 마을에 어서 와!', 'h2')
-      text(paper, '').innerHTML = '난 숲지기 토리야. 도토리 한 알로<br>우리 마을의 첫 주문을 채워 볼까?'
+      text(paper, '').innerHTML =
+        '난 숲지기 토리야. 도토리 한 알로<br>우리 마을의 첫 주문을 채워 볼까?'
       const flex = text(paper, '', 'div', 'flex')
       action(flex, '같이 배우기  ›', () => guide(1), 'cta')
       action(flex, '바로 시작', closePanel, '')
@@ -311,6 +315,7 @@
       flex,
       cast ? '낚아채기' : '찌 던지기',
       () => {
+        Actors.act('fish')
         if (!cast) {
           cast = {
             width: area.width,
@@ -397,6 +402,7 @@
           if (!F.energy) return result('힘을 모으는 중이에요. 6초마다 기력이 1씩 차요.')
           if (F.energy === 6) F.rest = now()
           F.energy--
+          Actors.act('mine')
           rock.seen = true
           if (rock.k === 'step') return result('사다리 발견! 더 캐거나 아래층으로 내려가세요.')
           if (rock.k === 'bug') {
@@ -439,7 +445,8 @@
       '',
       get('berry') > 0 && F.energy < 6,
     )
-    text(p, '바위 속 사다리를 찾아요. 5층마다 광물 수확량이 늘어요.', 'small').style.marginTop = '10px'
+    text(p, '바위 속 사다리를 찾아요. 5층마다 광물 수확량이 늘어요.', 'small').style.marginTop =
+      '10px'
   }
   function forest(p) {
     strip(p, ['wood', 'berry', 'herb'])
@@ -453,6 +460,7 @@
           if (now() < F.gate) return
           const n = 2 + Number(travelsWith(2)) + F.tools[2] + (season() === i ? 1 : 0)
           F.gate = now() + 3500
+          Actors.act('gather')
           recordTask('gather')
           gain(k, n)
           let msg = names[k] + ' +' + n
@@ -484,6 +492,7 @@
           () => {
             if (now() < bed.end) return
             gain(bed.k, bed.qty)
+            Actors.act('gather')
             recordTask('crop')
             F.beds[i] = null
             result(names[bed.k] + ' +' + bed.qty)
@@ -499,11 +508,13 @@
             wrap,
             names[k],
             () => {
+              Actors.act('plant')
               F.beds[i] = {
                 k,
                 end:
                   now() +
-                  ([15000, 24000, 36000][j] / (F.rebuilt >= 2 ? 2 : 1)) * (travelsWith(3) ? 0.7 : 1),
+                  ([15000, 24000, 36000][j] / (F.rebuilt >= 2 ? 2 : 1)) *
+                    (travelsWith(3) ? 0.7 : 1),
                 qty: season() === j || season() === 3 ? 4 : 2,
               }
               result(names[k] + ' 씨앗을 심었어요.')
@@ -536,6 +547,7 @@
             return result(name + '와 가족이 됐어요!')
           }
           if (t === -1) {
+            Actors.act('gather')
             gain('herb', -1)
             F.animals[i] = now() + [18000, 30000][i] * (travelsWith(4) ? 0.5 : 1)
             return result('배부르게 먹고 쉬고 있어요.')
@@ -543,6 +555,7 @@
           if (now() >= t) {
             gain(k, 2)
             F.animals[i] = -1
+            Actors.act('gather')
             recordTask('ranch')
             result(names[k] + ' +2')
           }
@@ -594,9 +607,11 @@
           payItems(r)
           F.tools[i]++
           result(
-            ['낚시 성공 구간이 넓어졌어요!', '한 번에 광석을 하나 더 캐요!', '재료를 하나 더 얻어요!'][
-              i
-            ],
+            [
+              '낚시 성공 구간이 넓어졌어요!',
+              '한 번에 광석을 하나 더 캐요!',
+              '재료를 하나 더 얻어요!',
+            ][i],
           )
         },
         n < 2 && can(r),
@@ -610,8 +625,18 @@
       '숲에 편지를 전하다가 달콤한 향을 맡았어.',
       '산딸기 덤불 아래 네 편지를 숨겨 뒀어!',
     ],
-    ['등대지기 마루', 'gem', '달수정을 깎아 등대를 다시 밝히고 싶어.', '빛이 멀리 닿는 건 네 덕분이야.'],
-    ['요리사 밤이', 'pie', '할머니가 해 주시던 숲 파이가 생각나.', '오늘 저녁은 네 자리를 비워 둘게.'],
+    [
+      '등대지기 마루',
+      'gem',
+      '달수정을 깎아 등대를 다시 밝히고 싶어.',
+      '빛이 멀리 닿는 건 네 덕분이야.',
+    ],
+    [
+      '요리사 밤이',
+      'pie',
+      '할머니가 해 주시던 숲 파이가 생각나.',
+      '오늘 저녁은 네 자리를 비워 둘게.',
+    ],
   ]
   function neighbors(p) {
     text(p, '이야기와 선물은 하루에 한 번씩 할 수 있어요.')
@@ -714,7 +739,8 @@
   function mail(p) {
     const today = day()
     const [name, needs] = jobs[(today - 1) % jobs.length]
-    const reward = 40 + Object.entries(needs).reduce((v, [k, n]) => v + n * values[items.indexOf(k)], 0)
+    const reward =
+      40 + Object.entries(needs).reduce((v, [k, n]) => v + n * values[items.indexOf(k)], 0)
     text(p, '오늘의 부탁 · 내일까지 남은 시간', 'p')
     text(p, '', 'div', 'deadline')
     row(

@@ -105,7 +105,7 @@ window.Awards = (() => {
     const current = equipped(),
       count = known.length
     const top = add(body, 'div', 'honor-top')
-    top.append(Paint.friend(S.partyIcon ?? 0))
+    top.append(Actors.sprite())
     const info = add(top, 'div', '')
     add(info, 'small', '', '대표 칭호 · 채널에 표시')
     add(info, 'span', '', title(current) || '칭호를 골라 보세요')

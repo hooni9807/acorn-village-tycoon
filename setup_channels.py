@@ -1,4 +1,5 @@
 """구글 클라우드 셸에서 이 게임 전용 프로젝트에 구글 로그인과 채널을 설정하고 배포한다."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,17 +33,17 @@ def request(url, method="GET", payload=None):
 def check_rules(rules):
     # 다른 앱의 규칙은 덮어쓰지 않는다. 기존 게임 규칙과 잠금 모드만 허용한다.
     expected = json.loads(Path("database.rules.json").read_text())["rules"]
-    before_orchard = json.loads(json.dumps(expected))
-    player = before_orchard["acornRooms"]["$room"]["players"]["$seat"]
-    del player["honor"]
-    player["farm"][".validate"] = player["farm"][".validate"].replace("xepsw", "xeps")
-    before_fair = json.loads(json.dumps(before_orchard))
-    room = before_fair["acornRooms"]["$room"]
-    del room["festival"]
-    room["players"]["$seat"]["place"][".validate"] = "newData.isString() && newData.val().matches(/^(town|farm|tree|visit|hunt)$/)"
-    previous = {"acornRooms": json.loads(json.dumps(before_fair["acornRooms"]).replace(
-        " && auth.token.firebase.sign_in_provider === 'google.com'", ""))}
-    if rules in (expected, before_orchard, before_fair, previous) or (isinstance(rules, dict) and
+    # 0da96de 및 그 이전 세 버전의 게임 전용 규칙 전체를 비교한다.
+    known = {
+        "2247257ef1d2c7e4ddf5a29b140a9b32cb03a6fdc8b2382d513b340fcb6a2398",  # 대기실 추가 전
+        "97fa7884a2da1ced55570d8f6fce53fdcc8c576de70102f3cdd4e6276f952c15",  # 수정 던전의 개인 보상 추가 전
+        "ccd274feadf73a29b461322bd8bb61f361fae5ca934cc0acf7bad438b286e83e",
+        "146a17e092733a656ab7786634c680a48fa532288c82903116a9ae58bb318f22",
+        "a442d98aae591c251f629648a905921b018aa3909e4db5b307b8aa77fd668efc",
+        "5d7bcbbb16dbe251621dc858f4c01b31f3f8d8e3c263dd2008eb502eec9b9107",
+    }
+    encoded = json.dumps(rules, sort_keys=True, separators=(",", ":")).encode()
+    if rules == expected or hashlib.sha256(encoded).hexdigest() in known or (isinstance(rules, dict) and
                             set(rules) <= {".read", ".write"} and
                             all(value in (False, "false") for value in rules.values())):
         return

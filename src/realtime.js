@@ -1,3 +1,5 @@
+import { roster } from '../public/party.mjs'
+import { dungeonResult } from '../public/dungeon.mjs'
 import { advance } from '../public/festival.mjs'
 import { strike } from '../public/team.mjs'
 import { initializeApp } from 'firebase/app'
@@ -87,7 +89,12 @@ export async function connect(notify, network) {
     if (connected && active) {
       const seat = active
       try {
+        // onDisconnect가 자리를 지운 경우 같은 방과 계정으로만 복구한다.
+        const previous = (await get(seat.path)).val()
+        if (!previous)
+          Object.assign(seat.profile, { joined: serverTimestamp(), ready: false, gems: 0 })
         await set(seat.path, { ...seat.profile, at: serverTimestamp() })
+        seat.profile.joined = (await get(seat.path)).child('joined').val()
         if (active === seat) await onDisconnect(seat.path).remove()
       } catch {
         active = null
@@ -98,22 +105,47 @@ export async function connect(notify, network) {
   })
   return {
     uid,
-    async join(room, icon, home) {
+    async join(room, icon, home, create, tag) {
       if (!connected) throw Error('OFFLINE')
       const seats = state[room]?.players || {}
-      for (let i = 0; i < 6; i++) {
+      const mine = Object.keys(seats).find((i) => seats[i]?.uid === uid)
+      for (let i = 0; i < (create ? 1 : 6); i++) {
+        if (!create && mine != null && String(i) !== mine) continue
         const existing = seats[i]
-        if (existing && existing.uid !== uid && Date.now() + offset - existing.at < 90000) continue
+        if (
+          !create &&
+          existing &&
+          existing.uid !== uid &&
+          Date.now() + offset - existing.at < 90000
+        )
+          continue
         const seat = String(i)
         const path = ref(db, 'acornRooms/' + room + '/players/' + seat)
-        const profile = { ...home, icon, place: 'tree', emote: '', uid }
+        const previous = !create && existing?.uid === uid ? existing : null
+        const profile = {
+          ...home,
+          joined: previous?.joined ?? serverTimestamp(),
+          ready: previous?.ready ?? false,
+          icon,
+          tag,
+          place: create || state[room]?.topic,
+          emote: '',
+          uid,
+        }
         try {
-          await set(path, { ...profile, at: serverTimestamp() })
+          const player = { ...profile, at: serverTimestamp() }
+          if (create)
+            await set(ref(db, 'acornRooms/' + room), { topic: create, tag, players: { 0: player } })
+          else await set(path, player)
         } catch (err) {
-          if (err.code === 'PERMISSION_DENIED') continue
+          if (err.code === 'PERMISSION_DENIED') {
+            if (create || tag !== state[room]?.tag) throw Error('STALE')
+            continue
+          }
           throw err
         }
         try {
+          profile.joined = (await get(path)).child('joined').val()
           await onDisconnect(path).remove()
         } catch (e) {
           await remove(path).catch(() => {})
@@ -130,12 +162,46 @@ export async function connect(notify, network) {
       if (last && connected) {
         await remove(last.path)
         await onDisconnect(last.path).cancel()
+        // 마지막 참가자가 나갔을 때만 규칙이 방 삭제를 허용한다.
+        if (!Object.values(state[last.room]?.players || {}).some(Boolean))
+          await remove(ref(db, 'acornRooms/' + last.room)).catch(() => {})
       }
     },
-    async presence(place, emote, home) {
+    async presence(place, emote, home, icon) {
       if (!active || !connected) return
-      Object.assign(active.profile, { ...home, place, emote })
+      Object.assign(active.profile, { ...home, place, emote, icon })
       await set(active.path, { ...active.profile, at: serverTimestamp() })
+    },
+    async ready(ready) {
+      if (!active || !connected) throw Error('OFFLINE')
+      const { path, profile } = active
+      await set(path, { ...profile, ready, at: serverTimestamp() })
+      profile.ready = ready
+    },
+    async start() {
+      if (!active || !connected) throw Error('OFFLINE')
+      const { room, seat, profile } = active
+      const list = roster(state[room], Date.now() + offset)
+      if (!list || list.host !== seat || list.tag !== profile.tag) throw Error('STALE')
+      const result = await runTransaction(
+        ref(db, 'acornRooms/' + room + '/started'),
+        (previous) => (previous ? undefined : list),
+        { applyLocally: false },
+      )
+      if (!result.committed) throw Error('STALE')
+    },
+    async finish() {
+      if (!active || !connected) throw Error('OFFLINE')
+      const group = state[active.room]
+      if (!group || group.cleared || group.tag !== active.profile.tag) return
+      const result = dungeonResult(group, Date.now() + offset)
+      if (!result || result[active.seat] !== uid) return
+      // 로컬 예상 결과로 지급하지 않고 서버가 승인한 명단만 구독자에게 전달한다.
+      await runTransaction(
+        ref(db, 'acornRooms/' + active.room + '/cleared'),
+        (previous) => (previous ? undefined : result),
+        { applyLocally: false },
+      )
     },
     async help(peer, plot, rev, crop) {
       if (!active || !connected) throw Error('OFFLINE')
@@ -171,7 +237,14 @@ export async function connect(notify, network) {
         path,
         (prev) => {
           if ((prev?.n || 0) !== n) return
-          return advance(kind, prev, { uid, seat, peer }, move, Date.now() + offset, serverTimestamp())
+          return advance(
+            kind,
+            prev,
+            { uid, seat, peer },
+            move,
+            Date.now() + offset,
+            serverTimestamp(),
+          )
         },
         { applyLocally: false },
       )

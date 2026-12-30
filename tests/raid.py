@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 from session import login, ready
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path=shutil.which('chromium'))
+    browser = p.chromium.launch(executable_path=os.getenv('CHROME_PATH') or shutil.which('chromium'))
     a = browser.new_page(viewport={'width':390,'height':844})
     errors=[]
     a.on('pageerror',lambda e: errors.append(str(e)))

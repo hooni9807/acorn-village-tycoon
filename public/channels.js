@@ -1,13 +1,24 @@
+import { members as liveMembers, roster } from './party.mjs'
+import { goal, grantDungeonReward, rewardText, receipt } from './dungeon.mjs'
+import { createSquare } from './square.js'
 import { createFair } from './fair.js'
 import { games, kinds } from './festival.mjs'
 import { encounter } from './team.mjs'
 // 개인 저장 데이터를 공유하지 않고 방문에 필요한 배치와 밭 상태만 공개한다.
 const pane = document.querySelector('#party')
 const launch = document.querySelector('#to-party')
-const rooms = ['', '새싹 언덕', '노을 호수', '달빛 정원']
-const avatars = ['토리', '루루', '마루', '밤이', '콩이', '두부']
+const avatars = Actors.names
+const activities = {
+  fair: ['숲속 축제', '미니게임 5종', 'star'],
+  dungeon: ['수정 던전', '광맥 동시 채굴', 'gem'],
+  tree: ['별나무', '함께 키우기', 'herb'],
+  hunt: ['협동 토벌', '보스 5단계', 'pick'],
+  farm: ['농장 돕기', '심기와 수확', 'carrot'],
+  town: ['마을 방문', '친구네 구경', 'compass'],
+}
 const messages = { hello: '안녕!', thanks: '고마워!', ready: '내가 도울게!' }
 const places = {
+  dungeon: '수정 던전',
   fair: '축제 광장',
   ...Object.fromEntries(kinds.map((k) => [k, games[k][0]])),
   tree: '별나무',
@@ -26,7 +37,7 @@ const steps = [
   '햇빛 모으기',
   '함께 수확',
 ]
-const requested = location.hash.match(/^#channel=([123])$/)?.[1]
+const requested = location.hash.match(/^#channel=(r[1-9][0-9]{0,3})-([a-f0-9]{16})$/)
 const label = document.createElement('span')
 launch.lastChild.replaceWith(label)
 let api,
@@ -38,7 +49,13 @@ let api,
   seat,
   offset = 0,
   all = {},
-  icon = String(S.partyIcon ?? 0)
+  creating = false,
+  topic = 'fair',
+  channelTag = '',
+  mining = false
+let solo, motion
+const world = createSquare((x, y) => travel('walk', x, y), mine)
+
 let hintText = '',
   warning = '',
   signature = '',
@@ -64,8 +81,7 @@ function button(parent, text, handler, cls = '', enabled = true) {
 }
 const fair = createFair(el, button)
 const current = () => all[room]?.tree || { n: 0 }
-const players = (id) =>
-  Object.entries(all[id]?.players || {}).filter(([, p]) => p && Date.now() + offset - p.at < 90000)
+const players = (id) => liveMembers(all[id], Date.now() + offset)
 let talking = false
 let mode = 'fair',
   target = '',
@@ -92,6 +108,8 @@ function snapshot() {
     ).join('')
   }
   return {
+    ...motion,
+    wear: Actors.profile().wear,
     farm,
     honor: window.Awards?.equipped() || 0,
     lots: V.lots.join(''),
@@ -136,7 +154,8 @@ function updateHome() {
       return
     }
     ack = rev
-    report = avatars[data.players[work.seat].icon] + ' 친구가 ' + (work.plot + 1) + '번 밭을 도왔어요!'
+    report =
+      avatars[data.players[work.seat].icon] + ' 친구가 ' + (work.plot + 1) + '번 밭을 도왔어요!'
     say(report)
     presence(true)
   }
@@ -156,10 +175,15 @@ function battleUpdate() {
       S.raid.shards++
       S.teamWins = (S.teamWins || 0) + 1
       result = '토벌 성공! ' + gold + '골드 · 보호석 1개 획득'
+      const loot = Raid.dungeonLoot(S.raid)
+      if (loot.length) result += ' · ' + loot.join(' · ')
+      dispatchEvent(new Event('dungeon-reward'))
       say(result)
     } else
       result =
-        h.hp <= 0 ? '토벌 성공! 다음 전투에 참여해 보세요.' : '원정대가 쓰러졌어요. 강타를 막아 보세요.'
+        h.hp <= 0
+          ? '토벌 성공! 다음 전투에 참여해 보세요.'
+          : '원정대가 쓰러졌어요. 강타를 막아 보세요.'
     fought = false
   }
   lastBattle = h.n
@@ -210,6 +234,11 @@ function visit(root, list) {
         own ? names[state] : crops[state][0],
         () =>
           perform(async () => {
+            travel(
+              { p: 'water', s: 'gather', e: 'plant' }[state],
+              25 + (i % 3) * 24,
+              48 + Math.floor(i / 3) * 29,
+            )
             pending = { key, rev: p.rev, at: Date.now() }
             report = '농장 주인의 확인을 기다리고 있어요.'
             try {
@@ -284,7 +313,12 @@ function battle(root, list) {
         : h?.uid === uid
           ? '친구 차례예요.'
           : '내 차례예요!'
-  el(root, 'p', 'caption' + (warn ? ' danger' : ''), (finished && result ? result + ' · ' : '') + prompt)
+  el(
+    root,
+    'p',
+    'caption' + (warn ? ' danger' : ''),
+    (finished && result ? result + ' · ' : '') + prompt,
+  )
   if (myWeapon < 0) {
     button(
       root,
@@ -310,6 +344,7 @@ function battle(root, list) {
     const actions = el(root, 'div', 'battle-actions')
     const action = (move) =>
       perform(async () => {
+        travel(move === 'guard' ? 'wave' : 'attack')
         await api.hunt(n, friend[0], move)
         beep()
       })
@@ -334,7 +369,8 @@ function battle(root, list) {
     'fine',
     '번갈아 싸워요. 방어하면 피해를 막고 다음 공격이 강해져요. 승리 보상은 보호석 1개와 ' +
       (80 + stage * 40) +
-      '골드예요.',
+      '골드예요. ' +
+      Raid.lootGuide,
   )
 }
 function waitHunt() {
@@ -343,6 +379,11 @@ function waitHunt() {
 }
 
 function reset() {
+  solo = undefined
+  mining = false
+  channelTag = ''
+  world.sync([], uid, '', null, false)
+
   mode = 'fair'
   target = ''
   lastBattle = 0
@@ -365,14 +406,22 @@ function receive(data, id, skew) {
   all = data
   uid = id
   offset = skew
-  if (room && (!uid || (!busy && connected && all[room]?.players?.[seat]?.uid !== uid))) {
+  if (
+    room &&
+    (!uid ||
+      (!busy &&
+        connected &&
+        (all[room]?.tag !== channelTag || all[room]?.players?.[seat]?.uid !== uid)))
+  ) {
     reset()
     warning = '자리가 비었어요. 다시 입장하세요.'
   }
-  if (room) {
+  if (room && all[room]?.players?.[seat]?.uid === uid) {
+    if (!mining) motion.gems = all[room].players[seat].gems
     updateHome()
     battleUpdate()
-    fair.settle(all[room]?.festival, room, seat)
+    settleDungeon()
+    fair.settle(all[room]?.festival, room, seat, channelTag)
     const tree = current()
     if (tree.n > lastN) {
       if (tree.uid === uid) participated = true
@@ -397,7 +446,7 @@ function receive(data, id, skew) {
 function online(ok, msg) {
   connected = ok
   if (msg) warning = msg
-  else if (ok) warning = ''
+  else if (ok && warning === '접속 상태를 다시 확인하고 있어요.') warning = ''
   paint()
 }
 async function connect() {
@@ -442,11 +491,11 @@ function place() {
 function presence(force = false) {
   if (!room || !api || !connected || busy) return
   const home = snapshot(),
-    out = JSON.stringify(home)
+    out = JSON.stringify([home, Actors.profile().icon])
   if (!force && lastPlace === place() && outgoing === out) return
   outgoing = out
   lastPlace = place()
-  api.presence(lastPlace, emote, home).catch(() => {
+  api.presence(lastPlace, emote, home, Actors.profile().icon).catch(() => {
     lastPlace = ''
     warning = '접속 상태를 다시 확인하고 있어요.'
     paint()
@@ -459,12 +508,151 @@ pane.addEventListener('close', () => {
 })
 setInterval(() => presence(true), 25000)
 setInterval(() => {
+  if (room && !all[room]?.cleared && totalGems() >= goal) settleDungeon()
+}, 3000)
+setInterval(() => {
   if (room) {
     presence()
     if (pending) updateHome()
   }
 }, 600)
+addEventListener('outfit', () => {
+  paint()
+  presence()
+})
+addEventListener('actor-work', (e) => {
+  if (room && !pane.open) travel(e.detail)
+})
+document.addEventListener('keydown', (e) => {
+  if ((!solo && (!room || !connected)) || !pane.open || busy || !world.area.isConnected) return
+  Actors.controls(e, (dx, dy) => {
+    const x = Math.max(8, Math.min(92, motion.x + dx * 9))
+    const y = Math.max(32, Math.min(90, motion.y + dy * 12))
+    if (x !== motion.x || y !== motion.y) travel('walk', x, y)
+  })
+})
+function travel(action, x = motion.x, y = motion.y) {
+  if (!solo && (!room || !connected)) return
+  Object.assign(motion, { x, y, action, step: (motion.step + 1) % 1000000 })
+  syncWorld()
+  presence()
+}
+let finishing
+function award(group, key, id) {
+  if (grantDungeonReward(S, key, group, id, Raid.dungeonLoot)) {
+    dispatchEvent(new Event('dungeon-reward'))
+    const loot = receipt(S, key, group.tag)
+    say('수정 던전 성공! ' + rewardText + (loot.length ? ' · ' + loot.join(' · ') : ''))
+  }
+}
+function settleDungeon() {
+  const group = all[room]
+  if (!room || !group || group.tag !== channelTag || group.players?.[seat]?.uid !== uid) return
+  if (group.cleared) {
+    if (warning === '던전 완료 기록을 다시 확인하고 있어요.') warning = ''
+    award(group, room, uid)
+    return
+  }
+  // 다른 참가자의 최종 채굴이 늦게 도착하거나 마지막 채굴자가 끊겨도 완료를 확인한다.
+  if (
+    !api?.finish ||
+    !connected ||
+    !group.players[seat].gems ||
+    totalGems() < goal ||
+    finishing === group.tag
+  )
+    return
+  finishing = group.tag
+  api
+    .finish()
+    .catch(() => {
+      if (channelTag === group.tag && !all[room]?.cleared) {
+        warning = '던전 완료 기록을 다시 확인하고 있어요.'
+        paint()
+      }
+    })
+    .finally(() => {
+      if (finishing === group.tag) finishing = undefined
+    })
+}
+function totalGems() {
+  if (solo) return motion.gems
+  if (all[room]?.cleared) return goal
+  return players(room).reduce((sum, [, p]) => sum + p.gems, 0)
+}
+function canMine() {
+  if (busy || mining || totalGems() >= goal) return false
+  return !!solo || (connected && !!all[room]?.started && motion.gems < 5)
+}
+async function mine(x, y) {
+  if ((!solo && !room) || mode !== 'dungeon' || !canMine()) return
+  // 같은 광맥에서도 자리 순서에 따라 양옆으로 나눠 선다.
+  const side = (Number(seat) % 2 === 0 ? 1 : -1) * (x === 80 ? -1 : 1)
+  x += side * 10
+  y = Math.min(90, y + 6 + Math.floor(+seat / 2) * 6)
+  const turn = motion
+  mining = true
+  warning = ''
+  turn.gems++
+  Object.assign(turn, { x, y, action: 'mine', step: (turn.step + 1) % 1000000 })
+  syncWorld()
+  try {
+    if (solo) {
+      if (turn.gems === goal) {
+        solo.cleared = { tag: solo.tag, 0: 'self' }
+        award(solo, 'solo', 'self')
+        paint()
+      }
+    } else await api.presence('dungeon', emote, snapshot(), Actors.profile().icon)
+    if (room && motion === turn) settleDungeon()
+    beep()
+  } catch {
+    turn.gems = all[room]?.players?.[seat]?.gems || 0
+    warning = '채굴 기록을 다시 확인해 주세요.'
+    paint()
+  }
+  setTimeout(() => {
+    if (turn === motion) {
+      mining = false
+      paint()
+    }
+  }, 1050)
+}
+function syncWorld() {
+  if (solo)
+    world.sync([['0', { ...Actors.profile(), uid: 'self' }]], 'self', mode, motion, canMine())
+  else world.sync(players(room), uid, mode, motion, canMine())
+  const card = pane.querySelector('.mine-card')
+  if (mode !== 'dungeon' || !card) return
+  const n = Math.min(totalGems(), goal)
+  const cleared = !!(solo || all[room])?.cleared
+  const paid = receipt(S, solo ? 'solo' : room, channelTag)
+  card.querySelector('h3').textContent = '수정 던전 · ' + n + ' / ' + goal
+  card.querySelector('progress').value = n
+  const message = cleared
+    ? paid
+      ? '탐험 성공! 내 보상을 받았어요.'
+      : '탐험 완료 · 이번에는 채굴에 참여하지 않았어요.'
+    : n === goal
+      ? '참여자와 보상을 확인하고 있어요.'
+      : solo
+        ? '광맥을 눌러 수정 10개를 모으세요.'
+        : motion.gems === 5
+          ? '내 몫을 다 캤어요. 친구가 모을 차례예요.'
+          : '한 명당 최대 5개 · 1개 이상 캐고 완료까지 함께해요.'
+  const caption = card.querySelector('p')
+  if (caption.textContent !== message) caption.textContent = message
+  const reward = card.querySelector('.mine-reward')
+  reward.hidden = cleared && !paid
+  reward.querySelector('span').textContent = (paid ? '획득  ' : '1인당  ') + rewardText
+  const extra = card.querySelector('.mine-extra')
+  const label = paid?.length ? '추가 획득 · ' + paid.join(' / ') : ''
+  if (extra.textContent !== label) extra.textContent = label
+  extra.hidden = !label
+  card.classList.toggle('won', cleared)
+}
 function react(code) {
+  travel('wave')
   emote = code
   presence(true)
   clearTimeout(timer)
@@ -493,16 +681,35 @@ async function perform(fn) {
     presence()
   }
 }
-function join(id) {
+function join(id, create, tag) {
   perform(async () => {
-    const selected = await api.join(id, icon, snapshot())
+    const start = create || all[id]?.topic
+    if (!start || (!create && tag !== all[id]?.tag)) throw Error('STALE')
+    motion = { x: 24, y: 74, step: 0, action: 'idle', gems: 0 }
+    let selected
+    for (let attempt = 0; ; attempt++) {
+      try {
+        selected = await api.join(id, Actors.profile().icon, snapshot(), create, tag)
+        break
+      } catch (e) {
+        if (!create || e.message !== 'STALE' || attempt >= 4) throw e
+        id = 'r' + (+id.slice(1) + 1)
+      }
+    }
     room = id
     seat = selected
+    channelTag = tag
+    mode = start
+    creating = false
+    motion.x = [24, 76, 41, 59, 13, 87][+seat]
+    motion.y = [75, 75, 54, 82, 49, 49][+seat]
+    motion.step++
+    motion.gems = all[id]?.players?.[seat]?.gems || 0
+    settleDungeon()
     fair.join(all[id]?.festival)
     lastN = current().n
     lastBattle = all[id]?.hunt?.n || 0
     hintText = ''
-    S.partyIcon = Number(icon)
     save()
     pane.scrollTop = 0
   })
@@ -522,6 +729,11 @@ function contribute() {
     peer = players(room).find(([, p]) => p.uid !== uid)
   if (!peer || tree.uid === uid) return
   perform(async () => {
+    travel(
+      ['plant', 'water', 'wave', 'plant', 'water', 'gather', 'wave', 'gather'][tree.n % 8],
+      seat % 2 ? 65 : 35,
+      70,
+    )
     await api.play(tree.n, peer[0])
     beep()
   })
@@ -530,49 +742,281 @@ function waiting() {
   const t = current()
   return Math.max(0, (t.at || 0) + (t.n % 8 === 0 ? 4500 : 600) - Date.now() - offset)
 }
-function drawLobby(root) {
-  el(root, 'h3', '', '함께할 동물을 골라요')
-  const friends = el(root, 'div', 'friends')
-  avatars.forEach((name, i) => {
-    const b = button(
-      friends,
-      name,
+function activeRooms() {
+  return Object.keys(all)
+    .filter(
+      (id) => /^r[1-9][0-9]{0,3}$/.test(id) && players(id).length && activities[all[id]?.topic],
+    )
+    .sort((a, b) => +a.slice(1) - b.slice(1))
+}
+function newTag() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)), (v) =>
+    v.toString(16).padStart(2, '0'),
+  ).join('')
+}
+function createRoom() {
+  let i = 1
+  while (players('r' + i).length) i++
+  join('r' + i, topic, newTag())
+}
+function startSolo() {
+  reset()
+  warning = ''
+  mode = 'dungeon'
+  channelTag = newTag()
+  solo = { tag: channelTag }
+  seat = '0'
+  motion = { x: 30, y: 78, step: 0, action: 'idle', gems: 0 }
+  pane.scrollTop = 0
+  paint()
+}
+function activityIcon(key) {
+  if (key !== 'dungeon' && key !== 'hunt') return Art.icon(activities[key][2])
+  const img = new Image()
+  img.alt = ''
+  img.className = 'activity-icon'
+  img.src = key === 'hunt' ? 'art/sun-blade.svg' : 'art/vein.svg'
+  return img
+}
+function soloChoices(root) {
+  const options = el(root, 'div', 'solo-choices')
+  for (const [key, title, note, fn] of [
+    ['dungeon', '수정 던전', '수정 10개 채굴', startSolo],
+    [
+      'hunt',
+      '보스 토벌',
+      '5단계 도전',
       () => {
-        icon = String(i)
+        pane.close()
+        document.querySelector('.raid-launch').click()
+      },
+    ],
+  ]) {
+    const b = button(options, '', fn, 'solo-' + key)
+    b.append(activityIcon(key))
+    const label = el(b, 'span', '', title)
+    el(label, 'small', '', note)
+  }
+}
+function soloRoom(root) {
+  root.append(world.area)
+  mineCard(root)
+  const tools = el(root, 'div', 'party-tools')
+  button(
+    tools,
+    '방 목록',
+    () => {
+      reset()
+      paint()
+    },
+    'exit',
+  )
+  if (solo.cleared) button(tools, '다시 도전', startSolo, 'green replay')
+}
+function drawLobby(root) {
+  const profile = Actors.profile()
+  const intro = el(root, 'div', 'room-intro')
+  intro.append(Actors.sprite())
+  const name = el(intro, 'div', '', avatars[profile.icon])
+  el(name, 'small', '', '내 캐릭터')
+  button(intro, '꾸미기', Actors.dress, 'customize')
+  if (creating) {
+    const heading = el(root, 'div', 'room-heading')
+    el(heading, 'h3', '', '어디로 떠날까요?')
+    button(
+      heading,
+      '목록',
+      () => {
+        creating = false
         paint()
       },
-      'avatar',
+      'back-list',
     )
-    b.prepend(Paint.friend(i))
-    b.ariaPressed = String(icon === String(i))
-  })
-  el(root, 'p', 'caption', '친구와 같은 채널에서 축제와 협동 토벌을 즐겨요.')
-  for (let i of ['1', '2', '3']) {
-    let n = players(i).length
-    const line = el(root, 'div', 'room-row' + (requested === i ? ' invited' : ''))
-    line.append(Paint.item([0, 4, 3, 9][i]))
-    const name = el(line, 'div', '', '' + i + '채널 · ' + rooms[i])
-    el(
-      name,
-      'small',
-      '',
-      connected ? (requested === i ? '초대받은 채널 · ' : '') + n + ' / 6명' : '접속 확인 중',
-    )
+    const grid = el(root, 'div', 'activities')
+    for (const [id, [label, info]] of Object.entries(activities)) {
+      const b = button(
+        grid,
+        '',
+        () => {
+          topic = id
+          paint()
+        },
+        'activity-' + id,
+      )
+      b.ariaPressed = String(topic === id)
+      b.append(activityIcon(id))
+      const block = el(b, 'span', '', label)
+      el(block, 'small', '', info)
+    }
     button(
-      line,
-      n === 6 ? '가득 참' : '입장',
-      () => join(i),
-      'green enter',
-      !!api && connected && !busy && n < 6,
+      root,
+      activities[topic][0] + ' 방 만들기',
+      createRoom,
+      'green create-room',
+      !!api && connected && !busy,
     )
+  } else {
+    el(root, 'h3', 'solo-heading', '혼자 도전')
+    soloChoices(root)
+    const ids = activeRooms()
+    const heading = el(root, 'div', 'room-heading')
+    el(heading, 'h3', '', '멀티플레이 · 방 ' + ids.length + '개')
+    button(
+      heading,
+      '＋ 방 만들기',
+      () => {
+        creating = true
+        paint()
+      },
+      'green new-room',
+      !!api && connected && !busy,
+    )
+    if (!ids.length && connected) {
+      const empty = el(root, 'div', 'no-room', '아직 열린 방이 없어요')
+      empty.prepend(Art.icon('compass'))
+      el(empty, 'small', '', '먼저 활동을 골라 친구를 맞아 보세요.')
+    }
+    if (requested && connected && all[requested[1]]?.tag !== requested[2])
+      el(root, 'p', 'caption', '초대받은 방은 이미 닫혔어요.')
+    for (const id of ids) {
+      const { topic, tag, started } = all[id]
+      const n = players(id).length
+      const invited = requested?.[1] === id && requested[2] === tag
+      const line = button(
+        root,
+        '',
+        () => join(id, null, tag),
+        'room-row enter' + (invited ? ' invited' : ''),
+        !!api && connected && !busy && n < 6 && !started,
+      )
+      line.append(activityIcon(topic))
+      const name = el(line, 'div', '', activities[topic][0])
+      el(
+        name,
+        'small',
+        '',
+        (invited ? '초대 · ' : '') + '채널 ' + id.slice(1) + ' · ' + n + ' / 6명',
+      )
+      el(line, 'span', 'enter-label', started ? '진행 중' : n === 6 ? '가득 참' : '입장 ›')
+    }
   }
   if (!api && !connecting) button(root, '다시 연결', connect, 'retry')
   el(
     root,
     'small',
     'fine',
-    '입장하면 칭호와 마을 배치, 밭 상태를 공개하고 친구의 농장 도움을 받아요. 골드와 장비는 각자 보관해요.',
+    '최대 6명 · 참여하면 캐릭터와 위치, 칭호, 마을 배치와 밭 상태를 공유해요.',
   )
+}
+function mineCard(root) {
+  const card = el(root, 'div', 'mine-card')
+  el(card, 'h3')
+  el(card, 'progress').max = goal
+  const reward = el(card, 'div', 'mine-reward')
+  reward.append(Art.icon('gem'))
+  el(reward, 'span')
+  el(card, 'div', 'mine-extra').role = 'status'
+  el(card, 'p', 'caption').role = 'status'
+  const info = el(card, 'details', 'drop-guide')
+  el(info, 'summary', '', '추가 보상 확률 · 제작소 안내')
+  el(
+    info,
+    'p',
+    '',
+    '무기와 방어구는 각각 ' +
+      Raid.equipmentChance +
+      '%예요. 보유하지 않은 일반 장비 중 하나를 받고, 해당 종류를 모두 보유하면 보호석 1개를 받아요.',
+  )
+  el(
+    info,
+    'p',
+    '',
+    Object.values(Raid.materials)
+      .map((m) => m.name + ' ' + m.chance + '%')
+      .join(' · ') + '예요. 네 가지 보상은 개인별로 각각 추첨해요.',
+  )
+  el(
+    info,
+    'p',
+    '',
+    '토벌 → 제작소에서 소재와 달수정으로 전용 장비를 만들 수 있어요. 보스 토벌에 성공해도 같은 확률로 추가 보상을 받아요.',
+  )
+}
+function drawWaiting(root) {
+  const group = all[room]
+  const list = players(room)
+  const host = list[0]?.[0] === seat
+  const ready = !!group.players?.[seat]?.ready
+  const guests = list.slice(1)
+  const count = guests.filter(([, p]) => p.ready).length
+  const canStart = !!roster(group, Date.now() + offset)
+  const head = el(root, 'div', 'assembly ' + group.topic)
+  head.append(activityIcon(group.topic))
+  const text = el(head, 'div')
+  el(text, 'strong', '', '원정대 대기실')
+  el(text, 'small', '', activities[group.topic][1] + ' · 2~6명')
+  el(head, 'span', '', guests.length ? '준비 ' + count + ' / ' + guests.length : '모집 중')
+  const grid = el(root, 'div', 'seat-grid')
+  for (let i = 0; i < 6; i++) {
+    const pair = list[i]
+    if (!pair) {
+      const open = el(grid, 'div', 'party-seat vacant')
+      el(open, 'span', '', '＋')
+      el(open, 'small', '', '빈자리')
+      continue
+    }
+    const [k, p] = pair
+    const me = k === seat
+    const card = el(
+      grid,
+      'div',
+      'party-seat' + (me ? ' mine' : '') + (i === 0 ? ' leader' : p.ready ? ' confirmed' : ''),
+    )
+    card.append(Actors.sprite(p))
+    el(card, 'span', '', titleFor(k, p) + (me ? ' · 나' : ''))
+    el(card, 'small', '', i === 0 ? '★ 방장' : p.ready ? '✓ 준비 완료' : '준비 중')
+  }
+  const prompt = el(
+    root,
+    'p',
+    'team-hint',
+    !guests.length
+      ? '초대 링크를 보내 친구를 불러 보세요.'
+      : host
+        ? canStart
+          ? '모두 준비됐어요. 출발해 볼까요?'
+          : '친구들이 모두 준비하면 시작할 수 있어요.'
+        : ready
+          ? '준비 완료! 방장이 시작하면 함께 입장해요.'
+          : '준비를 누르면 방장에게 알려드려요.',
+  )
+  prompt.role = 'status'
+  if (group.topic === 'hunt' && list.some(([, p]) => !p.armed))
+    el(
+      root,
+      'small',
+      'fine',
+      '토벌은 무기를 착용한 2명이 필요해요. 접기 → 토벌에서 장착할 수 있어요.',
+    )
+  if (host)
+    button(
+      root,
+      '시작',
+      () => perform(() => api.start()),
+      'green start-room',
+      canStart && !busy && connected,
+    )
+  else {
+    const b = button(
+      root,
+      ready ? '준비 취소' : '준비',
+      () => perform(() => api.ready(!ready)),
+      'ready-up' + (ready ? '' : ' green'),
+      !busy && connected,
+    )
+    b.ariaPressed = String(ready)
+  }
+  partyTools(root)
 }
 function drawRoom(root) {
   const tree = current(),
@@ -580,13 +1024,16 @@ function drawRoom(root) {
     others = players(room),
     next = tree.uid !== uid
   const complete = tree.n > 0 && n === 0 && waiting() > 0
+  if (others.length < 2)
+    el(root, 'p', 'message', '혼자 남았어요. 다른 친구와 플레이하려면 채널을 나가 새 방을 여세요.')
   const menus = el(root, 'div', 'party-modes')
   for (const [id, name] of Object.entries({
     fair: '축제',
+    dungeon: '던전',
     tree: '별나무',
-    town: '마을 방문',
-    farm: '농장 돕기',
-    hunt: '협동 토벌',
+    town: '방문',
+    farm: '농장',
+    hunt: '토벌',
   })) {
     const b = button(menus, name, () => selectMode(id), 'mode-' + id)
     b.ariaPressed = String(mode === id || (id === 'fair' && kinds.includes(mode)))
@@ -596,6 +1043,7 @@ function drawRoom(root) {
     target = others.find(([, p]) => p.uid !== uid)?.[1].uid || ''
     report = ''
   }
+  root.append(world.area)
   const list = el(root, 'div', 'party-list')
   for (const [key, p] of others) {
     const mine = key === seat
@@ -621,7 +1069,7 @@ function drawRoom(root) {
       : !visiting && kinds.includes(p.place)
         ? '같이 놀기'
         : '친구 방문'
-    person.append(Paint.friend(+p.icon))
+    person.append(Actors.sprite(p))
     const honor = window.Awards?.title(p.honor)
     if (honor) el(person, 'em', 'member-title', honor)
     el(person, 'span', '', titleFor(key, p) + (mine ? ' · 나' : ''))
@@ -629,7 +1077,8 @@ function drawRoom(root) {
       person,
       'small',
       p.emote ? 'speaking' : '',
-      messages[p.emote] || (mode === 'hunt' ? (p.armed ? '준비 완료' : '무기 필요') : places[p.place]),
+      messages[p.emote] ||
+        (mode === 'hunt' ? (p.armed ? '준비 완료' : '무기 필요') : places[p.place]),
     )
   }
   if (mode === 'fair' || kinds.includes(mode)) {
@@ -645,10 +1094,13 @@ function drawRoom(root) {
       busy,
       submit: (...args) =>
         perform(async () => {
+          travel(mode === 'derby' ? 'fish' : mode === 'kitchen' ? 'gather' : 'wave')
           await api.festival(...args)
           beep()
         }),
     })
+  } else if (mode === 'dungeon') {
+    mineCard(root)
   } else if (visiting) visit(root, others)
   else if (mode === 'hunt') battle(root, others)
   else {
@@ -664,7 +1116,7 @@ function drawRoom(root) {
     const text = complete
       ? hintText || '다 함께 별나무를 수확했어요!'
       : alone
-        ? '한 명 더 들어오면 함께 키울 수 있어요.'
+        ? '새 방에서 친구와 함께 키워 보세요.'
         : !next
           ? '다른 친구가 도울 차례예요.'
           : n
@@ -677,19 +1129,23 @@ function drawRoom(root) {
   }
   const reacts = el(root, 'div', 'reactions')
   Object.entries(messages).forEach(([k, v]) => button(reacts, v, () => react(k), '', connected))
+  partyTools(root, reacts)
+}
+function partyTools(root, reacts) {
   const tools = el(root, 'div', 'party-tools')
-  button(tools, '초대 링크 복사', async () => {
-    const href = new URL(location.pathname, location.origin)
-    href.hash = 'channel=' + room
-    try {
-      await navigator.clipboard.writeText(href.href)
-      warning = '초대 링크를 복사했어요.'
-      paint()
-    } catch {
-      prompt('아래 주소를 복사해 친구에게 전해 주세요.', href.href)
-    }
-  })
-  if (mode === 'fair' || kinds.includes(mode)) {
+  if (!reacts)
+    button(tools, '초대 링크 복사', async () => {
+      const href = new URL(location.pathname + location.search, location.origin)
+      href.hash = 'channel=' + room + '-' + channelTag
+      try {
+        await navigator.clipboard.writeText(href.href)
+        warning = '초대 링크를 복사했어요.'
+        paint()
+      } catch {
+        prompt('아래 주소를 복사해 친구에게 전해 주세요.', href.href)
+      }
+    })
+  if (reacts && (mode === 'fair' || kinds.includes(mode))) {
     reacts.hidden = !talking
     const toggle = button(tools, talking ? '말풍선 닫기' : '한마디', () => {
       talking = !talking
@@ -703,11 +1159,15 @@ function drawRoom(root) {
 function paint() {
   const tree = current()
   const count = room ? players(room).length : 0
-  const title = room ? room + '채널' : '채널'
+  const title = solo ? '혼자 도전' : room ? '채널 ' + room.slice(1) : '채널'
   if (label.textContent !== title) label.textContent = title
   launch.classList.toggle('joined', !!room && connected)
-  launch.ariaLabel = room ? title + ' · ' + count + '명 접속' : '채널'
-  launch.title = room ? title + ' · ' + count + '명 접속 (5)' : '채널 (5)'
+  launch.ariaLabel = solo ? '수정 던전 계속하기' : room ? title + ' · ' + count + '명 접속' : '채널'
+  launch.title = solo
+    ? '수정 던전 계속하기 (5)'
+    : room
+      ? title + ' · ' + count + '명 접속 (5)'
+      : '채널 (5)'
   if (!pane.open) {
     signature = ''
     return
@@ -717,17 +1177,22 @@ function paint() {
         k,
         p.uid,
         p.icon,
+        p.wear,
         p.place,
         p.emote,
+        p.ready,
         p.armed,
         p.honor,
         p.lots,
         p.farm,
         p.rev,
       ])
-    : [1, 2, 3].map((i) => players(i).length)
+    : activeRooms().map((i) => [i, all[i].tag, all[i].topic, !!all[i].started, players(i).length])
   const sig = JSON.stringify([
     members,
+    solo?.tag,
+    !!solo?.cleared,
+    !!all[room]?.started,
     talking,
     fair.key(mode, all[room]?.festival, Date.now() + offset, uid),
     mode,
@@ -741,7 +1206,9 @@ function paint() {
     !!api,
     room,
     seat,
-    icon,
+    Actors.profile(),
+    creating,
+    topic,
     tree.n,
     connected,
     busy,
@@ -750,14 +1217,32 @@ function paint() {
     connecting,
     waiting() > 0,
   ])
-  if (sig === signature) return
+  if (sig === signature) {
+    if (solo || all[room]?.started) syncWorld()
+    return
+  }
   signature = sig
   const scroll = pane.scrollTop
   const focus = Array.from(pane.querySelectorAll('button')).indexOf(document.activeElement)
   pane.replaceChildren()
   const top = el(pane, 'div', 'biz-head')
-  el(top, 'h2', '', room ? room + '채널 · ' + rooms[room] + '  ' + count + '/6' : '친구와 함께')
-  button(top, room ? '접기' : '닫기', () => pane.close(), 'collapse')
+  el(
+    top,
+    'h2',
+    '',
+    solo
+      ? '수정 던전 · 혼자 도전'
+      : room
+        ? '채널 ' +
+          room.slice(1) +
+          ' · ' +
+          (activities[all[room]?.topic]?.[0] || '연결 중') +
+          '  ' +
+          count +
+          '/6'
+        : '모험 광장',
+  )
+  button(top, room || solo ? '접기' : '닫기', () => pane.close(), 'collapse')
   const root = el(pane, 'div', 'party-content')
   const message =
     warning ||
@@ -766,8 +1251,12 @@ function paint() {
       : !connected && api
         ? '재연결 중이에요. 잠시만 기다려 주세요.'
         : '')
-  if (message) el(root, 'small', 'message', message).role = 'status'
-  room ? drawRoom(root) : drawLobby(root)
+  if (!solo && message) el(root, 'small', 'message', message).role = 'status'
+  if (solo) soloRoom(root)
+  else if (!room) drawLobby(root)
+  else if (!all[room]?.started && all[room]) drawWaiting(root)
+  else if (all[room]?.started) drawRoom(root)
+  if (solo || all[room]?.started) syncWorld()
   pane.querySelectorAll('button')[focus]?.focus({ preventScroll: true })
   pane.scrollTop = scroll
 }

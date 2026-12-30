@@ -32,7 +32,7 @@ async function player(seat) {
     db = getDatabase(app)
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectDatabaseEmulator(db, '127.0.0.1', 9000)
-  const path = (key) => ref(db, 'acornRooms/3/' + key)
+  const path = (key) => ref(db, 'acornRooms/r3/' + key)
   if (seat === '0') {
     await signInAnonymously(auth)
     await assert.rejects(get(path('tree')), /permission.denied/i)
@@ -50,6 +50,15 @@ async function player(seat) {
   const me = path('players/' + seat)
   const profile = {
     uid,
+    ready: false,
+    joined: serverTimestamp(),
+    tag: '1234567890abcdef',
+    wear: '031',
+    x: 35,
+    y: 60,
+    step: 0,
+    gems: 0,
+    action: 'idle',
     icon: '2',
     place: 'tree',
     emote: '',
@@ -62,12 +71,27 @@ async function player(seat) {
     rev: 'abcdef1234567890',
   }
   users.push({ app, me })
-  await set(me, profile)
+  if (seat === '0')
+    await set(path(''), { topic: 'tree', tag: profile.tag, players: { 0: profile } })
+  else await set(me, profile)
+  profile.joined = (await get(me)).child('joined').val()
   return { uid, path, profile, seat, db }
 }
 try {
   const a = await player('0')
   await assert.rejects(set(users[0].me, { ...a.profile, honor: 17 }), /permission_denied/i)
+  for (const patch of [
+    { x: 100 },
+    { wear: '673' },
+    { action: 'unknown' },
+    { gems: 5 },
+    { tag: '0000000000000000' },
+  ]) {
+    await assert.rejects(set(users[0].me, { ...a.profile, ...patch }), /permission_denied/i)
+  }
+  await assert.rejects(remove(a.path('')), /permission_denied/i)
+  await assert.rejects(set(a.path('cleared'), true), /permission_denied/i)
+  await assert.rejects(set(a.path('players/1'), a.profile), /permission_denied/i)
   const current = (await get(a.path('tree'))).val()
   const play = (p, n, peer = '0') =>
     set(p.path('tree'), { uid: p.uid, seat: p.seat, peer, n, at: serverTimestamp() })
@@ -75,6 +99,46 @@ try {
   await assert.rejects(play(a, n, '1'), /permission_denied/i)
   const b = await player('1'),
     c = await player('2')
+  await assert.rejects(
+    set(a.path(''), { topic: 'farm', tag: a.profile.tag, players: { 0: a.profile } }),
+    /permission_denied/i,
+  )
+  const dig = (p, gems) =>
+    set(p.path('players/' + p.seat), { ...p.profile, gems, place: 'dungeon', action: 'mine' })
+  const roster = { tag: a.profile.tag, 0: a.uid, 1: b.uid }
+  const start = (p, patch = {}) =>
+    set(p.path('started'), { ...roster, 2: c.uid, host: '0', ...patch })
+  const ready = (p, value) => {
+    p.profile.ready = value
+    return set(p.path('players/' + p.seat), p.profile)
+  }
+  await assert.rejects(dig(a, 1), /permission_denied/i)
+  await assert.rejects(play(a, n, '1'), /permission_denied/i)
+  await assert.rejects(start(a), /permission_denied/i)
+  await assert.rejects(set(users[1].me, { ...b.profile, joined: 1 }), /permission_denied/i)
+  await ready(b, true)
+  await ready(c, true)
+  await ready(c, false)
+  await assert.rejects(start(a), /permission_denied/i)
+  await ready(c, true)
+  await ready(a, true)
+  await assert.rejects(start(b, { host: '1' }), /permission_denied/i)
+  await assert.rejects(start(b), /permission_denied/i)
+  await assert.rejects(start(a, { 2: null }), /permission_denied/i)
+  await start(a)
+  await assert.rejects(start(a), /permission_denied/i)
+  await assert.rejects(set(users[1].me, { ...b.profile, ready: false }), /permission_denied/i)
+  for (let i = 1; i <= 4; i++) await Promise.all([dig(a, i), dig(b, i)])
+  const finish = (p, result) => set(p.path('cleared'), result)
+  await assert.rejects(finish(a, roster), /permission_denied/i)
+  await Promise.all([dig(a, 5), dig(b, 5)])
+  await assert.rejects(finish(a, { ...roster, 2: c.uid }), /permission_denied/i)
+  await assert.rejects(finish(b, { tag: roster.tag, 0: a.uid }), /permission_denied/i)
+  await assert.rejects(finish(c, roster), /permission_denied/i)
+  await finish(b, roster)
+  await assert.rejects(dig(c, 1), /permission_denied/i)
+  await assert.rejects(finish(a, roster), /permission_denied/i)
+  console.log('수정 던전 참여자 명단, 목표 미달, 관전자, 사후 채굴 및 중복 완료 차단 확인')
   const own = ref(a.db, 'villages/' + a.uid)
   const other = ref(b.db, 'villages/' + a.uid)
   const currentVersion = (await get(own)).val()?.version || 0

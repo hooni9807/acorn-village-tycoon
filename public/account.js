@@ -36,6 +36,7 @@ const scripts = [
   'harbor',
   'raid-core',
   'raid',
+  'actors',
   'dock',
   'awards',
 ]

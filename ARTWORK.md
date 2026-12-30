@@ -4,6 +4,10 @@
 
 `public/art/collect-burst.png`는 [pixelfx](https://github.com/patch-gg/pixelfx)의 pickups/collect-burst 효과를 렌더링했습니다. 배포 조건은 [MIT 라이선스](public/art/pixelfx-license.txt)에 있습니다. [Jua](https://github.com/google/fonts/tree/main/ofl/jua)는 WOFF2로 변환했으며 [글꼴 라이선스](public/Jua-OFL.txt)를 함께 제공합니다.
 
+## 플레이어와 주민의 걸음걸이
+
+`public/actors.js`에서 동물 10종과 항구 동행의 얼굴, 무늬, 팔다리, 꼬리를 SVG 경로로 직접 그립니다. 옆모습과 뒷모습은 별도 경로를 사용하며, `public/actors.css`에서 양발의 디딤과 팔의 흔들림을 반 주기씩 엇갈리게 합니다. `public/art/crystal-cave.svg`는 수정 던전 전용으로 그린 배경입니다.
+
 ## 최종 생성 프롬프트
 
 ### `public/art/meadow.png`
@@ -128,3 +132,9 @@ No shadows or scenery. No lettering, no numbers, no labels or frames, no lines s
 ## 숲속 축제
 
 `public/art/festival.png`는 네 장의 장면을 2행 2열로 배열한 새 픽셀 아트입니다. 요리사 다람쥐와 산딸기 파이, 숲속 고가 철도의 토끼 기관사, 산호섬으로 출항하는 수달, 달빛 문과 마법사 올빼미를 그렸습니다. 노을 낚시 대회는 기존 연못 캔버스와 계절 팔레트를 사용합니다.
+
+## 수정 던전과 장비 제작소
+
+수정 동굴 배경과 광맥은 직접 작성한 SVG입니다. `public/art/crystal-cave.svg` 위에 `vein.svg`를 세 곳 배치하고, 모험 광장과 대기실에서도 같은 광맥을 표시합니다. 대기실은 캐릭터의 실제 의상과 준비 상태를 함께 표시합니다.
+
+`sun-blade.svg`와 `ember.svg`에는 불꽃과 태양의 금빛을, `moon-mail.svg`와 `scale.svg`에는 달과 푸른 비늘을 사용했습니다. 장비 미리보기의 빛 효과와 움직임은 `public/workshop.css`에서 제어하며 기기의 동작 줄이기 설정을 따릅니다.

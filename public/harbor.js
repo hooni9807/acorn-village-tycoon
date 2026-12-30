@@ -52,12 +52,7 @@ window.Port = (() => {
       .map((n, i) => (n ? routes[i].item + ' ' + state.cargo[i] + '/' + n : ''))
       .filter(Boolean)
       .join(' · ')
-  const pets = []
   const beacon = Paint.portIcon(4)
-  function companion() {
-    if (state.companion < 0) return null
-    return (pets[state.companion] ??= Paint.portIcon(state.companion, true))
-  }
   function paint(ctx, w, h) {
     if (state.beacon < 4) return
     const narrow = w / h < 1.2
@@ -620,7 +615,6 @@ window.Port = (() => {
       settle()
       tick()
     },
-    companion,
     paint,
   }
 })()

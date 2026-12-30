@@ -10,7 +10,8 @@ const stages = {
   rail: '다음 칸으로 한 줄씩 이동해요. 별 7개를 모으세요. 바위에 부딪히면 별 하나를 잃어요.',
   sail: '열 번 안에 배를 지켜 16리를 가세요. 전진하면 순풍은 3리, 나머지는 2리예요.',
   code: '한 명은 벽화를 보고 신호를 보내고, 다음 친구는 해독표로 보석을 골라요.',
-  derby: '금빛 구간 5점, 초록 구간 2점. 열 번 던져 함께 12점 이상이면 성공! 연속 두 번까지 가능해요.',
+  derby:
+    '금빛 구간 5점, 초록 구간 2점. 열 번 던져 함께 12점 이상이면 성공! 연속 두 번까지 가능해요.',
 }
 export function createFair(el, button) {
   const ledger = (S.fair ??= { wins: {}, paid: {}, medal: false })
@@ -23,16 +24,16 @@ export function createFair(el, button) {
     notes = {}
     startNext = {}
   }
-  function settle(events, room, seat) {
+  function settle(events, room, seat, tag) {
     for (const kind of kinds) {
       const s = events?.[kind]
       if (!s || s.moves.length !== 10 || s.n <= joined[kind]) continue
       const key = room + '-' + kind
-      if (ledger.paid[key] >= s.n) continue
+      if (ledger.paid[key]?.tag === tag && ledger.paid[key].n >= s.n) continue
       const since = Math.max(0, joined[kind] - (s.n - 10))
       if (!s.trail.slice(since).includes(seat)) continue
       const result = evaluate(kind, s)
-      ledger.paid[key] = s.n
+      ledger.paid[key] = { tag, n: s.n }
       if (!result.won) {
         save()
         continue
@@ -53,7 +54,10 @@ export function createFair(el, button) {
         bonus = ' · 축제 완주! 별 5개 포함'
       }
       S.gold += gold
-      notes[kind] = { n: s.n, text: gold.toLocaleString('ko-KR') + '골드 · ' + games[kind][2] + bonus }
+      notes[kind] = {
+        n: s.n,
+        text: gold.toLocaleString('ko-KR') + '골드 · ' + games[kind][2] + bonus,
+      }
       say(games[kind][0] + ' 성공! ' + notes[kind].text)
     }
   }
@@ -75,7 +79,9 @@ export function createFair(el, button) {
       const banner = art(card, kind)
       const event = events?.[kind]
       const progress =
-        event && !fresh(event, time) && event.moves.length < 10 ? ' · ' + event.moves.length + '/10' : ''
+        event && !fresh(event, time) && event.moves.length < 10
+          ? ' · ' + event.moves.length + '/10'
+          : ''
       if (group.length) el(banner, 'span', 'fair-here', group.length + '명 참여 중' + progress)
       if (ledger.wins[kind]) el(banner, 'span', 'fair-wins', ledger.wins[kind] + '승')
       const text = el(card, 'div', 'card-label')
@@ -219,7 +225,7 @@ export function createFair(el, button) {
     for (const [k, points] of v.rank) {
       const player = others.find(([key]) => key === k)
       const item = el(ranks, 'span', '', +k + 1 + '번 ' + points + '점')
-      if (player) item.prepend(Paint.friend(+player[1].icon))
+      if (player) item.prepend(Actors.sprite(player[1]))
     }
     if (!v.done) {
       const track = el(root, 'div', 'catch-track')
@@ -233,7 +239,8 @@ export function createFair(el, button) {
   function tick(now) {
     const clock = document.querySelector('#party .timer-note time')
     if (clock?.dataset.start)
-      clock.textContent = Math.max(0, 60 - Math.floor((now - Number(clock.dataset.start)) / 1000)) + '초'
+      clock.textContent =
+        Math.max(0, 60 - Math.floor((now - Number(clock.dataset.start)) / 1000)) + '초'
   }
   function draw(root, ctx) {
     const { mode: k, others, uid, seat, select, events, now, connected, busy, submit } = ctx

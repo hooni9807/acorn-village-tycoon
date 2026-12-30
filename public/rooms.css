@@ -1,0 +1,513 @@
+.room-intro,
+.room-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.room-intro {
+  border: 2px solid #573c25;
+  border-radius: 18px;
+  background:
+    linear-gradient(90deg, #112e2377, #123c35c9),
+    url(art/meadow.png) center/cover;
+  color: #fff6cd;
+  text-align: left;
+  padding: 4px 14px 6px;
+  margin-bottom: 15px;
+}
+.room-intro .actor {
+  width: 72px;
+}
+.room-intro div {
+  flex: 1;
+  text-shadow: 0 2px #2a372a;
+}
+#party .room-intro button {
+  color: var(--ink);
+}
+#party .room-intro small {
+  color: #fff1af;
+}
+#party :is(.room-heading, .room-intro) button {
+  font-size: 21px;
+  padding: 7px 14px;
+}
+#party .room-heading h3 {
+  margin: 0;
+}
+.room-heading {
+  margin: 12px 0 15px;
+}
+#party :is(.room-intro, .activities, .room-row, .no-room) small {
+  display: block;
+  font-size: 17px;
+  margin-top: 4px;
+  line-height: 1.1;
+}
+.activities {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+  margin-bottom: 17px;
+}
+#party .activities button,
+#party .room-row {
+  border: 2px solid #dbac70;
+  background: #fffbed;
+  box-shadow: 0 3px #c19058;
+  padding: 10px;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 6px;
+  font-size: 23px;
+}
+#party .activities [aria-pressed='true'],
+#party .room-row.invited {
+  background: #d6f7b2;
+  border-color: #216351;
+  color: #135444;
+  box-shadow: 0 3px #146052;
+}
+#party .activities :is(canvas, .activity-icon),
+#party .room-row :is(canvas, .activity-icon) {
+  width: clamp(36px, 11vw, 60px);
+}
+#party .room-row,
+#party .create-room {
+  width: 100%;
+}
+.enter-label {
+  margin-left: auto;
+  color: #14584c;
+  background: #d7f9b0;
+  border-radius: 11px;
+  padding: 6px 14px;
+}
+.no-room {
+  border: 2px dashed #d9ac75;
+  background: #fff7da;
+  border-radius: 18px;
+  padding: 24px 6px;
+  font-size: 23px;
+}
+.no-room canvas {
+  width: 64px;
+  margin: 0 auto 7px;
+}
+#party .party-modes button {
+  flex: 1;
+}
+#party .member .actor {
+  width: min(44px, 85%);
+  grid-row: 1/4;
+}
+#party .member span:not(.actor) {
+  align-self: center;
+}
+#party .party-list {
+  margin: 10px 0 13px;
+}
+.square {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 10px;
+  height: clamp(133px, 22dvh, 206px);
+  background: #9ecb5c url(art/meadow.png) center 48% / cover;
+  border: 2px solid #654226;
+  border-radius: 15px;
+  box-shadow: inset 0 2px 5px #49342033;
+  cursor: crosshair;
+}
+.square.cave {
+  height: clamp(190px, 30dvh, 265px);
+  background: #3a3266 url(art/crystal-cave.svg) center / 100% 100% no-repeat;
+}
+.square-tip {
+  position: absolute;
+  left: 9px;
+  top: 7px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 16px;
+  line-height: 1.15;
+  color: #fff5ce;
+  background: #182234de;
+  pointer-events: none;
+}
+#party .vein {
+  position: absolute;
+  padding: 0;
+  translate: -50% -80%;
+  width: 16%;
+  max-width: 80px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 12px #65f3ff99);
+}
+#party .vein[hidden] {
+  display: none;
+}
+#party .vein:disabled {
+  opacity: 0.75;
+}
+.vein img {
+  width: 100%;
+}
+.walker {
+  position: absolute;
+  width: clamp(50px, 15%, 78px);
+  translate: -50% -84%;
+  pointer-events: none;
+  transition:
+    left 0.4s linear,
+    top 0.4s linear;
+  line-height: 0;
+}
+.walker .actor {
+  width: 100%;
+  filter: drop-shadow(0 2px 1px #26133955);
+}
+#party .walker small {
+  position: absolute;
+  left: 50%;
+  top: 91%;
+  translate: -50% 0;
+  white-space: nowrap;
+  line-height: 1.05;
+  font-size: 15px;
+  background: #322130de;
+  border-radius: 11px;
+  padding: 3px 7px;
+  color: white;
+  margin: 0;
+}
+#party .walker.self small {
+  background: #ffdf8a;
+  color: #462c20;
+  box-shadow: 0 1px 0 #543221;
+}
+.mine-card {
+  padding: 9px 8px;
+  color: #fff6ce;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #342f60, #465895);
+}
+#party .mine-card .caption {
+  color: #e8f5ff;
+  margin: 4px;
+  font-size: 18px;
+}
+.mine-card progress {
+  width: 85%;
+  height: 14px;
+  accent-color: #67efff;
+}
+.mine-reward:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 21px;
+  color: #ffe592;
+  margin: 4px 0;
+}
+.mine-reward canvas {
+  width: 24px;
+}
+.mine-card.won {
+  background: #145b50;
+}
+#party .mine-card h3 {
+  margin: 0;
+}
+#party .party-tools {
+  flex-wrap: wrap;
+}
+#party .party-tools button {
+  font-size: 19px;
+}
+@media (max-width: 490px) {
+  #party .activities button {
+    padding: 9px 4px;
+    font-size: clamp(16px, 5vw, 21px);
+    gap: 4px;
+  }
+  #party .activities small {
+    font-size: clamp(13px, 3.9vw, 16px);
+  }
+  #party .member .actor {
+    width: 100%;
+  }
+  #party .party-tools button {
+    padding: 7px;
+    font-size: 17px;
+  }
+  #party .walker small {
+    font-size: 13px;
+    padding: 2px 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walker {
+    transition: none;
+  }
+}
+
+#party .scoreboard .actor {
+  background: none;
+  padding: 0;
+  width: 30px;
+}
+.walker[data-facing='left'] .actor:not([data-pose='walk']) svg {
+  transform: scaleX(-1);
+}
+.walker .actor[data-pose='mine']:after {
+  content: '✦';
+  color: #ffef94;
+  position: absolute;
+  right: -2%;
+  top: 60%;
+  font: 24px sans-serif;
+  text-shadow: 0 0 6px #fff;
+  animation: chip 0.72s infinite;
+}
+.walker[data-facing='left'] .actor[data-pose='mine']:after {
+  right: 90%;
+}
+@keyframes chip {
+  0%,
+  48% {
+    opacity: 0;
+  }
+  64% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walker .actor[data-pose='mine']:after {
+    animation: none;
+  }
+}
+
+#party .solo-heading {
+  margin: 14px 0 9px;
+  text-align: left;
+}
+.solo-choices {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 20px;
+}
+#party .solo-choices button,
+.assembly {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border-radius: 16px;
+  text-align: left;
+  padding: 12px 9px;
+  gap: 7px;
+  color: #fff7db;
+  border: 2px solid #352555;
+  box-shadow: 0 3px #302150;
+  font-size: 23px;
+  background:
+    linear-gradient(90deg, #272549dc, #26264799),
+    url(art/crystal-cave.svg) center / cover;
+  text-shadow: 0 2px #201835;
+}
+#party .solo-choices .solo-hunt,
+.assembly.hunt {
+  border-color: #5c3028;
+  box-shadow: 0 3px #4a2422;
+  background:
+    linear-gradient(115deg, #572531ed, #9f4635bd),
+    url(art/meadow.png) center/cover;
+}
+.solo-choices :is(canvas, .activity-icon),
+.assembly :is(canvas, .activity-icon) {
+  width: clamp(32px, 10vw, 56px);
+  filter: drop-shadow(0 3px 2px #150c2d77);
+}
+#party :is(.solo-choices, .assembly) small {
+  display: block;
+  font-size: 17px;
+  color: #ffe39b;
+  margin-top: 5px;
+  line-height: 1.1;
+}
+.assembly:not(.dungeon, .hunt) {
+  background:
+    linear-gradient(100deg, #143129e8, #20422c88),
+    url(art/meadow.png) center/cover;
+  border-color: #48371e;
+  box-shadow: 0 3px #583f20;
+}
+.assembly span {
+  margin-left: auto;
+  padding: 5px 10px;
+  background: #160f24a8;
+  border: 1px solid #ffffff66;
+  border-radius: 18px;
+  font-size: 19px;
+  color: #fff6b7;
+}
+.seat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 12px;
+}
+.party-seat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 9px;
+  border: 2px solid #dfb880;
+  border-radius: 16px;
+  background: linear-gradient(#fffef3, #ffedc6);
+  font-size: 20px;
+  line-height: 1.1;
+}
+#party .party-seat small {
+  color: #774b30;
+  border-radius: 20px;
+  font-size: 16px;
+  padding: 3px 8px;
+  background: #f1d7b2;
+}
+.party-seat .actor {
+  width: clamp(50px, 15vw, 77px);
+  filter: drop-shadow(0 3px 0 #6b41241f);
+}
+.party-seat.confirmed {
+  background: linear-gradient(#fffef0, #d8f2c5);
+  border-color: #72aa75;
+}
+#party .confirmed small {
+  color: white;
+  background: #206c56;
+}
+.party-seat.leader {
+  border-color: #dc8a33;
+  background: linear-gradient(#fffde4, #ffdb80);
+}
+#party .leader small {
+  background: #8a4825;
+  color: #fff4a3;
+}
+.party-seat.mine {
+  box-shadow:
+    0 0 0 2px #fff8cf,
+    0 0 0 4px #734628;
+}
+.party-seat.vacant {
+  min-height: 90px;
+  border-style: dashed;
+  color: #9b704f;
+  background: #75481708;
+}
+#party .vacant small {
+  background: transparent;
+}
+.vacant span {
+  font: 24px sans-serif;
+}
+#party .team-hint {
+  margin: 12px 0;
+  font-size: 20px;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+#party :is(.start-room, .ready-up) {
+  width: 100%;
+  margin-bottom: 5px;
+}
+#party .room-row:disabled .enter-label {
+  background: #e2d4b8;
+  color: #64472d;
+}
+@media (max-width: 500px) {
+  #party .solo-choices button {
+    font-size: clamp(16px, 4.8vw, 22px);
+    gap: 4px;
+    padding: 12px 4px;
+  }
+  #party .solo-choices small {
+    font-size: clamp(13px, 3.7vw, 17px);
+  }
+  #party .room-heading h3 {
+    font-size: clamp(19px, 5vw, 22px);
+  }
+  #party .room-heading button {
+    font-size: 18px;
+    padding: 8px;
+  }
+  .assembly {
+    font-size: 20px;
+    gap: 5px;
+    padding: 10px 6px;
+  }
+  #party .assembly small {
+    font-size: 15px;
+  }
+  .assembly span {
+    font-size: 17px;
+    padding: 5px 6px;
+  }
+  .party-seat {
+    font-size: clamp(15px, 4.1vw, 19px);
+  }
+  #party .party-seat small {
+    font-size: clamp(13px, 3.6vw, 16px);
+    padding: 3px 6px;
+  }
+  #party .team-hint {
+    font-size: 18px;
+  }
+}
+@media (max-width: 360px) {
+  .solo-choices :is(canvas, .activity-icon) {
+    width: 25px;
+  }
+  .assembly :is(canvas, .activity-icon) {
+    display: none;
+  }
+  #party .room-row {
+    font-size: 19px;
+    padding: 8px 4px;
+  }
+  #party .room-row small {
+    font-size: 15px;
+  }
+  .enter-label {
+    padding: 6px 8px;
+  }
+}
+
+#party .solo-choices .activity-icon,
+.assembly .activity-icon {
+  height: auto;
+  flex: none;
+}
+#party .solo-choices .solo-hunt {
+  background:
+    linear-gradient(110deg, #492230ee, #95433b99),
+    url(art/crystal-cave.svg) bottom/cover;
+}
+#party .mine-card {
+  margin-top: 10px;
+}
+#party .mine-extra {
+  word-break: keep-all;
+}

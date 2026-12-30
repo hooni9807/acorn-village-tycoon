@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" stroke="#291b42" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+ <linearGradient id="gold" x2=".25" y2="1"><stop stop-color="#fffbb4"/><stop offset=".42" stop-color="#ffcb44"/><stop offset="1" stop-color="#cd5727"/></linearGradient>
+ <linearGradient id="sun" x2=".7" y2=".8"><stop stop-color="#fff3a7"/><stop offset=".38" stop-color="#ff9a31"/><stop offset=".68" stop-color="#ff4935"/><stop offset="1" stop-color="#ac2362"/></linearGradient>
+ <linearGradient id="sky" x2=".5" y2="1"><stop stop-color="#e9ffff"/><stop offset=".33" stop-color="#6df4fc"/><stop offset=".7" stop-color="#3891f2"/><stop offset="1" stop-color="#5241ac"/></linearGradient>
+ <linearGradient id="night" x2=".7" y2="1"><stop stop-color="#986ae0"/><stop offset=".44" stop-color="#424094"/><stop offset="1" stop-color="#181f4b"/></linearGradient>
+</defs>
+<path d="M60 9L100 39L95 76L60 111L25 76L20 39Z" fill="url(#night)" stroke-width="5"/>
+<path d="M60 11L95 39L60 89L25 39Z" fill="url(#sky)"/>
+<path d="M60 15L60 84L32 43Z" fill="#ccfbff" stroke="none"/>
+<path d="M24 55L60 91L96 55L94 73L60 105L26 73Z" fill="url(#gold)"/>
+<path d="M55 29Q73 29 74 49Q64 62 48 54Q77 56 55 29Z" fill="#fffab2" stroke-width="2"/>
+<path d="M15 14V31M7 22H23M102 78V94M94 86H110" stroke="#65dbea" stroke-width="6"/>
+
+</svg>

@@ -3,13 +3,14 @@ from playwright.sync_api import sync_playwright
 from session import login, ready
 from uuid import uuid4
 import json
+import os
 import shutil
 
-url = 'http://127.0.0.1:3000/?emulator=1'
+url = os.getenv('GAME_URL','http://127.0.0.1:3000/?emulator=1')
 first = f'a-{uuid4().hex[:8]}@example.test'
 second = f'b-{uuid4().hex[:8]}@example.test'
 with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=shutil.which('chromium'))
+    b = pw.chromium.launch(executable_path=os.getenv('CHROME_PATH') or shutil.which('chromium'))
     errors = []
     def new():
         p = b.new_page(viewport={'width':390,'height':844}, reduced_motion='reduce')

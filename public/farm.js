@@ -110,6 +110,7 @@ function farm(i) {
   if (!t || t > now()) return Grove.open(i)
   const { sick, threat } = Orchard.inspect(i)
   const n = Orchard.collect(i)
+  Actors.act('gather',i)
   Paint.reward(plots[i], '+' + n)
   say('도토리 +' + n + '개  ·  ' + (sick ? threat.name + ' 피해' : '수확 완료'))
   if (Paint.still.matches) return

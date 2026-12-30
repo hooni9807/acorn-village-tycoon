@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" preserveAspectRatio="none">
+<defs>
+  <radialGradient id="depth" cx=".5" cy=".6" r=".65">
+    <stop stop-color="#82f5ff"/><stop offset=".29" stop-color="#488cca"/><stop offset=".58" stop-color="#463c86"/><stop offset="1" stop-color="#191538"/>
+  </radialGradient>
+  <linearGradient id="ground" x2="0" y2="1">
+    <stop stop-color="#8a8bda"/><stop offset=".36" stop-color="#5b57a0"/><stop offset="1" stop-color="#352d65"/>
+  </linearGradient>
+  <linearGradient id="gem" x2=".5" y2="1">
+    <stop stop-color="#b6fdff"/><stop offset=".55" stop-color="#52c8fb"/><stop offset="1" stop-color="#6b52cf"/>
+  </linearGradient>
+  <g id="wall">
+    <path fill="#34346d" d="M0 156V0H302L238 27L212 26L203 56L185 32L167 95L144 102L157 126L89 149Z"/>
+    <path fill="#27204d" d="M0 0H256L198 17L168 13L115 57L96 52L80 115L127 142L62 177L0 189Z"/>
+    <path fill="#544596" d="M91 55L127 36L109 117L80 123ZM143 88L158 66L161 103L150 117ZM176 22L188 38L171 53Z"/>
+    <path fill="#181532" d="M0 0H147L85 35L53 116L64 151L0 191Z"/>
+    <path fill="#433d7b" d="M8 0H73L55 20L47 82L23 37L8 49Z"/>
+    <path fill="#2e265a" d="M0 117L41 91L38 139L101 163L0 215Z"/>
+  </g>
+  <g id="cluster" stroke="#32295c" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#gem)" d="M0 63L-26 31L-27 10L-9 23L4 49L2 4L15-19L25 6L13 60L36 24L53 18L49 38L22 68Z"/>
+    <path fill="#c4ffff" stroke="none" d="M5 5L14-13L11 9L9 48ZM-24 17L-14 26L-7 44ZM38 27L48 22L27 49Z"/>
+    <path fill="#3c376f" d="M-36 67L-24 52L-3 56L6 48L19 54L31 49L44 64Z"/>
+  </g>
+  <g id="spark" fill="#d2ffff"><path d="M0-6L2-1L6 0L1 2L0 7L-2 1L-6 0L-1-1Z"/></g>
+</defs>
+<rect width="600" height="300" fill="url(#depth)"/>
+<path fill="#525294" d="M0 0H600V175H0ZM144 141L446 141L421 90L406 51L374 36L352 32L344 55L326 29L303 37L280 15L239 39L240 72L210 57L191 116Z" fill-rule="evenodd"/>
+<path fill="#5963a2" d="M176 148L222 95L239 120L256 62L267 112L287 122L324 119L358 91L374 108L393 76L452 154Z"/>
+<use href="#wall"/><use href="#wall" transform="translate(600) scale(-1 1)"/>
+<path fill="url(#ground)" d="M0 169L128 138L212 131L299 122L399 127L456 144L600 157V300H0Z"/>
+<path fill="#292454" opacity=".5" d="M0 204L111 161L55 194L71 200ZM600 159L453 152L522 165L543 192L600 219ZM0 257L111 269L204 300H0ZM600 256L455 267L392 300H600ZM224 244L302 236L363 246L270 250Z"/>
+<path fill="#ada0f3" opacity=".45" d="M113 159L199 142L184 151ZM374 154L406 149L452 160ZM229 194L264 188L296 195ZM322 211L361 208L389 214ZM49 239L105 241L110 246ZM396 238L455 233L468 241ZM230 269L260 262L319 267Z"/>
+<use href="#cluster" transform="translate(41 112) scale(.8)"/><use href="#cluster" transform="translate(558 90) scale(-1 1)"/>
+<use href="#cluster" transform="translate(186 98) scale(.32)"/><use href="#cluster" transform="translate(427 94) scale(-.47 .47)"/>
+<use href="#cluster" transform="translate(13 248) scale(1.1)"/><use href="#cluster" transform="translate(562 266) scale(.8)"/>
+<use href="#spark" x="272" y="55"/><use href="#spark" x="528" y="91"/><use href="#spark" x="84" y="126"/><use href="#spark" x="346" y="75"/><use href="#spark" x="142" y="236"/><use href="#spark" x="380" y="185"/>
+</svg>

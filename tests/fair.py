@@ -5,7 +5,7 @@ from session import login
 
 url=os.getenv('GAME_URL','http://127.0.0.1:3000/')
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium'))
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROME_PATH') or shutil.which('chromium'))
     errors=[]
     def player(width,height):
         page=browser.new_page(viewport=dict(width=width,height=height), reduced_motion='reduce')
@@ -17,13 +17,20 @@ with sync_playwright() as pw:
         page.click('#forest .flex button:last-child')
         page.evaluate('arrival=now()+600000')
         page.click('#to-party')
-        page.locator('.enter').nth(1).click()
-        page.wait_for_selector('.fair-cards')
+        if width==390:
+            page.click('.new-room')
+            page.click('.activity-fair')
+            page.click('.create-room')
+        else:
+            page.locator('.enter').filter(has_text='숲속 축제').first.click()
+        page.wait_for_selector('.party-seat.mine')
         return page
     a,b=player(390,844),player(940,780)
     def capture(p,name):
         if os.getenv('CAPTURE'):p.screenshot(path='/tmp/f-'+name+'.png')
     try:
+        b.click('.ready-up')
+        a.click('.start-room:enabled')
         a.wait_for_selector('.member:not(.me)')
         capture(a,'hall')
         capture(b,'desktop')

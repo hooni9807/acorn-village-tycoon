@@ -34,6 +34,14 @@
     el.setAttribute('aria-hidden', 'true')
     return el
   }
+  function emblem(art) {
+    const icon = node('span', 'equipment relic-art')
+    icon.style.backgroundImage = 'url(art/' + art + '.svg)'
+    icon.ariaHidden = 'true'
+    return icon
+  }
+  const itemArt = (i) => (gear[i].special ? emblem(gear[i].art) : picture(i))
+  const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
   function equipment(i) {
     return i < 0 ? '미착용' : gear[i].name + ' +' + R.items[i].level
   }
@@ -44,6 +52,7 @@
     index = Math.max(0, R.progress.findLastIndex((p) => p.wins) + 1) % 5,
     tab = 0,
     forge = 0,
+    design = Raid.relics[0],
     protect = false,
     flash = '',
     confirmExit = false,
@@ -92,6 +101,9 @@
     for (const { b, price } of funds) b.disabled = S.gold < price
     lastGold = S.gold
   }
+  addEventListener('dungeon-reward', () => {
+    if (panel.open && !R.run) paint(true)
+  })
   function paint(keep = false) {
     let y = keep ? panel.scrollTop : 0
     panel.replaceChildren()
@@ -105,26 +117,26 @@
     close.ariaLabel = R.run ? '전투 저장하고 닫기' : '닫기'
     if (!R.run) {
       const group = add(panel, 'div', 'raid-nav')
-      ;['토벌대', '장비점', '강화소', '보급소'].forEach((s, i) => {
+      ;['토벌대', '장비점', '강화소', '보급소', '제작소'].forEach((s, i) => {
         const b = btn(group, s, () => visit(i), area === i ? 'chosen' : '')
-        b.prepend(picture([11, 5, 9, 8][i]))
+        b.prepend(i === 4 ? emblem('ember') : picture([11, 5, 9, 8][i]))
         b.ariaPressed = String(area === i)
       })
     }
     body = add(panel, 'div', 'raid-body')
     if (R.run) battle()
     else if (R.last) result()
-    else [lobby, shop, smith, supplies][area]()
+    else [lobby, shop, smith, supplies, workshop][area]()
     panel.scrollTop = y
   }
   function field(i, both = false) {
     const el = add(body, 'div', 'arena landscape-' + i)
     if (both) {
       const items = add(el, 'div', 'kit')
-      items.append(picture(R.weapon))
-      if (R.armor >= 0) items.append(picture(R.armor))
+      items.append(itemArt(R.weapon))
+      if (R.armor >= 0) items.append(itemArt(R.armor))
       const hero = add(el, 'div', 'fighter hero')
-      hero.append(picture(5, true))
+      hero.append(Actors.sprite())
     }
     const boss = add(el, 'div', 'fighter boss')
     boss.append(picture(i, true))
@@ -151,7 +163,7 @@
         tab = sn
         visit(1)
       })
-      b.append(picture(i >= 0 ? i : sn ? 5 : 0))
+      b.append(itemArt(i >= 0 ? i : sn ? 5 : 0))
       const txt = add(b, 'span', '', i >= 0 ? equipment(i) : sn ? '방어구 마련' : '무기 마련')
       add(txt, 'small', '', sn ? '방어 ' + s.defense + ' · 체력 ' + s.max : '공격 ' + s.attack)
     })
@@ -228,13 +240,14 @@
         'major',
       )
     add(body, 'small', 'foot', '출전당 8턴 · 피해 누적 · 한 번에 최대 ⅓ 피해')
+    add(body, 'small', 'foot', '본체 처치 시 ' + Raid.lootGuide)
   }
   function notice() {
     if (flash) add(body, 'div', 'raid-note', flash).role = 'status'
   }
   function shop() {
     const category = add(body, 'div', 'filters')
-    ;['무기 4종', '방어구 3종'].forEach((k, j) =>
+    ;['무기 5종', '방어구 4종'].forEach((k, j) =>
       btn(
         category,
         k,
@@ -252,12 +265,13 @@
       const owned = R.items[i],
         equipped = R.weapon === i || R.armor === i
       const card = add(body, 'div', 'gear-card')
-      card.append(picture(i))
+      card.append(itemArt(i))
       const col = add(card, 'div', 'gear-text')
       add(col, 'strong', '', owned ? equipment(i) : g.name)
       add(col, 'span', 'attr', (g.weapon ? '공격 ' : '방어 ') + Raid.attr(i, owned?.level || 0))
       add(col, 'small', '', g.skill + ' · ' + g.tip)
-      if (!owned)
+      if (owned) add(col, 'small', 'gear-chance', successLabel(owned))
+      if (!owned && !g.special)
         add(
           col,
           'small',
@@ -281,6 +295,16 @@
           forge = i
           visit(2)
         })
+      } else if (g.special) {
+        btn(
+          options,
+          '제작소 전용 · 재료 보기',
+          () => {
+            design = i
+            visit(4)
+          },
+          'green',
+        )
       } else {
         const take = (how) => {
           if (Raid.acquire(S, i, how)) commit(g.name + ' 착용 완료!')
@@ -324,15 +348,21 @@
         },
         i === forge ? 'selected' : '',
       )
-      b.append(picture(i), node('small', '', '+' + R.items[i].level))
-      b.ariaLabel = equipment(i)
+      b.append(
+        itemArt(i),
+        node('small', '', '+' + R.items[i].level),
+        node('span', 'next-rate', Raid.odds(R.items[i]).success + '%'),
+      )
+      b.title = equipment(i) + ' · ' + successLabel(R.items[i])
+      b.ariaPressed = String(forge === i)
+      b.ariaLabel = b.title
     })
     const i = forge,
       item = R.items[i],
       o = Raid.odds(item),
       g = gear[i]
     const card = add(body, 'div', 'anvil')
-    card.append(picture(i))
+    card.append(itemArt(i))
     add(card, 'strong', '', equipment(i) + ' → +' + (item.level + 1))
     add(
       card,
@@ -346,11 +376,25 @@
     )
     notice()
     if (!o.drop || !R.shards) protect = false
+    const breakdown = [o.success, o.stay + (protect ? o.drop : 0), protect ? 0 : o.drop]
+    const rates = add(body, 'div', 'forge-chance')
+    add(rates, 'strong', '', successLabel(item))
+    add(
+      rates,
+      'small',
+      '',
+      item.miss >= 4 ? '확정 강화' : item.miss ? '연속 실패 보정 적용' : '다음 단계',
+    )
+    const bar = add(body, 'div', 'chance-meter')
+    bar.ariaHidden = 'true'
+    breakdown.forEach((n) => {
+      add(bar, 'i').style.width = n + '%'
+    })
     const odds = add(body, 'div', 'odds')
     ;[
       '성공 ' + o.success + '%',
-      '유지 ' + (o.stay + (protect ? o.drop : 0)) + '%',
-      '하락 ' + (protect ? 0 : o.drop) + '%',
+      '유지 ' + breakdown[1] + '%',
+      '하락 ' + breakdown[2] + '%',
     ].forEach((t) => add(odds, 'span', '', t))
     const shield = btn(
       body,
@@ -374,12 +418,16 @@
     )
     cashButton(
       body,
-      '강화 시도  ·  ' + gold(o.cost),
+      '강화 ' + o.success + '%  ·  ' + gold(o.cost),
       () => {
         const outcome = Raid.enhance(S, i, protect)
         if (outcome === null) return
         let msg =
-          outcome > 0 ? '강화 성공!' : outcome === 0 ? '강화 실패 · 단계 유지' : '강화 실패 · 1단계 하락'
+          outcome > 0
+            ? '강화 성공!'
+            : outcome === 0
+              ? '강화 실패 · 단계 유지'
+              : '강화 실패 · 1단계 하락'
         if (protect) msg += ' · 보호석 1개 소모'
         protect = false
         commit(msg)
@@ -398,11 +446,118 @@
     )
     add(body, 'small', 'foot', '강화 상한 없음 · +3부터 하락 가능 · 보호석은 시도마다 1개 소모')
   }
+  function workshop() {
+    const i = design,
+      g = gear[i],
+      item = R.items[i],
+      equipped = R.weapon === i || R.armor === i
+    const pattern = add(body, 'div', 'patterns')
+    for (const id of Raid.relics) {
+      const b = btn(
+        pattern,
+        '',
+        () => {
+          design = id
+          flash = ''
+          paint()
+        },
+        id === i ? 'active' : '',
+      )
+      b.ariaPressed = String(id === i)
+      b.append(itemArt(id), node('span', '', gear[id].name))
+    }
+    const hero = add(body, 'div', 'relic-show ' + g.art)
+    const display = add(hero, 'div', 'relic-stage')
+    display.append(itemArt(i))
+    const summary = add(hero, 'div', 'relic-copy')
+    add(summary, 'small', '', '제작소 전용  ·  ' + (g.weapon ? '무기' : '방어구'))
+    add(summary, 'h3', '', item ? equipment(i) : g.name)
+    add(
+      summary,
+      'span',
+      'base-stat',
+      (g.weapon ? '공격 ' : '방어 ') +
+        Raid.attr(i, item?.level || 0) +
+        (g.weapon ? '' : ' · 체력 +' + (20 + 8 * (item?.level || 0))),
+    )
+    add(summary, 'strong', '', g.skill)
+    add(summary, 'small', '', g.tip)
+    notice()
+    const title = add(body, 'div', 'pattern-title')
+    add(title, 'h3', '', item ? '보유 장비' : '필요 소재')
+    add(title, 'span', '', item ? successLabel(item) : '제작 성공률 100%')
+    const rows = add(body, 'div', 'recipe-supplies')
+    for (const [key, n] of Object.entries(g.recipe)) {
+      const material = Raid.materials[key]
+      const held = Raid.stock(S, key)
+      const row = add(rows, 'div', 'supply' + (held >= n ? ' ready' : ''))
+      row.append(material ? emblem(key) : Art.icon(key))
+      const text = add(row, 'div', '')
+      add(text, 'span', '', material ? material.name : trailItems[key])
+      add(text, 'small', '', material ? '던전·토벌 · ' + material.chance + '%' : '수정 던전 · 확정')
+      add(row, 'span', 'quantity', held + ' / ' + n)
+      const progress = add(row, 'div', 'recipe-track')
+      add(progress, 'i').style.width = Math.min(100, (held / n) * 100) + '%'
+    }
+    if (item) {
+      const controls = add(body, 'div', 'relic-controls')
+      btn(
+        controls,
+        equipped ? '착용 중' : '착용하기',
+        () => {
+          if (Raid.equip(R, i)) commit(g.name + ' 착용 완료')
+        },
+        'green',
+        !equipped,
+      )
+      btn(controls, '강화소로', () => {
+        forge = i
+        visit(2)
+      })
+    } else {
+      const fee = Raid.craftCost(i)
+      const ready = Raid.canCraft(S, i)
+      cashButton(
+        body,
+        '제작하고 착용  ·  ' + gold(fee),
+        () => {
+          if (!Raid.acquire(S, i, 'craft')) return
+          commit(g.name + ' 제작 완료! 바로 착용했어요.')
+          Paint.reward(panel.querySelector('.relic-stage .equipment'), '완성')
+        },
+        fee,
+        ready,
+        'major make-relic',
+      )
+      add(
+        body,
+        'small',
+        'craft-help',
+        !ready
+          ? '수정 던전에서 소재와 달수정을 모으세요.'
+          : S.gold < fee
+            ? '제작에 필요한 골드가 부족해요.'
+            : '제작 시 위 소재와 골드를 사용해요.',
+      )
+    }
+    const supply = add(body, 'div', 'material-stock')
+    add(supply, 'span', '', '소재함')
+    for (const [key, m] of Object.entries(Raid.materials)) {
+      const count = add(supply, 'span', '', m.name + ' ' + Raid.stock(S, key))
+      count.prepend(emblem(key))
+    }
+  }
   function supplies() {
     notice()
     const supplies = [
       [8, '산딸기 물약 × ' + R.potions, '체력 55% 회복 · 한 번 출전할 때 최대 2개', 95, 'potion'],
-      [10, '보호석 × ' + R.shards, '강화 단계 하락을 한 번 막아요. 보스 처치로도 얻어요.', 550, 'shard'],
+      [
+        10,
+        '보호석 × ' + R.shards,
+        '강화 단계 하락을 한 번 막아요. 보스 처치로도 얻어요.',
+        550,
+        'shard',
+      ],
     ]
     for (const [id, title, desc, price, k] of supplies) {
       const card = add(body, 'div', 'gear-card')
@@ -427,7 +582,11 @@
           col,
           'small',
           'ingredients',
-          '산딸기 ' + (S.forest.items.berry || 0) + '/2 · 솔잎 ' + (S.forest.items.herb || 0) + '/1',
+          '산딸기 ' +
+            (S.forest.items.berry || 0) +
+            '/2 · 솔잎 ' +
+            (S.forest.items.herb || 0) +
+            '/1',
         )
       }
     }
@@ -490,7 +649,7 @@
     for (const [k, label, id] of actions) {
       const d = Raid.damage(R, k)
       const but = btn(moves, '', () => turn(k), k, d.ok)
-      but.append(picture(id))
+      but.append(k === 'attack' || k === 'skill' ? itemArt(id) : picture(id))
       const desc = add(but, 'span', '', label)
       add(
         desc,
@@ -526,6 +685,7 @@
   function turn(k) {
     const outcome = Raid.act(S, k)
     if (!outcome) return
+    Actors.act(k === 'heal' ? 'gather' : k === 'guard' ? 'wave' : 'attack')
     confirmExit = false
     beep()
     save()
@@ -533,6 +693,10 @@
     paint(!!R.run)
     if (R.run && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const scene = body.querySelector('.arena')
+      Actors.pose(
+        scene.querySelector('.hero .actor'),
+        k === 'heal' ? 'gather' : k === 'guard' ? 'wave' : 'attack',
+      )
       if (outcome.heal) {
         const heal = add(scene, 'span', 'damage recover', '+' + outcome.heal)
         heal.style.color = '#afffaf'
@@ -543,15 +707,20 @@
       ]) {
         const actor = scene.querySelector(selector),
           hero = selector === '.hero'
-        actor.animate([{ translate: '0' }, { translate: hero ? '12%' : '-12%' }, { translate: '0' }], {
-          duration: 240,
-          delay: hero ? 0 : 210,
-        })
+        actor.animate(
+          [{ translate: '0' }, { translate: hero ? '12%' : '-12%' }, { translate: '0' }],
+          {
+            duration: 240,
+            delay: hero ? 0 : 210,
+          },
+        )
         if (amount > 0) {
-          const color = hero ? '#ff7836' : ['#53e0fc', '#ff7434', '#bdf130', '#cb78ff'][R.weapon]
+          const color = hero
+            ? '#ff7836'
+            : (['#53e0fc', '#ff7434', '#bdf130', '#cb78ff'][R.weapon] ?? '#ffb247')
           const hit = hero ? 320 : 100
           actor
-            .querySelector('.monster')
+            .querySelector('.monster,.actor')
             .animate([{ filter: 'brightness(3)' }, { filter: 'brightness(1)' }], {
               duration: 195,
               delay: hit,
@@ -566,14 +735,20 @@
                 { transform: 'translate(0,0) scale(1)' },
                 {
                   opacity: 0,
-                  transform: 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(.25)',
+                  transform:
+                    'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(.25)',
                 },
               ],
               { duration: 320, delay: hit, fill: 'both', easing: 'ease-out' },
             )
           }
         }
-        const t = add(scene, 'span', 'damage ' + (hero ? 'left' : ''), amount ? '−' + amount : '방어')
+        const t = add(
+          scene,
+          'span',
+          'damage ' + (hero ? 'left' : ''),
+          amount ? '−' + amount : '방어',
+        )
         t.style.animationDelay = delay + 'ms'
       }
     }
@@ -599,6 +774,8 @@
       card.append(picture(11))
       Paint.reward(card.lastChild, '승리')
     }
+    if (won && R.last.loot?.length)
+      add(body, 'div', 'raid-note', '추가 획득 · ' + R.last.loot.join(' · '))
     if (won && p.wins === 1) add(body, 'div', 'raid-note', '첫 토벌 트로피 획득 · 마을 매력 +3')
     add(
       body,
@@ -608,7 +785,9 @@
         ? '보호석 ' +
             amount +
             '개 획득 · ' +
-            (i < 4 ? '다음 단계에 도전할 수 있어요.' : '용왕 격파! 다섯 수호자의 시련을 모두 마쳤어요.')
+            (i < 4
+              ? '다음 단계에 도전할 수 있어요.'
+              : '용왕 격파! 다섯 수호자의 시련을 모두 마쳤어요.')
         : seal
           ? '결계가 무너졌어요. 다음 출전에서 본체에 도전하세요.'
           : '피해 기록은 남고 다음 출전 때 체력을 모두 회복해요.',

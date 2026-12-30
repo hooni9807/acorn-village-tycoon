@@ -5,7 +5,7 @@ from session import login
 
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROME_PATH') or shutil.which('chromium'))
     errors=[]
     def player(w,h):
         p=browser.new_page(viewport={'width':w,'height':h}, reduced_motion='reduce')
@@ -21,28 +21,35 @@ with sync_playwright() as pw:
         p.click('#to-town')
         if os.getenv('CAPTURE'): p.screenshot(path=f'/tmp/map{w}.png')
         p.click('#to-party')
-        p.wait_for_selector('.enter:enabled')
+        p.wait_for_selector('.new-room:enabled')
         if os.getenv('CAPTURE'): p.screenshot(path=f'/tmp/lobby{w}.png')
         return p
     a,b=player(390,844),player(880,710)
     def join(p,i):
-        p.locator('.enter').nth(i).click()
-        p.wait_for_selector('.member.me')
+        if i < 0:
+            p.click('.new-room')
+            p.click('.activity-tree')
+            p.click('.create-room')
+        else: p.locator('.enter').nth(i).click()
+        p.wait_for_selector('.party-seat.mine')
     def wait(p,condition):
         p.wait_for_function(condition)
     def equip(p):
         p.evaluate("Raid.acquire(S,0,'buy');save();render()")
     try:
         a.evaluate('Orchard.stats().harvest=2;Orchard.data().honor=1;render()')
-        join(a,0)
-        a.click(".mode-tree")
-        assert a.locator('.cooperate').is_disabled()
-        join(b,1)
-        assert b.locator('.member').count()==1
+        join(a,-1)
+        assert a.locator('.start-room').is_disabled()
+        join(b,-1)
+        assert b.locator('.party-seat:not(.vacant)').count()==1
         b.click('#party .exit')
         b.wait_for_selector('.enter')
-        b.locator('#party .avatar').nth(2).click()
+        b.click('.customize')
+        b.locator('#wardrobe .avatar').nth(2).click()
+        b.click('.apply')
         join(b,0)
+        b.click('.ready-up')
+        a.click('.start-room:enabled')
         b.click(".mode-tree")
         b.wait_for_selector(".member:not(.me) .member-title")
         a.wait_for_selector('.member:not(.me)')
@@ -104,6 +111,8 @@ with sync_playwright() as pw:
         a.click('#to-party')
         a.click('#party .exit')
         b.wait_for_selector('.member:not(.me)',state='detached')
+        b.click('#party .exit')
+        b.wait_for_selector('.new-room')
         assert not errors,errors
         print('별나무 교대, 무기 조건, 방어 연계, 협동 토벌과 다음 단계, 접속 상태 및 퇴장 확인')
     except Exception:

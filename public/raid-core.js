@@ -38,7 +38,15 @@ const Raid = (() => {
       '용의 숨결',
       '숨결을 막지 않으면 기력을 모두 잃고 불길에 휩싸여요.',
     ],
-  ].map(([name, place, seal, hp, power, skill, tip]) => ({ name, place, seal, hp, power, skill, tip }))
+  ].map(([name, place, seal, hp, power, skill, tip]) => ({
+    name,
+    place,
+    seal,
+    hp,
+    power,
+    skill,
+    tip,
+  }))
   const gear = [
     ['새벽검', 120, { wood: 2, ore: 2 }, 17, '방패 베기', '공격력 220% · 받은 피해 절반'],
     ['홍련 도끼', 790, { ore: 6, gold: 2 }, 23, '대지 가르기', '공격력 320% · 반격 피해 30% 증가'],
@@ -63,8 +71,42 @@ const Raid = (() => {
     tip,
     weapon: i < 4,
   }))
+  // 기존 장비의 저장 번호(0~6)를 유지한다. 제작 전용 장비는 구매나 일반 드롭에서 제외한다.
+  const sunBlade = 7,
+    moonMail = 8
+  const relics = [sunBlade, moonMail]
+  const materials = {
+    ember: { name: '태양불씨', chance: 30 },
+    scale: { name: '달빛 비늘', chance: 30 },
+  }
+  const equipmentChance = 3
+  gear.push(
+    {
+      name: '해오름 검',
+      weapon: true,
+      special: true,
+      base: 26,
+      fee: 360,
+      recipe: { ember: 3, gem: 2 },
+      skill: '일출 베기',
+      tip: '공격력 280% · 받은 피해 35% 감소',
+      art: 'sun-blade',
+    },
+    {
+      name: '월광 비늘갑',
+      weapon: false,
+      special: true,
+      base: 11,
+      fee: 360,
+      recipe: { scale: 3, gem: 2 },
+      skill: '달의 장막',
+      tip: '받는 피해 20% 감소',
+      art: 'moon-mail',
+    },
+  )
   const fresh = () => ({
     items: {},
+    materials: {},
     weapon: -1,
     armor: -1,
     shards: 0,
@@ -102,18 +144,50 @@ const Raid = (() => {
     return true
   }
   const enough = (bag, recipe) => Object.entries(recipe).every(([key, n]) => bag[key] >= n)
-  const craftCost = (i) => Math.ceil(gear[i].price * 0.35)
+  const craftCost = (i) => gear[i].fee ?? Math.ceil(gear[i].price * 0.35)
+  function stock(S, key) {
+    return (materials[key] ? S.raid.materials?.[key] : S.forest.items[key]) || 0
+  }
+  const canCraft = (S, i) => Object.entries(gear[i].recipe).every(([k, n]) => stock(S, k) >= n)
   function acquire(S, i, method) {
     const R = S.raid,
       g = gear[i],
       bag = S.forest.items
     if (!g || R.run || R.items[i]) return false
     if (method === 'craft') {
-      if (!enough(bag, g.recipe) || !cost(S, craftCost(i))) return false
-      for (const [key, n] of Object.entries(g.recipe)) bag[key] -= n
-    } else if (method !== 'buy' || !cost(S, g.price)) return false
+      if (!canCraft(S, i) || !cost(S, craftCost(i))) return false
+      for (const [key, n] of Object.entries(g.recipe)) {
+        if (materials[key]) R.materials[key] -= n
+        else bag[key] -= n
+      }
+    } else if (method !== 'buy' || g.special || !cost(S, g.price)) return false
     R.items[i] = { level: 0, miss: 0 }
     return equip(R, i)
+  }
+  // 각 계정에서 무기, 방어구, 두 소재를 독립 추첨한다. 기존 강화 수치와 착용 장비를 보존한다.
+  function dungeonLoot(R, random = Math.random) {
+    const loot = []
+    R.materials ??= {}
+    for (const weapon of [true, false]) {
+      if (random() * 100 >= equipmentChance) continue
+      const pool = gear.flatMap((g, i) =>
+        g.weapon === weapon && !g.special && !R.items[i] ? [i] : [],
+      )
+      if (!pool.length) {
+        R.shards++
+        loot.push((weapon ? '무기' : '방어구') + ' 전종 보유 · 보호석 1개')
+      } else {
+        const id = pool[Math.floor(random() * pool.length)]
+        R.items[id] = { level: 0, miss: 0 }
+        loot.push(gear[id].name)
+      }
+    }
+    for (const [key, material] of Object.entries(materials)) {
+      if (random() * 100 >= material.chance) continue
+      R.materials[key] = (R.materials[key] || 0) + 1
+      loot.push(material.name + ' 1개')
+    }
+    return loot
   }
   function equip(R, i) {
     if (R.run || !R.items[i]) return false
@@ -194,12 +268,12 @@ const Raid = (() => {
       block = action === 'guard',
       med = action === 'heal'
     const ok = (!skill || focus >= 2) && (!med || (R.potions > 0 && used < 2 && hp < s.max))
-    let hit = med ? 0 : block ? 0.28 : skill ? [2.2, 3.2, 1.9, 2.4][w] : 1
+    let hit = med ? 0 : block ? 0.28 : skill ? (w === sunBlade ? 2.8 : [2.2, 3.2, 1.9, 2.4][w]) : 1
     let taken = Math.max(2, boss.power - s.defense)
     let charge = block ? 2 : skill ? -2 : med ? 0 : 1
     if (skill) {
       if (a === 6) hit *= 1.3
-      taken *= [0.5, 1.3, 0, 1][w]
+      taken *= w === sunBlade ? 0.65 : [0.5, 1.3, 0, 1][w]
     }
     if (block) taken *= a === 5 ? 0 : 0.2
     if (boss.special) {
@@ -214,7 +288,11 @@ const Raid = (() => {
         }
       }
     }
-    const heal = Math.min(s.max - hp, Math.round(s.max * (med ? 0.55 : skill && w === 3 ? 0.25 : 0)))
+    if (a === moonMail) taken *= 0.8
+    const heal = Math.min(
+      s.max - hp,
+      Math.round(s.max * (med ? 0.55 : skill && w === 3 ? 0.25 : 0)),
+    )
     const st = status(R, i)
     const dealt = Math.min(st.hp, Math.ceil(st.max / 3), Math.round(hit * s.attack))
     return { ok, dealt, heal, taken: dealt === st.hp ? 0 : Math.ceil(taken), charge }
@@ -224,7 +302,7 @@ const Raid = (() => {
     R.last = { i: f.i, result, amount, log: f.log }
     R.run = null
   }
-  function act(S, action) {
+  function act(S, action, random = Math.random) {
     const R = S.raid,
       f = R.run
     if (!f) return false
@@ -245,7 +323,9 @@ const Raid = (() => {
     f.focus = Math.min(4, Math.max(0, f.focus + d.charge))
     f.hp = Math.max(0, f.hp + d.heal - d.taken)
     p.lost += d.dealt
-    const name = { attack: '공격', guard: '방어', skill: gear[R.weapon].skill, heal: '물약' }[action]
+    const name = { attack: '공격', guard: '방어', skill: gear[R.weapon].skill, heal: '물약' }[
+      action
+    ]
     f.log.unshift(
       f.turn +
         '턴 · ' +
@@ -266,6 +346,7 @@ const Raid = (() => {
         let amount = f.i + 1
         R.shards += amount
         finish(R, 'win', amount)
+        R.last.loot = dungeonLoot(R, random)
       }
     } else if (!f.hp) finish(R, 'down')
     else if (f.turn >= turns) finish(R, 'timeout')
@@ -274,6 +355,19 @@ const Raid = (() => {
   }
   return {
     gear,
+    relics,
+    materials,
+    equipmentChance,
+    lootGuide:
+      '추가 보상 · 무기와 방어구 각 ' +
+      equipmentChance +
+      '% · ' +
+      Object.values(materials)
+        .map((m) => m.name + ' ' + m.chance + '%')
+        .join(' · '),
+    dungeonLoot,
+    stock,
+    canCraft,
     bosses,
     fresh,
     status,

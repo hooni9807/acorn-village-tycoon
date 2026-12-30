@@ -122,6 +122,7 @@ const Grove = (() => {
   }
   function header(title, caption, stage) {
     const hero = el(panel, 'div', 'grove-banner')
+    Actors.scene(hero, 'orchard')
     const titleBlock = el(hero, 'div', 'grove-heading')
     el(titleBlock, 'small', '', caption)
     el(titleBlock, 'h2', '', title).id = 'orchard-heading'
@@ -198,6 +199,7 @@ const Grove = (() => {
       () => {
         if (signature !== key() || !Orchard.plant(index, choice)) return paint()
         message = ''
+        Actors.act('plant', index)
         say(seed.name + ' 심기 완료')
         panel.scrollTop = 0
       },
@@ -264,6 +266,7 @@ const Grove = (() => {
         done || (cost ? cost + '골드' : '무료'),
         () => {
           if (!Orchard.care(index, key)) return paint()
+          Actors.act(key === 'water' ? 'water' : 'plant', index)
           message = title + ' 완료 · ' + (cost ? cost + '골드 사용' : '5초 단축')
           say(message)
         },
@@ -330,7 +333,11 @@ const Grove = (() => {
       body,
       'small',
       'grove-tip',
-      '누적 방역권·채용비 ' + (data().fees || 0) + '골드 · 방제 ' + (Orchard.stats().jobs || 0) + '건',
+      '누적 방역권·채용비 ' +
+        (data().fees || 0) +
+        '골드 · 방제 ' +
+        (Orchard.stats().jobs || 0) +
+        '건',
     )
     const grid = el(body, 'div', 'grove-grid')
     S.trees.forEach((t, i) => {
@@ -402,7 +409,8 @@ const Grove = (() => {
     const label = panel.querySelector('.grove-clock')
     if (!label) return
     const pct = Math.floor(100 * v.progress)
-    label.textContent = pct + '% · ' + Math.max(0, Math.ceil((S.trees[index] - now()) / 1000)) + '초'
+    label.textContent =
+      pct + '% · ' + Math.max(0, Math.ceil((S.trees[index] - now()) / 1000)) + '초'
     panel.querySelector('.grove-fill').style.width = pct + '%'
   }
   function key() {
