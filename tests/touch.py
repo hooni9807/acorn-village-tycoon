@@ -33,9 +33,9 @@ def names(sheet, bare):
                 found |= set(re.findall(r"\.([a-zA-Z][\w-]*)", part))
     return found
 
-own = {"roads.css", "realm.css"}
+own = {"roads.css", "realm.css", "duel.css"}
 others = set().union(*(names(s, False) for s in css if s not in own))
-clash = (names("roads.css", True) | names("realm.css", True)) & others
+clash = (names("roads.css", True) | names("realm.css", True) | names("duel.css", True)) & others
 assert not clash, clash
 print("움직임과 화면 이름이 겹치지 않는 것 확인")
 

@@ -37,6 +37,7 @@ const scripts = [
   'journal',
   'harbor',
   'raid-core',
+  'duel',
   'raid',
   'actors',
   'dock',

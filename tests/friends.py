@@ -50,13 +50,27 @@ with sync_playwright() as pw:
     a.wait_for_selector(".pal.waiting")
     assert not a.locator(".pal.online, .pal.away").count()
 
+    # 친구 창을 닫아 둔 사이에 온 요청도 알려 주고, 창을 열면 수락 버튼이 바로 보인다.
+    c.reload()
+    ready(c)
+    c.evaluate("arrival=now()+6e6")
+    c.wait_for_function("Friends.me()")
+    c.wait_for_timeout(1000)
+    ask(a, c.evaluate("Friends.me().code"))
+    c.wait_for_function("document.querySelector('#to-friends .dot').textContent==='1'")
+    road(c, "#to-friends")
+    assert c.locator(".pal.asking").count() == 1
+    assert c.locator(".pal.asking .green").inner_text() == "수락"
+    c.locator(".pal.asking button").nth(1).click()
+    c.wait_for_selector(".pal.asking", state="detached")
+
     # 거절한 요청은 양쪽에서 사라지고 다시 요청할 수 있다. 쓰던 글자는 갱신 중에도 남는다.
     b.fill("#friend-code", "ABC")
     b.wait_for_selector(".pal.asking")
     assert "숲속토리" in b.locator(".pal.asking").inner_text()
     assert b.input_value("#friend-code") == "ABC"
     b.locator(".pal.asking button").nth(1).click()
-    a.wait_for_selector(".pal.waiting", state="detached")
+    a.wait_for_function("!document.querySelector('.pal.waiting')")
     ask(a, code(b))
     b.locator(".pal.asking .green").click()
     for p in (a, b):
