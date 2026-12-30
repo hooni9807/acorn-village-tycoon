@@ -11,7 +11,8 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width':390, 'height':844})
     errors = []
     page.on('pageerror',lambda err: errors.append(str(err)))
-    page.on('requestfailed',lambda req: errors.append(req.url))
+    # 새로고침으로 브라우저가 취소한 요청은 실패로 보지 않는다.
+    page.on('requestfailed', lambda req: req.failure == 'net::ERR_ABORTED' or errors.append(f'{req.failure} {req.url}'))
     page.goto(os.getenv('GAME_URL',default_url))
     login(page)
     page.set_default_timeout(8000)
