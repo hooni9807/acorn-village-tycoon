@@ -367,10 +367,26 @@ window.Armory = (() => {
     }
     el(body, 'small', 'ar-note', '재료를 누르면 얻는 곳을 알려 줘요.')
   }
-  const key = () => [S.gold, JSON.stringify(R.materials), JSON.stringify(R.items), JSON.stringify(S.forest.items), !!window.Admin?.on?.(), window.Awards.equipped(), window.Status.level()].join()
+  // 골드는 손님이 올 때마다 바뀐다. 만들 수 있는 장비가 달라질 때만 화면을 다시 그린다.
+  const makers = gear.map((g, i) => i).filter((i) => gear[i].crafted)
+  const key = () => [makers.filter((i) => S.gold >= Raid.craftCost(i)).length, JSON.stringify(R.materials), JSON.stringify(R.items), JSON.stringify(S.forest.items), !!window.Admin?.on?.(), window.Awards.equipped(), window.Status.level()].join()
+  function cash() {
+    const text = '장비 ' + owned().length + '점 · ' + won(S.gold),
+      at = panel.querySelector('.ar-purse')
+    if (at && at.textContent !== text) at.textContent = text
+  }
+  // 누르거나 넘기는 동안 화면을 새로 그리면 손을 놓치므로 잠시 기다린다.
+  let held = false,
+    moved = 0
+  for (const t of ['pointerdown', 'touchstart']) panel.addEventListener(t, () => (held = true), { passive: true })
+  for (const t of ['pointerup', 'touchend', 'touchcancel']) addEventListener(t, () => (held = false))
+  panel.addEventListener('scroll', () => (moved = performance.now()), { capture: true, passive: true })
+  const busy = () => held || performance.now() - moved < 500
   function paint() {
     const refocus = keepFocus(panel)
+    // 넓은 화면은 오른쪽 칸이, 좁은 화면은 창 전체가 움직이므로 두 곳을 모두 기억한다.
     const keep = panel.querySelector('.ar-page')?.scrollTop || 0,
+      slid = panel.querySelector('.ar-body')?.scrollTop || 0,
       kept = panel.dataset.at,
       rail = panel.querySelector('.ar-places')?.scrollLeft || 0
     last = key()
@@ -381,7 +397,8 @@ window.Armory = (() => {
     mark.innerHTML = chest
     const words = el(head, 'div')
     el(words, 'h2', '', '장비 창고').id = 'vault-label'
-    el(words, 'small', '', '장비 ' + owned().length + '점 · ' + won(S.gold))
+    el(words, 'small', 'ar-purse')
+    cash()
     const nav = el(head, 'div', 'ar-tabs')
     for (const [k, label] of [['bag', '창고'], ['craft', '제작'], ['stock', '재료']]) {
       const b = button(nav, '', label, () => {
@@ -404,7 +421,10 @@ window.Armory = (() => {
       const on = rails.querySelector('[aria-pressed=true]')
       if (on.offsetLeft < rails.scrollLeft || on.offsetLeft + on.offsetWidth > rails.scrollLeft + rails.clientWidth) rails.scrollLeft = on.offsetLeft - 20
     }
-    main.scrollTop = kept === panel.dataset.at ? keep : 0
+    const same = kept === panel.dataset.at
+    main.scrollTop = same ? keep : 0
+    // 분야를 바꿔도 맨 위로 튀지 않고 새 목록의 첫 줄에 맞춘다.
+    body.scrollTop = same ? slid : Math.min(slid, main.offsetTop - body.offsetTop)
     if (page === 'bag') D.seen = crafted()
     refocus()
   }
@@ -441,7 +461,9 @@ window.Armory = (() => {
       outfit = now
       count()
     }
-    if (panel.open && key() !== last) paint()
+    if (!panel.open) return
+    cash()
+    if (key() !== last && !busy()) paint()
   }
   return { tick, boost, show, find, task, trophy, itemArt, itemName, tile, numbers, ranks, rank, crafted, effects: () => power(sums).map((t) => '장비 · ' + t), found: () => Object.values(D.found).reduce((a, b) => a + b, 0) }
 })()

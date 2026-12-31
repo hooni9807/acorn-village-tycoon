@@ -651,8 +651,29 @@ window.Story = (() => {
     }
   }
 
+  // 첫 화면의 이야기 버튼. 모은 조각 수를 적고, 들을 이야기가 있으면 느낌표를 띄운다.
+  const launch = document.createElement('button')
+  launch.id = 'to-story'
+  launch.type = 'button'
+  launch.onclick = () => show()
+  $('#to-goals').before(launch)
+  let dressed = ''
+  function dress() {
+    const c = current()
+    const call = !!c && reach(c) && (T.met !== c.key || ready(c))
+    const now = T.done.join() + call
+    if (now === dressed) return
+    dressed = now
+    launch.replaceChildren(StoryArt.acorn())
+    const words = el(launch, 'span', 'ts-words', '이야기')
+    el(words, 'small', '', T.done.length + '/' + chapters.length)
+    if (call) el(launch, 'i', 'ar-new', '!')
+    launch.ariaLabel = '마을 이야기, 별빛 조각 ' + T.done.length + ' / ' + chapters.length + (call ? ', 새 이야기가 있어요' : '')
+  }
+
   let purse = S.gold
   function update() {
+    dress()
     // 번 골드만 센다. 쓴 골드는 빼지 않는다.
     if (S.gold > purse && !has('farm')) T.earned += S.gold - purse
     purse = S.gold

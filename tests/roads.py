@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     # 위쪽에는 내 정보와 도전만 남고, 날짜를 누르면 일지가 열린다.
     visible = "s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent).map(e=>e.id)"
     top = js(visible, ".quests button, aside button, nav button")
-    assert sorted(top) == ["to-goals", "to-status", "to-vault"], top
+    assert sorted(top) == ["to-goals", "to-status", "to-story", "to-vault"], top
     assert len(js(visible, ".tools button")) == 2
     page.click("#day")
     assert "농장 일지" in page.locator("#book").inner_text()

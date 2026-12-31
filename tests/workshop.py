@@ -68,6 +68,27 @@ with sync_playwright() as pw:
         page.click(".m-guard")
         page.wait_for_function("Lair.state().round===2")
         assert js("Lair.state().team[0].perk==='veil' && Lair.state().team[0].kind==='blade' && S.raid.progress[0].trips===1")
+        # 놀이 재료로 만드는 세트도 제작소에서 바로 만든다.
+        js("document.querySelector('dialog[open]')?.close()")
+        page.reload()
+        ready(page)
+        js("S.gold=9e5;for(const k in Raid.parts)S.raid.materials[k]=99;for(const k in trailItems)S.forest.items[k]=99;for(const k in Raid.materials)S.raid.materials[k]=99;Raid.room(4)")
+        shelves = js("Raid.contents.length+1")
+        assert page.locator(".forge-sets button").count() == shelves
+        made = 0
+        for k in range(1, shelves):
+            page.locator(".forge-sets button").nth(k).click()
+            assert js("[...document.querySelectorAll('.supply span:first-child')].every(e=>e.className||e.textContent)")
+            click(".make-relic")
+            made += 1
+            assert js("Object.keys(S.raid.items).filter(i=>Raid.gear[i].crafted).length") == made
+            assert "제작 완료" in page.inner_text(".raid-note")
+        width_check()
+        # 아래로 내린 채 다른 장비를 골라도 위로 튀지 않는다.
+        page.set_viewport_size(dict(width=390,height=640))
+        y = js("(document.querySelector('#raid').scrollTop=120,document.querySelector('#raid').scrollTop)")
+        js("document.querySelector('.patterns button:not(.active)').click()")
+        assert y > 50 and js("document.querySelector('#raid').scrollTop") == y
         assert not errors,errors
         print("재료·골드 차감, 전용 장비 제작·착용·강화·전투, 확률 표시와 저장 확인")
     except Exception:

@@ -912,3 +912,9 @@ main #to-vault {
     gap: 8px;
   }
 }
+/* 새 장비 알림은 넘겨 보는 중에도 보인다. */
+.ar-flash {
+  position: sticky;
+  z-index: 3;
+  top: 6px;
+}

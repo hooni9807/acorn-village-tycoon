@@ -1080,3 +1080,100 @@ body:has(#movie[open]) :is(#chat, #hunt) {
     left: 27%;
   }
 }
+/* 첫 화면의 이야기 버튼 */
+main #to-story {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(#fffdf4, #ffe9a8);
+}
+#to-story .star-acorn {
+  width: 34px;
+  height: 36px;
+  filter: drop-shadow(0 1px 1px #4a231666);
+}
+#to-story .ts-words {
+  display: grid;
+  justify-items: center;
+}
+#to-story > i {
+  right: auto;
+  left: -6px;
+}
+#to-story small {
+  font-size: 16px;
+  line-height: 1.05;
+  color: #5b3aa0;
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  #to-story .star-acorn {
+    width: 25px;
+    height: 27px;
+  }
+  #to-story small {
+    display: none;
+  }
+}
+/* 네 버튼이 한 줄에 놓이도록 휴대전화에서는 보조 글자를 뺀다. */
+@media (max-width: 480px) and (max-aspect-ratio: 6/5) {
+  #to-status small {
+    display: none;
+  }
+  main #to-status {
+    gap: 5px;
+  }
+}
+@media (max-width: 385px) and (max-aspect-ratio: 6/5) {
+  #to-vault span {
+    display: none;
+  }
+}
+@media (max-height: 720px) and (max-aspect-ratio: 6/5) {
+  #to-story .ts-words {
+    display: none;
+  }
+  /* 할 일 표시줄이 있으면 창고는 내 정보 안에서 연다. */
+  main:has(#to-way:not([hidden])) #to-vault {
+    display: none;
+  }
+  main #to-way {
+    left: 42%;
+  }
+}
+@media (max-width: 500px), (max-height: 600px) {
+  main:has(#buff:not([hidden])) #to-story .ts-words {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (max-height: 600px) {
+  #to-story .star-acorn {
+    width: 23px;
+    height: 24px;
+  }
+}
+@media (max-width: 345px) and (max-aspect-ratio: 6/5) {
+  main :is(#to-status, #to-vault, #to-story, #to-goals) {
+    padding-inline: 5px;
+  }
+}
+/* 손님 물결 표시는 잠깐 동안 창고의 자리를 빌린다. 창고는 내 정보에서도 열 수 있다. */
+@media (max-aspect-ratio: 6/5) {
+  main #buff {
+    right: calc(var(--edge) + 250px);
+  }
+}
+@media (max-width: 560px) and (max-aspect-ratio: 6/5) {
+  main:has(#buff:not([hidden])) #to-vault {
+    display: none;
+  }
+  main #buff {
+    right: auto;
+    left: calc(var(--edge) + 58px);
+  }
+}
+@media (max-height: 720px) and (max-aspect-ratio: 6/5) {
+  main:has(#buff:not([hidden])) #to-way {
+    display: none;
+  }
+}

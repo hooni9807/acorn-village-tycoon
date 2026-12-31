@@ -162,7 +162,7 @@ with sync_playwright() as pw:
         page.wait_for_timeout(900)
         assert not page.locator("#story[open]").count()
         page.click("#to-status")
-        page.get_by_role("button", name="마을 이야기").click()
+        page.get_by_role("button", name="마을 이야기", exact=True).click()
         assert page.locator("#story .now").count() == 1
         print("예전 마을은 잠그지 않고 내 정보에서 이야기 열기 확인")
         page.context.close()

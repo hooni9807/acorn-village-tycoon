@@ -57,6 +57,11 @@ const stampBonus = () => (S.sold % 3 === 2 ? 45 : 0)
 // 금액 표기는 모든 화면에서 이 함수를 함께 쓴다.
 const won = (n) => n.toLocaleString('ko-KR') + '골드'
 // 그림은 drawBook에서 순서대로 넣는다.
+// 자릿수가 많은 재화는 ‘12.3만’처럼 줄여 좁은 칸에도 들어가게 한다.
+const short = (n, from = 1e5) =>
+  n >= from
+    ? new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+    : n.toLocaleString('ko-KR')
 const purse = () =>
   '<div class="purse">' +
   [
@@ -64,7 +69,7 @@ const purse = () =>
     ['도토리', S.nuts],
     ['쿠키', S.cookies],
   ]
-    .map(([name, n]) => '<span title="' + name + '"><b>' + n.toLocaleString('ko-KR') + '</b></span>')
+    .map(([name, n]) => '<span title="' + name + ' ' + n.toLocaleString('ko-KR') + '"><b>' + short(n, 1e4) + '</b></span>')
     .join('') +
   '</div>'
 // 화면을 다시 그린 뒤 같은 순서의 버튼으로 키보드 초점을 돌려준다.
@@ -293,7 +298,7 @@ function menu() {
       ['nuts', '도토리', 1],
       ['cookies', '쿠키', 4],
     ])
-      row(name + ' 판매', '한 개당 ' + price() * p + '골드' + (boost('market') ? ' · ' + window.Feats.effect('market', boost('market')) : ''), '모두 판매', S[key] > 0, () => {
+      row(name + ' 판매', '한 개당 ' + won(price() * p) + (boost('market') ? ' · ' + window.Feats.effect('market', boost('market')) : '') + (S[key] ? '<em class="gain-all">모두 팔면 ' + won(salePay(S[key], p)) + '</em>' : ''), '모두 판매', S[key] > 0, () => {
         const total = salePay(S[key], p)
         S.gold += total
         if (key === 'nuts') S.feats.tally.sell = (S.feats.tally.sell || 0) + S.nuts
@@ -451,10 +456,7 @@ function render() {
   stats.forEach((e, i) => {
     const value = [S.gold, S.nuts, S.cookies][i]
     e.parentElement.ariaLabel = e.parentElement.title.split(' ')[0] + ' ' + value
-    const formatted =
-      value > 99999
-        ? new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
-        : value.toLocaleString('ko-KR')
+    const formatted = short(value)
     if (e.textContent !== formatted) {
       if (e.textContent && !Paint.still.matches)
         e.parentElement.animate([{ transform: 'translateY(-4px)' }, { transform: 'none' }], 260)
