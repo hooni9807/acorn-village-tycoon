@@ -33,7 +33,7 @@ def names(sheet, bare):
                 found |= set(re.findall(r"\.([a-zA-Z][\w-]*)", part))
     return found
 
-own = {"roads.css", "realm.css", "duel.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css", "armory.css", "lair.css", "skirmish.css"}
+own = {"roads.css", "realm.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css", "armory.css", "lair.css", "skirmish.css"}
 others = set().union(*(names(s, False) for s in css if s not in own))
 clash = set().union(*(names(s, True) for s in own)) & others
 assert not clash, clash
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
     screens += [(f"카페 {i}", cafe + f"document.querySelectorAll('.cf-tabs button')[{i}].click()") for i in range(4)] + [("음료 만들기", cafe + "Cafe.start(S.cafe.queue[1])")]
     kit = "Raid.gear.forEach((g,i)=>g.crafted&&Raid.give(S.raid,i));S.raid.potions=5;S.lair.wins.fill(1);"
     screens += [(f"장비 {k}", kit + f"Armory.show('{k}')") for k in ("bag", "craft", "stock")]
-    screens += [("보스 원정", kit + "S.lair.run=null;Lair.show(0)"), ("원정 전투", kit + "S.lair.run||(Lair.show(0),document.querySelector('.la-solo').click(),document.querySelector('#lair').close());Lair.show()"),
+    screens += [("협동 토벌", kit + "S.lair.run=null;Lair.show(6,true)"), ("수호자 전투", kit + "S.lair.run=null;S.gold=99999;S.raid.progress.forEach(p=>p.wins=1);Raid.equip(S.raid,Raid.gear.findIndex(g=>g.crafted&&g.weapon));Lair.duel(4)"), ("보스 원정", kit + "S.lair.run=null;Lair.show(0)"), ("원정 전투", kit + "S.lair.run||(Lair.show(0),document.querySelector('.la-solo').click(),document.querySelector('#lair').close());Lair.show()"),
                 ("원정 기술", "Lair.show();document.querySelector('.m-fight').click()"), ("원정 가방", "Lair.show();document.querySelector('.m-bag').click()")]
     screens += [("옷과 모자", "Actors.dress();document.querySelector('.closet-tabs button:last-child').click()")]
     screens += [("dungeon 1층", "Realm.run()||Realm.descend();Realm.show('dungeon')")]

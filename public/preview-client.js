@@ -65,7 +65,6 @@ export async function connect(notify, network) {
     ready: (ready) => request('ready', { ready }),
     start: () => request('start'),
     presence: (place, emote, home, icon) => request('presence', { place, emote, home, icon }),
-    hunt: (n, peer, move) => request('hunt', { n, peer, move }),
     boss: (move) => request('boss', { move }),
     festival: (kind, n, peer, move) => request('festival', { kind, n, peer, move }),
   }

@@ -1,7 +1,7 @@
 """독립된 브라우저 저장소로 두 명이 같은 채널에 접속한다. 시연 서버 또는 로컬 에뮬레이터에서 실행한다."""
 import os, shutil
 from playwright.sync_api import sync_playwright
-from session import login
+from session import fight, login
 
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 with sync_playwright() as pw:
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     def wait(p,condition):
         p.wait_for_function(condition)
     def equip(p):
-        p.evaluate("Raid.acquire(S,0,'buy');save();render()")
+        p.evaluate("Raid.acquire(S,0,'buy');Raid.stats=(o=>R=>({...o(R),attack:200,defense:200,max:400}))(Raid.stats);save();render()")
     try:
         a.evaluate('Orchard.stats().harvest=2;Orchard.data().honor=1;render()')
         join(a,-1)
@@ -63,26 +63,24 @@ with sync_playwright() as pw:
         a.keyboard.press('Escape')
         a.click('#to-party')
         for p in (a,b): p.click('.mode-hunt')
-        a.wait_for_selector('.strike:enabled')
+        a.wait_for_selector('.boss-camp button:enabled')
         if os.getenv('CAPTURE'): a.screenshot(path='/tmp/coop.png')
-        stage=int(a.locator('.foe-label').inner_text()[0])
-        hp=10+(stage-1)*4
-        assert '2명 협동' in a.locator('.crew-bonus').inner_text() and '15 / 15' in a.locator('.team-meter').nth(1).inner_text()
+        assert '협동 토벌' in a.locator('.boss-camp').inner_text()
         before=a.evaluate('S.gold')
         assert before==b.evaluate('S.gold')
-        i=0
-        while hp>0:
-            p=[a,b][i%2]
-            wait(p,f"document.querySelector('.forecast').textContent.startsWith('{i+1}턴')")
-            guard=(i+1)%3==0
-            hp-=2 if guard else 4 if i and i%3==0 else 3
-            p.click('.guard:enabled' if guard else '.strike:enabled')
-            wait(p, f"document.querySelector('.forecast').textContent.startsWith('{i+2}턴')" if hp>0 else "S.teamWins===1")
-            i+=1
+        a.click('.boss-camp button')
+        assert a.locator('.la-list button').count()==5
+        a.click('.la-acts .la-big')
+        b.wait_for_selector('#lair[open] .la-crew')
+        b.click('.la-acts .la-big:enabled')
+        fight((a,b))
         for p in [a,b]:
-            wait(p,'S.teamWins===1 && S.raid.shards===1')
-            assert f'{stage%5+1}단계' in p.locator('.foe-label').inner_text()
-        assert a.evaluate('S.gold')==b.evaluate('S.gold')==before+80+(stage-1)*40
+            wait(p,'S.teamWins===1 && S.lair.guard[0]===1')
+            assert p.evaluate('S.raid.shards')>=1 and p.evaluate('S.raid.progress[0].wins')==0
+            p.wait_for_selector('.la-podium',timeout=40000)
+            assert p.evaluate('Lair.unlocked(7)') and not p.evaluate('Lair.unlocked(8)')
+            p.click('.la-head .grove-close')
+        assert a.evaluate('S.gold')==b.evaluate('S.gold')==before+80
         a.click('.collapse')
         a.click('#to-farm')
         b.click('.mode-fair')
@@ -93,7 +91,7 @@ with sync_playwright() as pw:
         b.click('#party .exit')
         b.wait_for_selector('.new-room')
         assert not errors,errors
-        print('농장 방문 연결, 무기 조건, 방어 연계, 협동 토벌과 다음 단계, 접속 상태 및 퇴장 확인')
+        print('농장 방문 연결, 무기 조건, 협동 토벌의 턴제 전투와 다음 단계, 접속 상태 및 퇴장 확인')
     except Exception:
         for p in [a,b]: print(p.locator('#party').text_content())
         raise

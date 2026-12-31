@@ -385,8 +385,11 @@
 .cell.is-rock .pic {
   width: 94%;
 }
+/* 칸 너비는 내용에 따라 정해지므로 띄워서 크기를 준다. */
 .cell .monster {
-  width: 116%;
+  position: absolute;
+  inset: -6%;
+  width: auto;
 }
 .cell small {
   position: absolute;

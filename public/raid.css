@@ -60,13 +60,9 @@
     .worn,
     .gear-card,
     .options,
-    .focus,
-    .next,
-    .leave,
     .filters,
     .gear-picker,
-    .odds,
-    .duel
+    .odds
   ) {
   display: flex;
   align-items: center;
@@ -159,9 +155,6 @@
   z-index: -1;
   background: linear-gradient(90deg, #141128bf, transparent 68%);
 }
-#raid .arena:has(.hero):after {
-  background: linear-gradient(#201930cc, transparent 39%);
-}
 .fighter {
   position: absolute;
   right: 11%;
@@ -243,7 +236,6 @@
   border-color: #a54722;
 }
 #raid .life-label,
-#raid .next,
 #raid .raid-info {
   justify-content: space-between;
   font-size: 22px;
@@ -262,9 +254,6 @@
 }
 #raid .blue .fill {
   background: linear-gradient(#9ef3ff 35%, #359ed9 36%);
-}
-#raid .greenbar .fill {
-  background: linear-gradient(#cbf57a 35%, #7fbe34 36%);
 }
 #raid p {
   margin: 10px 0;
@@ -338,8 +327,7 @@
 #raid .ingredients {
   color: #225f54;
 }
-#raid .raid-note,
-#raid .turn-log {
+#raid .raid-note{
   background: #362740;
   color: #fff3cb;
   margin: 12px 0;
@@ -399,97 +387,9 @@
   border-top: 2px dashed #d9b47d;
   padding: 6px;
 }
-#raid .arena:has(.duel) {
-  height: clamp(204px, 37dvh, 325px);
-}
-#raid .hero {
-  left: 9%;
-  height: 52%;
-  width: auto;
-  max-width: 34%;
-  transform: scaleX(-1);
-}
-#raid .hero + .boss {
-  right: 7%;
-  height: 65%;
-  width: auto;
-  max-width: 43%;
-}
-#raid .duel {
-  color: white;
-  text-shadow: 0 2px #24151b;
-  padding: 10px 14px;
-  gap: 12%;
-}
-#raid .duel .life {
-  flex: 1;
-}
-#raid .round {
-  position: absolute;
-  bottom: 5%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #301b2d;
-  color: #ffe589;
-  padding: 4px 12px;
-  border-radius: 22px;
-  font-size: 20px;
-}
-#raid .next {
-  background: #eddfbd;
-  padding: 7px 10px;
-  border-radius: 10px;
-}
 #raid .danger {
   background: #ffcdac;
   color: #8e2626;
-}
-#raid .raid-tip {
-  margin: 8px 0;
-}
-#raid .focus {
-  gap: 6px;
-  margin: 10px 0;
-  font-size: 21px;
-}
-#raid .focus span:first-child {
-  margin-right: auto;
-}
-#raid .focus em {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid #422344;
-  background: #99838c;
-}
-#raid .focus .on {
-  background: #38d7dc;
-  box-shadow: inset 0 3px #a7fff9;
-}
-#raid .moves {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 11px;
-}
-#raid .moves button {
-  justify-content: start;
-  font-size: 24px;
-  text-align: left;
-}
-#raid .moves small {
-  font-size: 18px;
-}
-#raid .moves .guard {
-  background: #b0e8ed;
-  box-shadow:
-    inset 0 -4px #69b8cd,
-    0 3px #4b2d27;
-}
-#raid .moves .skill {
-  background: #ffcc86;
-}
-#raid .leave {
-  justify-content: center;
 }
 #raid summary {
   margin: 14px auto 4px;
@@ -513,9 +413,6 @@
   #raid .arena {
     margin-inline: -10px;
     height: min(45vw, 24dvh);
-  }
-  #raid .arena:has(.duel) {
-    height: min(60vw, 33dvh);
   }
   #raid .raid-head {
     padding: 8px;
@@ -559,27 +456,21 @@
   #raid .worn {
     gap: 6px;
   }
-  #raid .worn button,
-  #raid .moves button {
+  #raid .worn button{
     gap: 4px;
     font-size: 18px;
     padding: 6px 3px 8px;
     justify-content: center;
   }
-  #raid .worn .equipment,
-  #raid .moves .equipment {
+  #raid .worn .equipment{
     width: 8vw;
   }
   #raid .life-label,
-  #raid .next,
   #raid p,
-  #raid .focus,
-  #raid .turn-log,
   #raid .odds span {
     font-size: 18px;
   }
-  #raid small,
-  #raid .moves small {
+  #raid small{
     font-size: 16px;
   }
   #raid .gear-card {
@@ -604,21 +495,12 @@
   #raid .odds span {
     padding: 6px;
   }
-  #raid .duel {
-    gap: 4%;
-    padding: 8px;
-  }
-  #raid .duel .life-label {
-    font-size: 4vw;
-    gap: 2px;
-  }
 }
 @media (max-height: 600px) and (orientation: landscape) {
   .raid-launch .equipment {
     width: 22px;
   }
-  #raid .arena,
-  #raid .arena:has(.duel) {
+  #raid .arena{
     height: 170px;
   }
   #raid .raid-head {
@@ -679,8 +561,7 @@
   #raid .raid-nav button {
     font-size: 16px;
   }
-  #raid .worn small,
-  #raid .moves small {
+  #raid .worn small{
     font-size: 14px;
   }
   #raid .raid-head h2 {
@@ -688,9 +569,6 @@
   }
   #raid .raid-wallet {
     font-size: 17px;
-  }
-  #raid .duel .life-label {
-    font-size: 3.9vw;
   }
 }
 #raid .sealed:after {
@@ -706,17 +584,6 @@
   background: linear-gradient(125deg, #edffff42 12%, transparent 32%, transparent 72%, #53c9eb33 90%);
   pointer-events: none;
 }
-#raid .kit {
-  position: absolute;
-  display: flex;
-  gap: 3px;
-  bottom: 4%;
-  left: 4%;
-  z-index: 2;
-}
-#raid .kit .equipment {
-  width: min(7.3vw, 40px);
-  background-color: #30223b;
-  border: 2px solid #ffe394;
-  border-radius: 9px;
+#raid .life + .life {
+  margin-top: 7px;
 }

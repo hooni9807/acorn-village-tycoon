@@ -43,7 +43,6 @@ const race = async (action, data) => {
   assert.equal(results.filter((x) => x.error === 'STALE').length, 1)
 }
 await race('help', { peer: owner.seat, rev: home.rev, plot: 0, crop: 's' })
-await race('hunt', { peer: owner.seat, n: 0, move: 'attack' })
 await race('play', { n: 0 })
 const turn = { kind: 'rail', move: '1', n: 0, peer: owner.seat }
 assert.equal((await send('festival', a.key, turn)).error, 'STALE')
@@ -52,10 +51,8 @@ for (const player of group)
 await race('festival', turn)
 const state = (await send('list', owner.key)).rooms.r3
 assert.equal(state.festival.rail.moves, '1')
-assert.equal(state.hunt.hp, 6)
-assert.equal(state.hunt.life, 34)
 assert.equal(state.tree.n, 1)
 for (const player of group) await send('leave', player.key)
 assert.equal((await send('play', a.key, { n: 1 })).error, 'LOST')
 assert.equal((await send('list')).rooms.r3, undefined)
-console.log('동시 6명, 만석 입장 제한, 농사·공격·나무 중복 처리 방지, 퇴장 후 권한 확인')
+console.log('동시 6명, 만석 입장 제한, 농사·나무 중복 처리 방지, 퇴장 후 권한 확인')

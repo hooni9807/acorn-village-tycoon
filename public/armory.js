@@ -28,7 +28,6 @@ window.Armory = (() => {
   const rank = (i) => gear[i].rank ?? (gear[i].special ? 3 : gear[i].price > 1000 ? 2 : 1)
   const worn = (i) => Raid.worn(R, gear[i].slot) === i
   const name = (i) => gear[i].name + (R.items[i]?.level ? ' +' + R.items[i].level : '')
-  const busy = () => !!R.run
   // 재료 이름과 그림은 숲 재료, 토벌 소재, 놀이 재료를 한곳에서 찾는다.
   const itemName = (k) => parts[k]?.name || Raid.materials[k]?.name || trailItems[k]
   function itemArt(k) {
@@ -129,14 +128,12 @@ window.Armory = (() => {
     dispatchEvent(new Event('outfit'))
   }
   function wear(i) {
-    if (busy()) return commit('토벌을 마친 뒤에 갈아입을 수 있어요')
     if (worn(i)) {
       Raid.unequip(R, gear[i].slot)
       commit(gear[i].name + ' 벗어 두었어요', i)
     } else if (Raid.equip(R, i)) commit(gear[i].name + ' 착용!', i)
   }
   function make(i, free) {
-    if (busy() && !free) return commit('토벌을 마친 뒤에 만들 수 있어요')
     if (!(free ? Raid.give(R, i) : Raid.acquire(S, i, 'craft'))) return
     commit(gear[i].name + (worn(i) ? ' 완성! 바로 착용했어요' : ' 완성! 창고에 넣었어요'), i)
     const target = panel.querySelector('[data-made="' + i + '"] .equipment')

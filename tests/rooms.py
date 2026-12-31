@@ -138,7 +138,7 @@ with sync_playwright() as pw:
         c.click(".ready-up")
         b.click(".start-room:enabled")
         for p in (a,b,c):
-            p.wait_for_selector(".team-arena")
+            p.wait_for_selector(".boss-camp")
             p.click("#party .exit")
             p.wait_for_selector(".new-room")
         a.click(".collapse")

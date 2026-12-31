@@ -21,20 +21,20 @@
     light: ['빛', '#f6c62e'],
     dark: ['어둠', '#8d62d8'],
   }
-  // 무기 갈래: [이름, 필살기 위력, 받는 피해 비율, 회복, 설명, 힘 또는 마력]
+  // 무기 갈래: [이름, 특기, 특기의 효과]. 위력과 빠르기는 boss.mjs의 styles에 있고 검사가 둘을 맞춰 본다.
   const arms = {
-    blade: ['검', 2.3, 0.5, 0, '받은 피해 절반', 'phys'],
-    great: ['대검', 3, 1, 0, '묵직한 한 방', 'phys'],
-    axe: ['도끼', 3.2, 1.3, 0, '반격 피해 30% 증가', 'phys'],
-    hammer: ['망치', 2.9, 0.9, 0, '받은 피해 10% 감소', 'phys'],
-    spear: ['창', 2.5, 0.6, 0, '받은 피해 40% 감소', 'phys'],
-    scythe: ['낫', 2.4, 0.9, 0.12, '체력 12% 회복', 'phys'],
-    pan: ['팬', 2.6, 0.7, 0, '받은 피해 30% 감소', 'phys'],
-    bow: ['활', 1.9, 0, 0, '이번 턴 회피', 'phys'],
-    cannon: ['대포', 3.3, 1.4, 0, '반격 피해 40% 증가', 'magic'],
-    staff: ['지팡이', 2.2, 1, 0.25, '체력 25% 회복', 'magic'],
-    orb: ['수정구', 2.4, 0.6, 0.08, '체력 8% 회복 · 피해 40% 감소', 'magic'],
-    fan: ['부채', 2.1, 0.4, 0.1, '체력 10% 회복 · 피해 60% 감소', 'magic'],
+    blade: ['검', '선제 찌르기', '늘 먼저 움직여요'],
+    great: ['대검', '기합 넣기', '내 공격력이 두 단계 올라요'],
+    axe: ['도끼', '갑옷 부수기', '두 턴 동안 보스가 25% 더 아파해요'],
+    hammer: ['망치', '머리 울리기', '두 턴 동안 보스가 느려지고 가끔 쉬어요'],
+    spear: ['창', '약점 찌르기', '두 턴 동안 보스가 25% 더 아파해요'],
+    scythe: ['낫', '생기 거두기', '준 피해로 체력을 채워요'],
+    pan: ['팬', '지글지글 볶기', '세 턴 동안 보스에게 화상을 입혀요'],
+    bow: ['활', '과녁 표시', '다음 턴까지 모두의 공격이 급소를 찔러요'],
+    cannon: ['대포', '색종이 응원', '모두의 공격력이 한 단계 올라요'],
+    staff: ['지팡이', '치유의 빛', '모두의 체력을 22% 채워요'],
+    orb: ['수정구', '별의 장막', '두 턴 동안 모두가 받는 피해를 35% 줄여요'],
+    fan: ['부채', '뜨거운 김', '두 턴 동안 모두가 받는 피해를 35% 줄여요'],
   }
   // 예전 장비의 갈래와 속성
   ;[
@@ -46,7 +46,7 @@
     null,
     null,
     ['blade', 'fire', 'light'],
-  ].forEach((x, i) => x && Object.assign(gear[i], { kind: x[0], element: x[1], second: x[2] }))
+  ].forEach((x, i) => x && Object.assign(gear[i], { kind: x[0], element: x[1], second: x[2], skill: arms[x[0]][1], tip: arms[x[0]][2] }))
 
   // 놀이: 이름, 재료 [열쇠, 이름, 확률], 얻는 방법, 바로 갈 곳, 색 둘, 등급, 세트 효과 [2개, 3개], 장비 셋
   // 장비: [부위, 그림 갈래, 이름, 설명, 재료, 장신구 효과 또는 무기의 두 속성]
@@ -201,9 +201,9 @@
       const colors = c.key === 'boss' && kind !== 'crown' ? parts[own].colors : c.colors
       const g = { name, story, recipe, slot, kind, group, look: look || kind, colors, rank: c.rank, special: true, crafted: true, weapon: slot === w, fee: [0, 180, 320, 520, 760, 1200][c.rank] }
       if (slot === w) {
-        const [, hit, soak, mend, tip] = arms[kind]
+        const [, skill, tip] = arms[kind]
         const [element, second] = extra
-        Object.assign(g, { base: c.key === 'boss' ? strong[kind] : attack[c.rank], hit, soak, mend, element, second, skill: name + '의 일격', tip: '공격력 ' + Math.round(hit * 100) + '% · ' + tip })
+        Object.assign(g, { base: c.key === 'boss' ? strong[kind] : attack[c.rank], element, second, skill, tip })
       } else if (slot === 'armor') Object.assign(g, { base: c.key === 'boss' ? 20 : defense[c.rank], skill: '갑옷', tip: c.set + ' 세트' })
       else if (slot === 'helm') Object.assign(g, { base: c.key === 'boss' ? 9 : 2 + c.rank, skill: '모자', tip: c.set + ' 세트' })
       else Object.assign(g, { base: 0, power: extra, skill: slots[slot], tip: c.set + ' 세트' })

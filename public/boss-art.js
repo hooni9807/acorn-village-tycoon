@@ -124,10 +124,27 @@ window.BossArt = (() => {
     [[15, 79], [85, 79], [50, 50]],
     [[17, 44], [83, 44], [50, 58]],
   ]
+  // 토벌의 수호자는 도트 그림을 쓰고, 첫 번째 부위인 결계만 겹쳐 그린다.
+  const guardian = draws.length
+  aura.push('#9ee05a', '#7fd8ff', '#ffcf4a', '#c06bff', '#ff7434')
+  for (let i = 0; i < 5; i++) spots.push([[21, 50], [52, 46]])
+  function beast(i) {
+    const e = document.createElement('span')
+    e.className = 'la-beast guardian beast-' + (guardian + i)
+    e.ariaHidden = 'true'
+    e.style.setProperty('--aura', aura[guardian + i])
+    const ward = document.createElement('span')
+    ward.className = 'la-ward'
+    ward.dataset.part = 0
+    for (let k = 0; k < 6; k++) ward.append(document.createElement('i'))
+    e.append(Raid.art(i, true), ward)
+    return e
+  }
   const cache = []
   // 같은 이름의 색 정의가 겹치지 않게 그릴 때마다 번호를 붙인다.
   let count = 0
   function sprite(i) {
+    if (i >= guardian) return beast(i - guardian)
     const n = ++count
     const e = document.createElement('span')
     e.className = 'la-beast beast-' + i

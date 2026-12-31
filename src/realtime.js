@@ -1,7 +1,7 @@
 import { roster } from '../public/party.mjs'
 import { dungeonResult } from '../public/dungeon.mjs'
 import { advance } from '../public/festival.mjs'
-import { strike, crew, patience } from '../public/team.mjs'
+import { crew } from '../public/team.mjs'
 import { reduce, pack, unpack } from '../public/boss.mjs'
 import { members } from '../public/party.mjs'
 import { initializeApp } from 'firebase/app'
@@ -577,21 +577,6 @@ export async function connect(notify, network) {
         (previous) => (previous ? undefined : result),
         { applyLocally: false },
       )
-    },
-    async hunt(n, peer, move) {
-      if (!active || !connected) throw Error('OFFLINE')
-      const { room, seat } = active
-      const path = ref(db, 'acornRooms/' + room + '/hunt')
-      const result = await runTransaction(
-        path,
-        (prev) => {
-          if ((prev?.n || 0) !== n) return
-          if (prev?.uid === uid && Date.now() + offset - prev.at <= patience) return
-          return { ...strike(prev, move, crew(state[room]?.started)), uid, seat, peer, at: serverTimestamp() }
-        },
-        { applyLocally: false },
-      )
-      if (!result.committed) throw Error('STALE')
     },
     // 보스 원정. 같은 순간에 여럿이 골라도 트랜잭션이 하나씩 이어 붙인다.
     async boss(action) {

@@ -2,7 +2,7 @@
 import { roster } from './public/party.mjs'
 import { dungeonResult } from './public/dungeon.mjs'
 import { advance, kinds } from './public/festival.mjs'
-import { strike, crew, patience, validHome } from './public/team.mjs'
+import { crew, validHome } from './public/team.mjs'
 import { reduce, pack, unpack } from './public/boss.mjs'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
@@ -105,7 +105,7 @@ function update(payload) {
     if (!list || list.host !== client.seat) throw Error('STALE')
     group.started = list
   }
-  if (!group.started && ['help', 'hunt', 'play', 'festival', 'boss'].includes(action)) throw Error('STALE')
+  if (!group.started && ['help', 'play', 'festival', 'boss'].includes(action)) throw Error('STALE')
   if (action === 'leave') {
     clients.delete(key)
     release(client)
@@ -132,40 +132,21 @@ function update(payload) {
       if (result) group.cleared = result
     }
   }
-  if (action === 'help' || action === 'hunt') {
+  if (action === 'help') {
     const other = group.players[peer]
     if (!other || other === self || !other.uid) throw Error('STALE')
-    if (action === 'help') {
-      group.work ??= {}
-      if (
-        !Number.isInteger(plot) ||
-        plot < 0 ||
-        plot > 5 ||
-        rev !== other.rev ||
-        group.work[peer]?.rev === rev ||
-        ['x', 'w'].includes(other.farm[plot]) ||
-        other.farm[plot] !== crop
-      )
-        throw Error('STALE')
-      group.work[peer] = { rev, plot, crop, seat: client.seat, uid: client.uid, at: Date.now() }
-    } else {
-      const last = group.hunt
-      if (
-        !self.armed ||
-        !other.armed ||
-        (last?.uid === client.uid && Date.now() - last.at <= patience) ||
-        n !== (last?.n || 0) ||
-        Date.now() - (last?.at || 0) < 500
-      )
-        throw Error('STALE')
-      group.hunt = {
-        ...strike(last, move, crew(group.started)),
-        uid: client.uid,
-        seat: client.seat,
-        peer,
-        at: Date.now(),
-      }
-    }
+    group.work ??= {}
+    if (
+      !Number.isInteger(plot) ||
+      plot < 0 ||
+      plot > 5 ||
+      rev !== other.rev ||
+      group.work[peer]?.rev === rev ||
+      ['x', 'w'].includes(other.farm[plot]) ||
+      other.farm[plot] !== crop
+    )
+      throw Error('STALE')
+    group.work[peer] = { rev, plot, crop, seat: client.seat, uid: client.uid, at: Date.now() }
   }
   if (action === 'boss') {
     const live = Object.keys(group.players)

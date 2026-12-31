@@ -56,35 +56,6 @@
 .sk-number.block {
   color: #bdf6ff;
 }
-/* 협동 토벌 무대에 원정대가 함께 선다. */
-#party .team-arena {
-  height: clamp(150px, 26dvh, 230px);
-}
-#party .team-arena .monster {
-  position: absolute;
-  right: 5%;
-  bottom: 2%;
-  height: 88%;
-}
-.team-crew {
-  position: absolute;
-  left: 3%;
-  bottom: 4%;
-  width: 54%;
-  display: flex;
-  align-items: flex-end;
-}
-.team-crew > span {
-  flex: 0 1 34%;
-  min-width: 0;
-  margin-right: -5%;
-}
-.team-crew > span:nth-child(even) {
-  margin-bottom: 9%;
-}
-.team-crew .actor {
-  width: 100%;
-}
 /* 칭호까지 적히는 이름 카드는 세로로 쌓아 글자가 겹치지 않게 한다. */
 #party .member:has(.member-title) {
   display: flex;

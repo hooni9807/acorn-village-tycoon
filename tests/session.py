@@ -42,3 +42,17 @@ def road(page, selector):
         page.locator('.journey').click(position=dict(x=20, y=20))
         page.wait_for_selector('.journey', state='detached')
     page.evaluate("moveTo(view)")
+
+
+def fight(team, turns=20):
+    """채널에 모인 친구들이 첫 번째로 쓸 수 있는 기술로 전투를 끝까지 치른다."""
+    for n in range(1, turns):
+        for p in team:
+            p.wait_for_function(f"Lair.state().stage==='over'||(Lair.state().round>={n}&&!Lair.busy()&&document.querySelector('.la-menu,.la-wait'))", timeout=40000)
+            if p.evaluate("Lair.state().stage") == "over":
+                return
+            if p.locator(".la-menu").count():
+                p.click(".m-fight")
+                k = p.evaluate("""()=>{const l=[...document.querySelectorAll('.la-moves button')].slice(0,3)
+                  const i=l.findIndex(b=>!b.disabled&&!b.textContent.includes('막혀'));return Math.max(0,i)}""")
+                p.locator(".la-moves button").nth(k).click()

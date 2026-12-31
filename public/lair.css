@@ -411,6 +411,7 @@
   font-size: 21px;
 }
 .la-loot canvas,
+.la-loot .pic,
 .la-loot .equipment {
   width: 34px;
 }
@@ -1264,5 +1265,122 @@
   }
   .la-team .name-tag {
     display: none;
+  }
+}
+/* 토벌의 수호자: 도트 그림 보스와 결계 */
+.la-land {
+  isolation: isolate;
+}
+.la-show.solo .la-podium .actor {
+  width: min(36%, 170px);
+}
+.la-scenery {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  min-width: 100%;
+  aspect-ratio: 2;
+  translate: -50% 0;
+  background: url(art/arenas.png) center top / 100% 300%;
+  image-rendering: pixelated;
+}
+:is(.land-7, .land-9) > .la-scenery {
+  background-position: center;
+}
+.land-8 > .la-scenery {
+  filter: hue-rotate(-43deg) saturate(1.24);
+}
+.land-9 > .la-scenery {
+  filter: hue-rotate(57deg) brightness(0.76);
+}
+.land-10 > .la-scenery {
+  background-position: bottom;
+}
+.la-land:is(.land-6, .land-7, .land-8, .land-9, .land-10):before {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at 66% 45%, color-mix(in srgb, var(--aura) 34%, transparent), transparent 55%),
+    linear-gradient(#1a0f2670, transparent 45%, #1a0f2680);
+}
+.la-list.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+.la-beast.guardian {
+  position: relative;
+}
+.la-foe > .la-beast.guardian {
+  height: 112%;
+  margin-top: -9%;
+}
+.la-beast.guardian .monster {
+  height: 100%;
+  width: auto;
+  margin: 0 auto;
+  transform-origin: 50% 96%;
+  image-rendering: auto;
+  animation: la-breathe 2.2s ease-in-out infinite alternate;
+}
+.beast-8.guardian .monster {
+  animation: la-hover 0.9s ease-in-out infinite alternate;
+}
+@keyframes la-breathe {
+  to {
+    transform: scale(1.025, 0.965);
+  }
+}
+@keyframes la-hover {
+  to {
+    transform: translateY(-5%);
+  }
+}
+.la-beast .la-ward {
+  position: absolute;
+  inset: 3% 6% 0;
+  border: 3px solid color-mix(in srgb, var(--aura) 70%, #fff);
+  border-radius: 50% 50% 44% 44%;
+  background:
+    linear-gradient(115deg, #ffffff66 8%, transparent 26% 60%, #ffffff33 74%, transparent 84%),
+    radial-gradient(ellipse, transparent 42%, color-mix(in srgb, var(--aura) 62%, transparent));
+  box-shadow: 0 0 18px var(--aura), inset 0 0 22px color-mix(in srgb, var(--aura) 60%, transparent);
+  animation: la-ward 1.6s ease-in-out infinite alternate;
+}
+@keyframes la-ward {
+  to {
+    filter: brightness(1.35);
+  }
+}
+.la-ward > i {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 0.62;
+  background: linear-gradient(115deg, #fff 30%, var(--aura) 55%, color-mix(in srgb, var(--aura) 60%, #26103a));
+  clip-path: polygon(50% 0, 100% 32%, 78% 100%, 22% 100%, 0 32%);
+}
+.la-ward > i:nth-child(1) { left: -4%; top: 44%; rotate: -14deg; }
+.la-ward > i:nth-child(2) { left: 8%; top: 10%; rotate: -34deg; scale: 0.8; }
+.la-ward > i:nth-child(3) { left: 44%; top: -8%; }
+.la-ward > i:nth-child(4) { right: 8%; top: 10%; rotate: 34deg; scale: 0.8; }
+.la-ward > i:nth-child(5) { right: -4%; top: 44%; rotate: 14deg; }
+.la-ward > i:nth-child(6) { left: 6%; bottom: 2%; rotate: -150deg; scale: 0.7; }
+:is(.la-list, .camp-art) .la-ward {
+  display: none;
+}
+.la-veil.shell {
+  --glass: #c9f4ff;
+  position: absolute;
+  z-index: 2;
+  inset: 0 2%;
+  display: block;
+  pointer-events: none;
+  border: 5px double var(--glass);
+  border-radius: 34% 34% 26% 26%;
+  background: repeating-linear-gradient(62deg, #d9f8ff40 0 9px, transparent 9px 22px), radial-gradient(ellipse, transparent 40%, #a6e6ff80);
+  animation: la-pulse 1.2s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-beast.guardian .monster,
+  .la-beast .la-ward {
+    animation: none;
   }
 }
