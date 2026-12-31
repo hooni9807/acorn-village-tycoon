@@ -33,7 +33,7 @@ def names(sheet, bare):
                 found |= set(re.findall(r"\.([a-zA-Z][\w-]*)", part))
     return found
 
-own = {"roads.css", "realm.css", "duel.css", "way.css", "skill.css", "visit.css"}
+own = {"roads.css", "realm.css", "duel.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css"}
 others = set().union(*(names(s, False) for s in css if s not in own))
 clash = set().union(*(names(s, True) for s in own)) & others
 assert not clash, clash
@@ -86,7 +86,9 @@ with sync_playwright() as pw:
     screens += [("내 정보", "document.querySelector('#to-status').click()"), ("친구", "document.querySelector('#to-friends').click()"), ("창고", "document.querySelector('#to-rest').click()")]
     screens += [("옷장", "Actors.dress()"), ("재배 수첩", "document.querySelector('#orchard')&&[...document.querySelectorAll('#business button')].find(b=>b.innerText.includes('재배 수첩')).click()"), ("계정", "document.querySelector('#account-open').click()"), ("채널", "document.querySelector('#to-party').click()")]
     screens += [(k, f"Realm.show('{k}')") for k in ("dungeon", "market", "fortune", "spa", "sled")]
-    screens += [("모험의 길", "Way.show()"), ("스킬트리", "Skill.show()"), ("길 안내", "Roads.enter();Roads.atlas()"), ("친구 농장", "Visit.show()")]
+    screens += [("모험의 길", "Way.show()"), ("스킬트리", "Skill.show()"), ("길 안내", "Roads.enter();Roads.atlas()"), ("친구 농장", "Visit.show()"), ("미니맵", "Minimap.show()")]
+    cafe = "S.cafe.met=true;S.cafe.acorns=[9,9,9,9];S.cafe.queue=[{who:1,menu:0,look:0},{who:-1,menu:1,look:2}];Cafe.show();"
+    screens += [(f"카페 {i}", cafe + f"document.querySelectorAll('.cf-tabs button')[{i}].click()") for i in range(4)] + [("음료 만들기", cafe + "Cafe.start(S.cafe.queue[1])")]
     screens += [("옷과 모자", "Actors.dress();document.querySelector('.closet-tabs button:last-child').click()")]
     screens += [("dungeon 1층", "Realm.run()||Realm.descend();Realm.show('dungeon')")]
     sizes = ((360, 640), (412, 780), (844, 390), (1366, 768))

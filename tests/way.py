@@ -7,12 +7,13 @@ from session import login, ready
 
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 shots = os.getenv("CAPTURE")
-order = ["farm", "staff", "album", "tales", "port", "crystal", "ember", "moon", "snow", "legend"]
+order = ["farm", "staff", "album", "tales", "cafe", "port", "crystal", "ember", "moon", "snow", "legend"]
 # 앞 단계의 조건을 채운 상태에서 다음 길 하나만 여는 변화
 moves = [
     ("staff", "S.orchard.stats.harvest=10"),
     ("album", "S.sold=2"),
     ("tales", "S.orchard.stats.harvest=40"),
+    ("cafe", "S.sold=4"),
     ("port", "S.orchard.stats.harvest=90;S.sold=5"),
     ("crystal", "S.orchard.stats.harvest=160;S.harbor.trips[0]=1"),
     ("ember", "S.realm.best=4"),
@@ -64,7 +65,7 @@ with sync_playwright() as pw:
     page.locator("#journal .switches button").nth(1).click()
     assert page.locator("#gate h2").inner_text() == "마을 장식 공방"
     js("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
-    page.keyboard.press("5")
+    page.keyboard.press("6")
     for kind, name in (("dungeon", "수정골"), ("hunt", "용바위 마을")):
         page.click(".solo-" + kind)
         assert page.locator("#gate h2").inner_text() == name
@@ -108,7 +109,7 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="모험의 길").click()
     page.get_by_role("button", name="눈꽃 마을 가 보기").click()
     assert js("Roads.place()") == 2 and page.locator("#go-snow.glow").count()
-    print("열 단계의 순서, 새 길 알림, 다시 잠기지 않음, 바로 가기 확인")
+    print("열한 단계의 순서, 새 길 알림, 다시 잠기지 않음, 바로 가기 확인")
 
     # 이 기능이 생기기 전 저장: 다니던 곳은 열려 있고, 안 가 본 곳만 조건이 붙는다.
     js("""()=>{delete S.way;S.harbor.trips=[2,0,0];S.realm.best=2;S.realm.clears=0;S.realm.market=null;S.realm.card='';S.realm.spa=0;S.realm.sled.best=0

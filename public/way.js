@@ -64,6 +64,7 @@ window.Way = (() => {
     { key: 'staff', name: '직원 사무소', bg: 'staff', art: () => Paint.friend(2), gives: '수확과 제빵을 맡길 직원 고용', needs: [level(2)], used: () => V.staff.some(Boolean) || !!Orchard.data().hired },
     { key: 'album', name: '마을 장식 공방', bg: 'friends', art: () => Paint.prop(0), gives: '수확과 납품을 늘리는 마을 장식', needs: [orders(2)], used: () => S.album.decor.some(Boolean) || S.album.deposits.some((d) => Object.keys(d).length) },
     { key: 'tales', name: '세계수', bg: 'trail', art: () => html($('#to-tales .tales-art').innerHTML), gives: '출석 도장과 특별 손님 도감', needs: [level(3)], used: () => S.tales.stamps > 0 || S.tales.leaves > 0 || S.tales.cycles > 0 },
+    { key: 'cafe', name: '도토리 카페', bg: 'friends', art: () => Paint.shop(3), gives: '도토리 음료와 단골손님', needs: [orders(4)], used: () => S.cafe.served > 0 },
     { key: 'port', name: '별빛 항구', bg: 'port', art: () => Paint.portIcon(4), gives: '섬 항해와 동물 친구', needs: [level(4), orders(5)], used: () => sum(S.harbor.trips) > 0 || S.harbor.voyages.some(Boolean) || S.harbor.games > 0 },
     { key: 'crystal', name: '수정골', bg: 'cave', art: () => Realm.pic('gate'), gives: '여행 마차, 수정 동굴 던전, 반짝 광산', needs: [level(5), trips(1)], used: () => S.realm.best > 0 },
     { key: 'ember', name: '용바위 마을', bg: 'raid', art: () => beast(4), gives: '보스 토벌과 장비 대장간', needs: [floor(4)], used: () => Object.keys(S.raid.items).length > 0 || S.raid.progress.some((p) => p.trips) },
@@ -74,7 +75,7 @@ window.Way = (() => {
   const chapters = { farm: ['1장', '농장을 일구다'], crystal: ['2장', '마차를 타고 멀리'], legend: ['3장', '숲의 전설'] }
   // 갈림길의 장소 이름과 여는 단계
   const doors = {
-    staff: 'staff', album: 'album', tales: 'tales', port: 'port', world: 'crystal',
+    staff: 'staff', album: 'album', cafe: 'cafe', tales: 'tales', port: 'port', world: 'crystal',
     crystal: 'crystal', dungeon: 'crystal', mine: 'crystal',
     ember: 'ember', raid: 'ember', smith: 'ember',
     moon: 'moon', market: 'moon', fortune: 'moon',
@@ -150,7 +151,7 @@ window.Way = (() => {
     return b
   }
   // 새로 열린 장소가 있는 지도로 데려간다.
-  const maps = { tales: 0, port: 0, staff: 1, album: 1, crystal: 2, ember: 2, moon: 2, snow: 2 }
+  const maps = { tales: 0, port: 0, staff: 1, album: 1, cafe: 1, crystal: 2, ember: 2, moon: 2, snow: 2 }
   function visit(key) {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close())
     if (key === 'farm') return moveTo(false)

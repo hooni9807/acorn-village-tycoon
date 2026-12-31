@@ -256,7 +256,8 @@ window.Journal = (() => {
     }
     if (key === 'q') goals.click()
     if (key === 'd') album.click()
-    if (/^[1-5]$/.test(key)) document.querySelectorAll('footer button')[Number(key) - 1].click()
+    if (key === 'm') $('#to-map').click()
+    if (/^[1-6]$/.test(key)) document.querySelectorAll('footer button')[Number(key) - 1].click()
   })
   for (const modal of [book, panel, business, $('#wardrobe'), $('#profile'), $('#honors'), $('#orchard'), $('#status'), $('#friends'), $('#rest'), $('#tales'), $('#realm')]) {
     modal.addEventListener('click', (e) => {

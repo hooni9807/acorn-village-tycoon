@@ -1,4 +1,4 @@
-"""위쪽 버튼 정리, 다섯 갈래와 네 갈래 길, 장소마다 다른 이동 장면을 검사한다."""
+"""위쪽 버튼 정리, 다섯 갈래 길, 장소마다 다른 이동 장면을 검사한다."""
 import os
 import shutil
 import time
@@ -9,7 +9,7 @@ from session import login
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 places = [
     {"tales": "#tales", "port": "#harbor", "trail": "#forest", "rest": "#rest"},
-    {"hall": "#book", "staff": "#book", "album": "#journal", "friends": "#friends"},
+    {"hall": "#book", "staff": "#book", "album": "#journal", "friends": "#friends", "cafe": "#cafe"},
     {},
     {"dungeon": "#realm", "mine": "#party"},
     {"market": "#realm", "fortune": "#realm"},
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
             page.wait_for_selector(panel + "[open]")
             page.wait_for_selector(".journey", state="detached")
             js("document.querySelector('dialog[open]').close()")
-    assert len(looks) == 16
+    assert len(looks) == 17
 
     # 누르지 않으면 2초 남짓 뒤에 스스로 도착하고, 연달아 눌러도 한 번만 움직인다.
     js("Roads.show(0)")
@@ -159,7 +159,7 @@ with sync_playwright() as pw:
     js("Roads.show(0)")
     page.click(".road-help")
     assert js("[...document.querySelectorAll('.atlas-row')].map(b=>b.dataset.to)") == [
-        "tales", "port", "world", "trail", "rest", "hall", "staff", "album", "friends", "dungeon", "mine", "market", "fortune", "sled", "spa", "raid", "smith"]
+        "tales", "port", "world", "trail", "rest", "hall", "staff", "album", "friends", "cafe", "dungeon", "mine", "market", "fortune", "sled", "spa", "raid", "smith"]
     assert js("[...document.querySelectorAll('.atlas-text small')].every(e=>e.innerText.length>8)")
     page.click("[data-to=spa]")
     assert page.locator(".journey").get_attribute("data-scene") == "spa"
@@ -203,4 +203,4 @@ with sync_playwright() as pw:
     assert page.locator("#friends[open]").count() and not page.locator(".journey").count()
     assert not errors, errors
     browser.close()
-print("위쪽 버튼 정리, 지도 사이의 탈것과 방향, 놀이 16곳과 장면, 건너뛰기, 단축키, 알림 수, 길 표지와 안내, 화면 크기 9종 확인")
+print("위쪽 버튼 정리, 지도 사이의 탈것과 방향, 놀이 17곳과 장면, 건너뛰기, 단축키, 알림 수, 길 표지와 안내, 화면 크기 9종 확인")

@@ -1,8 +1,8 @@
-/* 마을, 농장, 갈림길은 장소이고 나머지 두 칸은 메뉴다. */
+/* 마을, 농장, 갈림길은 장소이고 나머지 세 칸은 메뉴다. */
 main footer {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: min(96vw, 810px);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: min(96vw, 900px);
   gap: 0;
   padding: 6px 7px 9px;
   border-radius: 26px;
@@ -165,7 +165,7 @@ main footer #to-party.joined {
   main footer button:last-child,
   main footer button:first-child {
     flex-direction: column;
-    font-size: clamp(19px, 5.6vw, 25px);
+    font-size: clamp(16px, 4.9vw, 24px);
     gap: 3px;
     border-radius: 13px;
   }

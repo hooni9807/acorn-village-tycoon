@@ -381,6 +381,11 @@ function villageMenu() {
         '개 · 매력 +' +
         (4 + id + 4 * bonus(slot)) +
         '</p>'
+      if (id === 3)
+        add('도토리 카페', '도토리를 볶아 음료를 직접 만들어요', '들어가기', true, () => {
+          book.close()
+          $('#to-cafe').click()
+        })
       add('시설 이동', '두 자리를 무료로 교환해요', '이동', true, () => {
         swap = slot
         book.close()

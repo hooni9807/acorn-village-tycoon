@@ -388,7 +388,7 @@ function menu() {
             '</ul></section>',
         )
         .join('') +
-      '<small class="keys"><kbd>1</kbd>~<kbd>5</kbd> 하단 메뉴 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
+      '<small class="keys"><kbd>1</kbd>~<kbd>6</kbd> 하단 메뉴 <kbd>M</kbd> 미니맵 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
   }
   if (page === 5) {
     let p = selected === 4 ? 160 : 280
@@ -531,6 +531,7 @@ function render() {
   window.Realm?.tick()
   window.Friends?.tick()
   window.Visit?.tick()
+  window.Cafe?.tick()
   window.Skill?.tick()
   window.Way?.tick()
   window.Roads?.tick()

@@ -46,6 +46,7 @@ window.Roads = (() => {
     staff: '수확과 제빵을 맡을 직원을 고용해요',
     album: '재료를 모아 화단과 가로등을 세워요',
     friends: '친구를 등록하고 농장에 놀러 가요',
+    cafe: '도토리를 볶아 차와 라떼를 만들어요',
     snow: '눈썰매를 타고 온천에서 쉬어요',
     crystal: '던전을 내려가고 수정을 캐요',
     moon: '야시장에서 사고 별점을 봐요',
@@ -86,12 +87,13 @@ window.Roads = (() => {
     },
     {
       name: '마을 골목',
-      center: [[50, 47], [50, 50]],
+      center: [[50, 52], [50, 56]],
       spots: {
-        hall: [$('#to-hall'), '마을 회관', Paint.shop(5), [22, 23], [23, 27], $('#to-hall').lastChild],
-        staff: [$('#to-staff'), '직원 사무소', pair(Paint.friend(2), Paint.friend(3)), [78, 23], [77, 27], $('#to-staff').lastChild],
-        album: [$('#to-album'), '마을 장식 공방', Paint.shop(0), [22, 70], [23, 76], '화단과 가로등'],
-        friends: [$('#to-friends'), '친구 우체통', pair(Paint.friend(0), Paint.item(11), Paint.friend(1)), [78, 70], [77, 76], '농장 놀러 가기'],
+        hall: [$('#to-hall'), '마을 회관', Paint.shop(5), [18, 36], [19, 27], $('#to-hall').lastChild],
+        staff: [$('#to-staff'), '직원 사무소', pair(Paint.friend(2), Paint.friend(3)), [82, 36], [81, 27], $('#to-staff').lastChild],
+        album: [$('#to-album'), '마을 장식 공방', Paint.shop(0), [20, 70], [21, 76], '화단과 가로등'],
+        friends: [$('#to-friends'), '친구 우체통', pair(Paint.friend(0), Paint.item(11), Paint.friend(1)), [80, 70], [79, 76], '농장 놀러 가기'],
+        cafe: [$('#to-cafe'), '도토리 카페', Paint.shop(3), [50, 16], [50, 19], $('#to-cafe').firstChild],
       },
     },
     {
@@ -670,6 +672,7 @@ window.Roads = (() => {
     staff: { bg: 'staff', name: '직원 사무소', fx: 'star', rise: true, colors: ['#ffe27a', '#fff6cf'], extras: () => [['partner', cast({ icon: 8, wear: '130' })]] },
     album: { bg: 'friends', name: '마을 장식 공방', fx: 'star', colors: ['#ff9ab8', '#ffd34f', '#9ad8ff'], extras: () => [['pop a', Paint.prop(0)], ['pop b', Paint.prop(2)], ['pop c', Paint.prop(5)]] },
     friends: { bg: 'friends', name: '친구 우체통', fx: 'heart', rise: true, colors: ['#ff8fa6', '#ffb3cf', '#fff4e0'], extras: () => [['meet', cast({ icon: 1, wear: '501' }, 'wave')], ['bird a', markup('<svg viewBox="0 0 24 24">' + particle.mail.replace('COLOR', '#fff6d2') + '</svg>')]] },
+    cafe: { bg: 'friends', name: '도토리 카페', fx: 'heart', rise: true, colors: ['#ffd98c', '#fff4e0', '#ffb3a0'], extras: () => [['tower', Paint.shop(3)], ['partner', cast({ icon: 8, wear: '512' })]] },
     // 지도 사이의 길. 지나치는 풍경과 탈것을 길마다 달리한다.
     town: { bg: 'friends', name: '도토리 마을', fx: 'leaf', colors: ['#ffb3cf', '#ffd98c'], map: 0, ride: 'walk', pass: () => [Paint.prop(2), Paint.prop(0), Paint.shop(2)] },
     farm: { bg: 'friends', name: '도토리 농장', fx: 'leaf', colors: ['#ffc94d', '#8fd65c'], map: 1, ride: 'cart', pass: () => [Paint.prop(5), grown(3), Paint.prop(5)] },
@@ -913,6 +916,15 @@ window.Roads = (() => {
     panel.showModal()
     panel.scrollTop = 0
   }
+  // 미니맵에서 고른 곳으로 장면 없이 바로 간다. key가 없으면 그 갈림길까지만 간다.
+  function jump(area, key) {
+    const b = key && junctions[area].spots[key][0]
+    if (b && window.Way.shut(b)) return b.click()
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close())
+    if (root.hidden) enter()
+    show(area)
+    b?.click()
+  }
   tick()
-  return { tick, atlas: atlasOpen, enter, leave, show, go, open: () => !root.hidden, place: () => place }
+  return { tick, junctions, names, jobs, copy, news, jump, atlas: atlasOpen, enter, leave, show, go, open: () => !root.hidden, place: () => place }
 })()
