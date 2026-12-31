@@ -18,7 +18,6 @@ with sync_playwright() as pw:
         page.goto(url)
         page.wait_for_selector("#google:enabled")
         login(page, f"{name}-{tag}@example.test")
-        page.click("#forest .flex button:last-child")
         page.evaluate("arrival=now()+6e6")
         road(page, "#to-friends")
         page.wait_for_selector(".code-line output")

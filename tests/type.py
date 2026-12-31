@@ -46,7 +46,6 @@ with sync_playwright() as pw:
         page.wait_for_timeout(100)
         look(width, "로그인")
     login(page)
-    page.click("#forest .flex button:last-child")
     for width, height in chosen:
         page.set_viewport_size(dict(width=width, height=height))
         js(state)

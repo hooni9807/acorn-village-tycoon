@@ -66,7 +66,6 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     login(page)
-    page.click("#forest .flex button:last-child")
     js = page.evaluate
     js(state)
     # SIZE=0처럼 화면 크기 하나만 골라 나눠 돌릴 수 있다.

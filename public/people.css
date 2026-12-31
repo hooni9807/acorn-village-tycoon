@@ -1441,3 +1441,12 @@
     padding-inline: 9px;
   }
 }
+/* 폭이 가장 좁은 휴대전화에서도 운영자 화면의 칸이 카드 안에 들어온다. */
+@media (max-width: 345px) {
+  .admin-input select {
+    width: 136px;
+  }
+  .admin-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

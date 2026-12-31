@@ -18,8 +18,6 @@ with sync_playwright() as pw:
         page.goto(url)
         page.wait_for_selector("#google:enabled")
         login(page, email)
-        if page.locator("#forest[open]").count():
-            page.click("#forest .flex button:last-child")
         page.evaluate("arrival=now()+600000")
         return page
 

@@ -17,7 +17,6 @@ with sync_playwright() as pw:
         page.set_default_timeout(11000)
         page.goto(url)
         login(page)
-        page.click("#forest .flex button:last-child")
         page.evaluate("arrival=now()+600000")
         return page
 

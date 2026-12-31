@@ -25,6 +25,8 @@ with sync_playwright() as p:
         for i in range(3):
             click('.practice')
         click('#forest .green')
+    assert not js("document.querySelector('#forest').open") and js('S.forest.intro')
+    click('#to-forest'); click('#forest .quiet')
     lesson()
     assert js("S.gold===188 && S.forest.learned")
     click('#forest .flex button:last-child')
@@ -107,7 +109,6 @@ with sync_playwright() as p:
     page.reload()
     errors.clear()
     ready(page)
-    click('#forest .flex button:last-child')
     assert js('S.gold===765 && S.forest.intro')
     page.reload()
     ready(page)

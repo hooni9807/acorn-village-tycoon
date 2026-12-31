@@ -23,7 +23,6 @@ with sync_playwright() as pw:
         p.reload()
         ready(p)
         js('arrival=now()+600000')
-    click('#forest .flex button:last-child')
     js('arrival=now()+600000')
     click('#to-farm')
     click('.plot')

@@ -14,7 +14,6 @@ with sync_playwright() as pw:
         p.set_default_timeout(22000)
         p.goto(url)
         login(p)
-        p.click('#forest .flex button:last-child')
         p.evaluate("arrival=now()+600000")
         p.click('#to-farm')
         assert p.locator('#to-farm').get_attribute('aria-current')=='location'

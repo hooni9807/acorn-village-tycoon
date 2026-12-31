@@ -82,6 +82,12 @@ window.Way = (() => {
     snow: 'snow', sled: 'snow', spa: 'snow',
   }
   const find = (key) => steps.find((s) => s.key === key)
+  // 새 마을은 앞 장의 초보자 퀘스트를 마쳐야 다음 길이 열린다.
+  const tales = { staff: 'farm', album: 'staff', tales: 'trail', cafe: 'tales', port: 'cafe', crystal: 'port', ember: 'crystal', moon: 'ember', snow: 'moon', legend: 'snow' }
+  for (const key in tales) {
+    const need = window.Story.needs(tales[key])
+    if (need) find(key).needs.push(need)
+  }
   const met = (step) => step.needs.every(([, have, goal]) => have() >= goal)
   const W = (S.way ??= { open: steps.filter((s) => met(s) || s.used?.()).map((s) => s.key), fresh: [] })
   const open = (key) => W.open.includes(key)
@@ -130,6 +136,7 @@ window.Way = (() => {
     orders: ['주문서 보기', () => openPage(0)],
     port: ['항구로 가기', () => $('#port-launch').click()],
     dungeon: ['던전으로 가기', () => $('#to-dungeon').click()],
+    story: ['이야기 보기', () => window.Story.show()],
     raid: ['토벌하러 가기', () => $('.raid-launch').click()],
   }
   // 조건이 여럿이면 아직 못 채운 것부터, 가야 할 곳이 잠겼다면 그곳을 여는 일부터 안내한다.
@@ -254,6 +261,11 @@ window.Way = (() => {
     bar.value = harvest() - needed(lv)
     bar.ariaLabel = '다음 농장 레벨까지'
     el(words, 'small', '', '도토리 ' + comma(needed(lv + 1) - harvest()) + '개를 더 거두면 Lv.' + (lv + 1))
+    const book = el(top, 'button', 'way-book', '이야기')
+    book.onclick = () => {
+      panel.close()
+      window.Story.show()
+    }
     closer(top)
     const path = el(panel, 'ol', 'way-path')
     steps.forEach((step, i) => {
@@ -331,7 +343,7 @@ window.Way = (() => {
   // ── 화면에 늘 보이는 다음 목표 ─────────────
   const tracker = document.createElement('button')
   tracker.id = 'to-way'
-  tracker.onclick = show
+  tracker.onclick = () => (window.Story.track() ? window.Story.show() : show())
   main.append(tracker)
 
   // 갈림길의 장소마다 자물쇠와 조건을 붙인다.
@@ -370,6 +382,12 @@ window.Way = (() => {
     return b
   }
 
+  // 이름표가 길어지지 않게, 이야기 조건은 다른 조건을 채운 뒤에 보여 준다.
+  const hints = (step) => {
+    const rest = step.needs.filter((n) => n[4] !== 'story')
+    return rest.some((n) => n[1]() < n[2]) ? rest : step.needs
+  }
+
   let last = '',
     look = ''
   function update() {
@@ -379,8 +397,9 @@ window.Way = (() => {
       W.fresh.push(...found.map((s) => s.key))
       save()
     }
-    const goal = next()
-    const state = W.open.join() + (goal ? goal.needs.map((n) => count(n) + ':' + ratio(n).toFixed(3)).join() : '') + steps.map((s) => s.needs.map(count)).join()
+    const goal = next(),
+      tale = window.Story.track()
+    const state = (tale?.key || '') +  W.open.join() + (goal ? goal.needs.map((n) => count(n) + ':' + ratio(n).toFixed(3)).join() : '') + steps.map((s) => s.needs.map(count)).join()
     if (state !== last) {
       const moved = look !== W.open.join()
       last = state
@@ -388,19 +407,33 @@ window.Way = (() => {
       for (const { b, key, needs } of spots) {
         const shut = !open(key)
         b.classList.toggle('shut', shut)
-        const text = shut ? find(key).needs.map(short) : []
+        const text = shut ? hints(find(key)).map(short) : []
         needs.replaceChildren(...text.map((t) => Object.assign(document.createElement('small'), { textContent: t })))
         b.ariaDescription = shut ? '잠김 · ' + text.join(', ') : ''
       }
-      tracker.hidden = !goal
-      if (goal) {
+      tracker.hidden = !goal && !tale
+      tracker.classList.toggle('tale', !!tale)
+      if (tale) {
+        tracker.replaceChildren()
+        medal(tracker, { key: 'farm', bg: tale.bg, art: tale.art }, false)
+        const words = el(tracker, 'span', 'track-words')
+        const name = el(words, 'b')
+        el(name, 'span', '', tale.chapter)
+        el(name, 'i', '', ' · ' + tale.name)
+        el(words, 'small', '', tale.line)
+        const bar = el(tracker, 'progress')
+        bar.max = 1
+        bar.value = tale.ratio
+        bar.ariaLabel = '이야기 진행'
+        tracker.ariaLabel = '마을 이야기 · ' + tale.chapter + ' ' + tale.name + ', ' + tale.line
+      } else if (goal) {
         tracker.replaceChildren()
         el(medal(tracker, goal, false), 'span', 'way-lock').innerHTML = padlock
         const words = el(tracker, 'span', 'track-words')
         const name = el(words, 'b')
         el(name, 'span', '', '다음 길 · ')
         name.append(goal.name)
-        el(words, 'small', '', goal.needs.map(short).join('  ·  '))
+        el(words, 'small', '', hints(goal).map(short).join('  ·  '))
         const bar = el(tracker, 'progress')
         bar.max = 1
         bar.value = total(goal)
@@ -426,6 +459,12 @@ window.Way = (() => {
     steps,
     needed,
     level: farmLevel,
+    opened: open,
+    // 이야기 조건을 뺀다. 검사와 운영에 쓴다.
+    release() {
+      for (const s of steps) s.needs = s.needs.filter((n) => n[4] !== 'story')
+      update()
+    },
     locked: (road) => !!doors[road] && !open(doors[road]),
     shut: (b) => !!lockOf(b),
     // 검사와 운영에 쓴다. 이미 연 길은 그대로 둔다.

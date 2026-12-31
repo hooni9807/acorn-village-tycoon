@@ -25,7 +25,6 @@ with sync_playwright() as pw:
         assert js("()=>{const r=document.querySelector('#raid');return r.scrollWidth<=r.clientWidth+1}")
 
     try:
-        click("#forest .flex button:last-child")
         js("arrival=now()+600000; delete S.raid.materials; save()")
         road(page, ".raid-launch")
         click(".raid-nav button:last-child")

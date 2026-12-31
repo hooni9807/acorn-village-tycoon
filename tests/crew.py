@@ -14,7 +14,6 @@ with sync_playwright() as pw:
         p.set_default_timeout(20000)
         p.goto(url)
         login(p)
-        p.click("#forest .flex button:last-child")
         p.evaluate("arrival=now()+600000;Raid.acquire(S,0,'buy');Raid.stats=(o=>R=>({...o(R),attack:160,defense:200,max:400}))(Raid.stats);save();render()")
         p.click("#to-party")
         p.wait_for_selector(".new-room:enabled")

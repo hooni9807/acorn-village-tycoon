@@ -727,3 +727,31 @@ button.way-shut:after {
     gap: 1px;
   }
 }
+
+/* 화면 위의 할 일 표시 */
+#to-way.tale {
+  background: linear-gradient(#fffdf0, #ffe9a8);
+  box-shadow:
+    var(--bevel),
+    0 0 0 3px #ffe27a;
+}
+#to-way.tale .medal-art {
+  width: 86%;
+}
+/* 낮은 화면의 표시줄에는 몇 장인지와 남은 수만 보인다. */
+#to-way.tale i {
+  font-style: normal;
+}
+@media (max-height: 720px) and (max-aspect-ratio: 6/5) {
+  #to-way.tale .track-words b i {
+    display: none;
+  }
+  #to-way.tale .track-words :is(b span, small) {
+    display: inline;
+  }
+}
+@media (max-height: 720px) and (max-width: 350px) {
+  #to-way.tale .track-words b + small {
+    display: none;
+  }
+}

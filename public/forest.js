@@ -909,7 +909,6 @@
   }
   window.openTrail = open
   window.forestTick = tick
-  if (!F.intro) guide(0)
   save()
   render()
 })()

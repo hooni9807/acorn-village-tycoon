@@ -29,7 +29,6 @@ with sync_playwright() as p:
         ready(page)
         js('arrival=now()+600000')
 
-    click('#forest .flex button', 1)
     js('arrival=now()+600000')
     assert js('S.gold===120 && !S.forest.learned')
     click('.tools button')
