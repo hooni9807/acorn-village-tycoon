@@ -1,0 +1,876 @@
+/* 장비 창고: 여덟 자리 착용, 창고 선반, 재료로 만드는 제작대 */
+#vault {
+  padding: 0;
+  width: min(96vw, 1080px);
+  max-width: 96vw;
+  height: min(94dvh, 860px);
+  max-height: 94dvh;
+  overflow: hidden;
+  background: #fbeccb;
+}
+#vault[open] {
+  display: flex;
+  flex-direction: column;
+}
+#vault::backdrop {
+  background: #1f1420c7;
+}
+.ar-rank-0 { --rank: #a9917a; --soft: #f1e6d2; }
+.ar-rank-1 { --rank: #7f9f63; --soft: #eef5d8; }
+.ar-rank-2 { --rank: #3f94b8; --soft: #ddf2f8; }
+.ar-rank-3 { --rank: #8a63c9; --soft: #eee4fb; }
+.ar-rank-4 { --rank: #e08a1e; --soft: #ffefc9; }
+.ar-rank-5 { --rank: #d23f58; --soft: #ffe2dd; }
+.ar-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px 10px;
+  color: #fff4dc;
+  background: linear-gradient(#5a3f73, #3b2850);
+  border-bottom: var(--rim);
+}
+.ar-mark svg {
+  display: block;
+  width: 50px;
+}
+.ar-head > div:not(.ar-tabs) {
+  text-align: left;
+}
+.ar-head h2 {
+  justify-content: flex-start;
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-shadow: 0 2px #201430;
+}
+.ar-head small {
+  color: #e5d5f5;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.ar-tabs {
+  display: flex;
+  gap: 6px;
+  margin-inline: auto 4px;
+}
+.ar-tabs button {
+  color: var(--ink);
+  position: relative;
+  min-width: 74px;
+  min-height: 44px;
+}
+.ar-tabs [aria-pressed='true'],
+.ar-filters [aria-pressed='true'] {
+  color: #fff8dc;
+  background: #7c5aa8;
+  box-shadow: inset 0 -4px #573a7f, 0 3px var(--ink);
+}
+#vault .ar-head .grove-close {
+  color: var(--ink);
+}
+.ar-new {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  color: #fff;
+  background: #e0483c;
+  border: 2px solid #fff3d6;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 16px;
+  line-height: 1;
+}
+.ar-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 372px minmax(0, 1fr);
+}
+.ar-mirror {
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  background: linear-gradient(#6b4d84, #463059);
+  border-right: var(--rim);
+}
+.ar-stage {
+  display: grid;
+  grid-template: repeat(4, 1fr) / 74px 1fr 74px;
+  grid-template-areas: 'weapon doll helm' 'armor doll neck' 'belt doll ear' 'ring doll badge';
+  gap: 9px;
+}
+.at-weapon { grid-area: weapon; }
+.at-armor { grid-area: armor; }
+.at-helm { grid-area: helm; }
+.at-neck { grid-area: neck; }
+.at-ear { grid-area: ear; }
+.at-ring { grid-area: ring; }
+.at-belt { grid-area: belt; }
+.at-badge { grid-area: badge; }
+.ar-doll {
+  grid-area: doll;
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: end;
+  padding-bottom: 26px;
+  border: 3px solid #2c1c3c;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 88%, #ffe9a83d 0 28%, transparent 29%),
+    radial-gradient(circle at 50% 42%, #fff3c855, transparent 62%),
+    linear-gradient(#8d6cab, #573d72);
+  box-shadow: inset 0 4px #ffffff2e;
+}
+.ar-doll > .name-tag {
+  bottom: 5px;
+}
+.ar-doll > .name-tag :is(b, i) {
+  font-size: 13px;
+}
+.ar-doll .actor {
+  width: min(128px, 96%);
+  filter: drop-shadow(0 6px 5px #1d10294d);
+}
+.ar-tile,
+.ar-blank {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  grid-template-columns: 100%;
+  border-radius: 15px;
+}
+.ar-tile {
+  background: radial-gradient(circle at 50% 36%, #fffdf3, var(--soft) 78%);
+  border: 3px solid var(--rank);
+  box-shadow: inset 0 -4px color-mix(in srgb, var(--rank) 32%, transparent), 0 2px #3a22309c;
+}
+.ar-tile .equipment {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.ar-tile.picked {
+  outline: 4px solid #ffcf4d;
+  outline-offset: 1px;
+}
+.ar-none {
+  color: #d9c6ea;
+  background: #3a284c;
+  border: 3px dashed #9d80b9;
+  box-shadow: none;
+  font-size: 18px;
+}
+.ar-plus,
+.ar-worn {
+  position: absolute;
+  padding: 0 6px 1px;
+  color: #fff;
+  border-radius: 9px;
+  font-size: 16px;
+  line-height: 1.15;
+}
+.ar-plus {
+  top: 3px;
+  right: 3px;
+  background: #46301f;
+}
+.ar-worn {
+  bottom: 3px;
+  background: #257a5c;
+}
+.ar-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin: 12px 0 8px;
+}
+.ar-stats div {
+  padding: 5px 4px 6px;
+  text-align: center;
+  background: #fff2d2;
+  border: 2px solid #2c1c3c;
+  border-radius: 12px;
+}
+.ar-stats dt {
+  color: #7a5236;
+  font-size: 17px;
+  line-height: 1;
+}
+.ar-stats dd {
+  margin: 1px 0 0;
+  font-size: 24px;
+  line-height: 1;
+}
+.ar-bonus {
+  margin: 0;
+  color: #ffe9b0;
+  font-size: 18px;
+  line-height: 1.2;
+  text-align: center;
+  word-break: keep-all;
+}
+.ar-sets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ar-sets button {
+  min-height: 34px;
+  padding: 2px 11px 4px;
+  color: #e6d6f4;
+  background: #3d2a50;
+  border: 2px solid #8d70aa;
+  box-shadow: none;
+  font-size: 17px;
+}
+.ar-sets .on {
+  color: #4a2a10;
+  background: #ffd766;
+  border-color: #fff2b8;
+}
+.ar-page {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px 22px;
+  text-align: left;
+}
+.ar-flash {
+  margin: 0 0 10px;
+  padding: 7px 12px 9px;
+  color: #fff9dd;
+  background: #2b7a5d;
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  font-size: 20px;
+  text-align: center;
+}
+.ar-filters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.ar-filters button {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 4px;
+}
+.ar-filters small {
+  color: inherit;
+  opacity: 0.75;
+}
+.ar-detail,
+.ar-card {
+  display: grid;
+  align-items: center;
+  gap: 6px 13px;
+  padding: 11px 13px;
+  background: linear-gradient(100deg, var(--soft), #fffdf4 70%);
+  border: 3px solid var(--rank);
+  border-radius: 18px;
+}
+.ar-detail {
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  margin-bottom: 13px;
+}
+.ar-detail > .equipment {
+  width: 96px;
+  height: 96px;
+}
+.ar-words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ar-words small {
+  font-size: 18px;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+.ar-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.ar-name b {
+  font-size: 23px;
+  line-height: 1.1;
+}
+.ar-rank {
+  padding: 1px 9px 2px;
+  color: #fff;
+  background: var(--rank);
+  border-radius: 10px;
+  font-size: 16px;
+  text-shadow: 0 1px #0005;
+}
+.ar-types {
+  display: inline-flex;
+  gap: 3px;
+}
+.type-sign {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--type);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #4a2e20;
+}
+.type-sign svg {
+  width: 13px;
+}
+.type-sign svg path {
+  fill: #fff;
+}
+.ar-power {
+  color: #8a3b1c;
+  font-size: 20px;
+  line-height: 1.1;
+}
+.ar-power em {
+  margin-left: 7px;
+  font-style: normal;
+}
+.ar-power .up {
+  color: #1c7a4b;
+}
+.ar-power .down {
+  color: #b23636;
+}
+.ar-acts {
+  display: grid;
+  gap: 7px;
+}
+.ar-acts button {
+  min-width: 92px;
+  min-height: 44px;
+}
+.ar-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  background:
+    repeating-linear-gradient(#0000 0 18px, #00000010 18px 20px),
+    #a66a3d;
+  border: var(--rim);
+  border-radius: 18px;
+  box-shadow: inset 0 5px #0000002e;
+}
+.ar-blank {
+  background: #7f4b2a;
+  border: 3px solid #6a3b20;
+  box-shadow: inset 0 4px #00000030;
+}
+.ar-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 26px 18px;
+  text-align: center;
+}
+.ar-empty .equipment {
+  width: 130px;
+  height: 130px;
+  opacity: 0.55;
+}
+.ar-empty p {
+  margin: 0;
+  font-size: 21px;
+  word-break: keep-all;
+}
+.ar-places {
+  display: flex;
+  gap: 8px;
+  margin: -4px -16px 11px;
+  padding: 8px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.ar-places button {
+  flex: none;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 92px;
+  padding: 6px 4px 7px;
+  line-height: 1;
+}
+.ar-places span {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.ar-places small {
+  font-size: 16px;
+}
+.ar-places [aria-pressed='true'] {
+  background: #ffe08a;
+  outline: 3px solid #a2632b;
+}
+.part-art {
+  display: block;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  background: center / contain no-repeat;
+}
+.ar-origin {
+  --tone: #9ac95b;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 13px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--tone) 46%, #fffaf0), #fffaf0);
+  border: 3px solid color-mix(in srgb, var(--tone) 55%, #5a3825);
+  border-radius: 18px 18px 0 0;
+}
+.ar-origin > .part-art {
+  width: 62px;
+  height: 62px;
+}
+.ar-trophies {
+  display: grid;
+  grid-template-columns: repeat(3, 28px);
+  gap: 3px;
+}
+.ar-trophies .part-art {
+  width: 28px;
+  height: 28px;
+}
+.ar-origin > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ar-origin b {
+  font-size: 22px;
+  line-height: 1.15;
+}
+.ar-origin small {
+  color: #5c3a26;
+  font-size: 18px;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+.ar-held {
+  color: #8a3b1c;
+  font-size: 18px;
+}
+.ar-go {
+  min-width: 62px;
+  min-height: 44px;
+}
+.ar-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 8px 13px 10px;
+  list-style: none;
+  color: #735645;
+  background: #f4dfb6;
+  border: 3px solid #b78f5e;
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
+  font-size: 18px;
+}
+.ar-steps li {
+  display: flex;
+  gap: 9px;
+}
+.ar-steps b {
+  flex: none;
+  width: 36px;
+}
+.ar-steps .on {
+  color: #1c6b48;
+}
+.ar-steps .on:after {
+  content: '적용 중';
+  margin-left: auto;
+  white-space: nowrap;
+}
+.ar-card {
+  grid-template: 'face words acts' auto 'face need acts' auto / 92px minmax(0, 1fr) auto;
+  margin-top: 10px;
+}
+.ar-card .ar-words { grid-area: words; }
+.ar-card .ar-acts { grid-area: acts; }
+.ar-face {
+  grid-area: face;
+}
+.ar-face .equipment {
+  width: 92px;
+  height: 92px;
+}
+.ar-need {
+  grid-area: need;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ar-need:empty {
+  display: none;
+}
+.ar-need > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px 3px 4px;
+  color: #a13c2b;
+  background: #fff;
+  border: 2px solid #e0bd9c;
+  border-radius: 12px;
+  font-size: 18px;
+}
+.ar-need .ok {
+  color: #1c6b48;
+  background: #e9f8d8;
+  border-color: #92bd6c;
+}
+.ar-need canvas,
+.ar-need .part-art {
+  width: 25px;
+  height: 25px;
+}
+.ar-acts .ar-free {
+  color: #fff;
+  background: #7c5aa8;
+  box-shadow: inset 0 -4px #573a7f, 0 3px var(--ink);
+  font-size: 18px;
+}
+.ar-note {
+  display: block;
+  margin: 0 0 11px;
+  font-size: 19px;
+  word-break: keep-all;
+}
+.ar-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+  gap: 9px;
+}
+.ar-parts button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 10px 9px;
+  text-align: left;
+}
+.ar-parts .part-art {
+  width: 48px;
+  height: 48px;
+}
+.ar-parts button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ar-parts b {
+  font-size: 21px;
+}
+.ar-parts small {
+  font-size: 17px;
+  line-height: 1.1;
+  word-break: keep-all;
+}
+.ar-parts em {
+  font-style: normal;
+  font-size: 25px;
+}
+.ar-parts .none {
+  background: #eadcc0;
+}
+.ar-parts .none .part-art {
+  filter: grayscale(0.8) opacity(0.55);
+}
+.ar-sub {
+  margin: 18px 0 9px;
+  font-size: 22px;
+}
+.ar-goods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.ar-goods > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px 5px 6px;
+  background: #fffaf0;
+  border: 2px solid #d8b684;
+  border-radius: 13px;
+  font-size: 18px;
+}
+.ar-goods canvas,
+.ar-goods .part-art {
+  width: 28px;
+  height: 28px;
+}
+
+/* 재료를 얻을 때 맨 위층에 뜨는 알림 */
+#loot-toast {
+  position: fixed;
+  inset: auto auto 21% 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 6px 18px 8px 9px;
+  pointer-events: none;
+  color: #4a2a18;
+  background: linear-gradient(#fffbe6, #ffe39a);
+  border: 3px solid #4a2a18;
+  border-radius: 22px;
+  box-shadow: 0 5px 14px #2a151052, inset 0 -4px #eebd58;
+}
+#loot-toast:popover-open {
+  display: flex;
+  gap: 14px;
+  animation: loot-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+#loot-toast span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  white-space: nowrap;
+}
+#loot-toast .part-art {
+  width: 42px;
+  height: 42px;
+}
+@keyframes loot-pop {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.7);
+  }
+}
+
+/* 상단 창고 버튼 */
+main #to-vault {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#to-vault svg {
+  width: 34px;
+  height: 32px;
+}
+#raid .to-vault {
+  width: 100%;
+  margin-top: 10px;
+}
+
+@media (max-width: 860px) {
+  .ar-body {
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .ar-page {
+    overflow: visible;
+    padding: 13px 12px 24px;
+  }
+  .ar-mirror {
+    padding: 11px 12px;
+    border-right: 0;
+    border-bottom: var(--rim);
+  }
+  .ar-stage {
+    grid-template: repeat(2, 1fr) / 1fr 1fr 1.7fr 1fr 1fr;
+    grid-template-areas: 'weapon armor doll neck ear' 'helm belt doll ring badge';
+    gap: 7px;
+  }
+  .ar-doll {
+    padding-bottom: 14px;
+  }
+  .ar-doll .actor {
+    width: min(74px, 80%);
+  }
+  .ar-stats {
+    margin: 9px 0 6px;
+  }
+  .ar-stats div {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 7px;
+  }
+  .ar-stats dd {
+    font-size: 21px;
+  }
+  .ar-none {
+    font-size: 16px;
+  }
+  .ar-places {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .ar-head {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 7px 9px;
+    padding: 8px 10px 9px;
+  }
+  .ar-mark svg {
+    width: 42px;
+  }
+  .ar-tabs {
+    grid-area: 2 / 1 / 3 / 4;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+  }
+  .ar-detail {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+  .ar-detail > .equipment {
+    width: 78px;
+    height: 78px;
+  }
+  .ar-detail .ar-acts {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+  .ar-card {
+    grid-template: 'face words' auto 'need need' auto 'acts acts' auto / 78px minmax(0, 1fr);
+  }
+  .ar-face .equipment {
+    width: 78px;
+    height: 78px;
+  }
+  .ar-shelf {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    padding: 9px;
+  }
+  .ar-parts {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  main #to-vault {
+    justify-content: center;
+  }
+  #to-vault svg {
+    width: 27px;
+    height: 25px;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (max-height: 600px) {
+  #to-vault svg {
+    width: 24px;
+    height: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #loot-toast:popover-open {
+    animation: none;
+  }
+}
+/* 채널 방의 원정 안내와 운영자 장비 지급 */
+.boss-camp {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(#5a3557, #2f1d38);
+  border: var(--rim);
+  border-radius: 18px;
+}
+#party .boss-camp :is(h3, p, small) {
+  margin: 0;
+  color: #ffeccb;
+}
+.camp-art {
+  width: min(260px, 70%);
+}
+.la-beast.activity-icon {
+  object-fit: contain;
+  aspect-ratio: auto;
+}
+.admin-gear {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 7px;
+}
+.admin-gear[hidden] {
+  display: none;
+}
+#admin .admin-item {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 4px 8px;
+  font-size: 17px;
+  line-height: 1.05;
+  word-break: keep-all;
+}
+#admin .admin-item .equipment {
+  width: 44px;
+  filter: grayscale(0.8) opacity(0.6);
+}
+#admin .admin-item.won {
+  background: #e8f6cf;
+  border-color: #6f9f47;
+}
+#admin .admin-item.won .equipment {
+  filter: none;
+}
+#admin .admin-item.changed {
+  outline: 3px solid #e0a020;
+}
+.admin-gear .admin-all {
+  grid-column: 1 / -1;
+}
+.admin-shelves {
+  flex-wrap: wrap;
+}
+/* 낮은 세로 화면은 다음 목표 표시줄까지 한 줄에 놓이므로 그림만 남긴다. */
+@media (max-height: 720px) and (max-aspect-ratio: 6/5) {
+  #to-status .chip-text,
+  #to-vault span {
+    display: none;
+  }
+  .quests #to-status,
+  .quests #to-vault {
+    min-width: 0;
+    width: auto;
+    padding-inline: 6px;
+  }
+}
+/* 황금 도토리 효과가 켜진 동안에는 그 표시에 자리를 내준다. */
+@media (max-width: 500px), (max-height: 600px) {
+  main:has(#buff:not([hidden])) :is(#to-status .chip-text, #to-vault span) {
+    display: none;
+  }
+}
+/* 거울이 작으면 이름표가 얼굴을 가리므로 뺀다. */
+@media (max-width: 420px), (max-height: 600px) {
+  #vault .ar-stage .name-tag {
+    display: none;
+  }
+}

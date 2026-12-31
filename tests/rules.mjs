@@ -67,7 +67,8 @@ async function player(seat) {
     ack: '',
     lots: '012304',
     farm: 'spwexx',
-    honor: 16,
+    honor: 24,
+    level: 7,
     rev: 'abcdef1234567890',
   }
   users.push({ app, me })
@@ -79,7 +80,7 @@ async function player(seat) {
 }
 try {
   const a = await player('0')
-  await assert.rejects(set(users[0].me, { ...a.profile, honor: 17 }), /permission_denied/i)
+  await assert.rejects(set(users[0].me, { ...a.profile, honor: 25 }), /permission_denied/i)
   for (const patch of [
     { x: 100 },
     { wear: '673' },
@@ -183,6 +184,22 @@ try {
   await assert.rejects(hit(b, '0', { n: 3, turn: 3, hp: 1, life: 13 }), /permission_denied/i)
   await hit(b, '0', { n: 3, turn: 3, hp: 1, life: 15 })
   console.log('인원별 협동 보너스, 강타 피해, 자리를 비운 친구 대신 이어 치기 확인')
+  // 보스 원정: 차례 번호, 자리, 체력 감소 한도를 지켜야 한다.
+  const lair = (p, n, patch = {}) =>
+    set(p.path('boss'), { n, uid: p.uid, seat: p.seat, at: serverTimestamp(), boss: 0, stage: 'gather', round: 0, hp: 1000, max: 1000, data: 'x', ...patch })
+  await assert.rejects(lair(a, 1, { hp: 500 }), /permission_denied/i)
+  await assert.rejects(lair(a, 1, { seat: '1' }), /permission_denied/i)
+  await assert.rejects(lair(a, 1, { stage: 'fight', round: 1 }), /permission_denied/i)
+  await lair(a, 1)
+  await assert.rejects(lair(b, 1), /permission_denied/i)
+  await lair(b, 2, { stage: 'fight', round: 1 })
+  await assert.rejects(lair(a, 3, { stage: 'fight', round: 2, hp: 700 }), /permission_denied/i)
+  await assert.rejects(lair(a, 3, { stage: 'over', round: 1, hp: 0 }), /permission_denied/i)
+  await assert.rejects(lair(a, 3, { stage: 'fight', round: 2, hp: 900, max: 900 }), /permission_denied/i)
+  await assert.rejects(lair(a, 3, { stage: 'fight', round: 2, hp: 900, data: 'x'.repeat(14001) }), /permission_denied/i)
+  await lair(a, 3, { stage: 'fight', round: 2, hp: 850 })
+  await assert.rejects(remove(a.path('boss')), /permission_denied/i)
+  console.log('보스 원정의 차례, 자리, 한 턴 피해 한도 확인')
   const rail = (p) => p.path('festival/rail')
   const old = (await get(rail(a))).val()
   const first = {

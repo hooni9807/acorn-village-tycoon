@@ -70,6 +70,11 @@ const Raid = (() => {
     skill,
     tip,
     weapon: i < 4,
+    slot: i < 4 ? 'weapon' : 'armor',
+    // 필살기 위력, 필살기 턴에 받는 피해 비율, 회복 비율
+    hit: [2.2, 3.2, 1.9, 2.4][i],
+    soak: [0.5, 1.3, 0, 1][i],
+    mend: i === 3 ? 0.25 : 0,
   }))
   // 기존 장비의 저장 번호(0~6)를 유지한다. 제작 전용 장비는 구매나 일반 드롭에서 제외한다.
   const sunBlade = 7,
@@ -84,6 +89,9 @@ const Raid = (() => {
     {
       name: '해오름 검',
       weapon: true,
+      slot: 'weapon',
+      hit: 2.8,
+      soak: 0.65,
       special: true,
       base: 26,
       fee: 360,
@@ -95,6 +103,7 @@ const Raid = (() => {
     {
       name: '월광 비늘갑',
       weapon: false,
+      slot: 'armor',
       special: true,
       base: 11,
       fee: 360,
@@ -127,14 +136,20 @@ const Raid = (() => {
       fee: [0, 65, 160, 320, 600][i] + p.wins * (i + 1) * 60,
     }
   }
-  const attr = (i, level) => gear[i].base + level * (gear[i].weapon ? 4 : 2)
+  const attr = (i, level) => gear[i].base + level * ({ weapon: 4, armor: 2, helm: 1 }[gear[i].slot] || 0)
+  // 장신구는 강화하지 않는다.
+  const forgeable = (i) => ['weapon', 'armor', 'helm'].includes(gear[i]?.slot)
   function stats(R) {
     const a = R.armor,
-      w = R.weapon
+      w = R.weapon,
+      h = R.wear?.helm ?? -1
     return {
-      max: Math.round((100 + (a === -1 ? 0 : 20 + R.items[a].level * 8)) * (1 + api.boost('hp') / 100)),
+      max: Math.round(
+        (100 + (a === -1 ? 0 : 20 + R.items[a].level * 8) + (h === -1 ? 0 : 10 + R.items[h].level * 4)) *
+          (1 + api.boost('hp') / 100),
+      ),
       attack: w === -1 ? 0 : Math.round(attr(w, R.items[w].level) * (1 + api.boost('attack') / 100)),
-      defense: a === -1 ? 0 : attr(a, R.items[a].level),
+      defense: (a === -1 ? 0 : attr(a, R.items[a].level)) + (h === -1 ? 0 : attr(h, R.items[h].level)),
     }
   }
   function cost(S, n) {
@@ -146,7 +161,7 @@ const Raid = (() => {
   const enough = (bag, recipe) => Object.entries(recipe).every(([key, n]) => bag[key] >= n)
   const craftCost = (i) => gear[i].fee ?? Math.ceil(gear[i].price * 0.35)
   function stock(S, key) {
-    return (materials[key] ? S.raid.materials?.[key] : S.forest.items[key]) || 0
+    return (materials[key] || api.parts[key] ? S.raid.materials?.[key] : S.forest.items[key]) || 0
   }
   const canCraft = (S, i) => Object.entries(gear[i].recipe).every(([k, n]) => stock(S, k) >= n)
   function acquire(S, i, method) {
@@ -157,12 +172,27 @@ const Raid = (() => {
     if (method === 'craft') {
       if (!canCraft(S, i) || !cost(S, craftCost(i))) return false
       for (const [key, n] of Object.entries(g.recipe)) {
-        if (materials[key]) R.materials[key] -= n
+        if (materials[key] || api.parts[key]) R.materials[key] -= n
         else bag[key] -= n
       }
     } else if (method !== 'buy' || g.special || !cost(S, g.price)) return false
     R.items[i] = { level: 0, miss: 0 }
-    return equip(R, i)
+    // 놀이 재료로 만든 장비는 창고에 넣고, 빈자리일 때만 바로 입는다.
+    return g.crafted && worn(R, g.slot) !== -1 ? true : equip(R, i)
+  }
+  // 운영자가 바로 만들어 창고에 넣거나 거둔다.
+  function give(R, i, on = true) {
+    if (!gear[i] || !!R.items[i] === on) return false
+    if (on) R.items[i] = { level: 0, miss: 0 }
+    else {
+      if (worn(R, gear[i].slot) === i) {
+        // 쓰던 장비가 사라지면 진행 중인 토벌은 그 자리에서 돌아온다.
+        if (R.run) finish(R, 'leave')
+        unequip(R, gear[i].slot)
+      }
+      delete R.items[i]
+    }
+    return true
   }
   // 각 계정에서 무기, 방어구, 두 소재를 독립 추첨한다. 기존 강화 수치와 착용 장비를 보존한다.
   function dungeonLoot(R, random = Math.random) {
@@ -191,7 +221,16 @@ const Raid = (() => {
   }
   function equip(R, i) {
     if (R.run || !R.items[i]) return false
-    R[gear[i].weapon ? 'weapon' : 'armor'] = i
+    const { slot } = gear[i]
+    if (slot === 'weapon' || slot === 'armor') R[slot] = i
+    else (R.wear ??= {})[slot] = i
+    return true
+  }
+  const worn = (R, slot) => (slot === 'weapon' || slot === 'armor' ? R[slot] : (R.wear?.[slot] ?? -1))
+  function unequip(R, slot) {
+    if (R.run) return false
+    if (slot === 'weapon' || slot === 'armor') R[slot] = -1
+    else delete R.wear?.[slot]
     return true
   }
   // 연속 네 번 실패하면 다음 시도는 반드시 성공한다. 장비별로 따로 기록한다.
@@ -204,7 +243,7 @@ const Raid = (() => {
   function enhance(S, i, protect = false, random = Math.random) {
     const R = S.raid,
       item = R.items[i]
-    if (R.run || !item) return null
+    if (R.run || !item || !forgeable(i)) return null
     let o = odds(item)
     if (protect && (!o.drop || !R.shards)) return null
     if (!cost(S, o.cost)) return null
@@ -268,12 +307,12 @@ const Raid = (() => {
       block = action === 'guard',
       med = action === 'heal'
     const ok = (!skill || focus >= 2) && (!med || (R.potions > 0 && used < 2 && hp < s.max))
-    let hit = med ? 0 : block ? 0.28 : skill ? (w === sunBlade ? 2.8 : [2.2, 3.2, 1.9, 2.4][w]) : 1
+    let hit = med ? 0 : block ? 0.28 : skill ? gear[w].hit : 1
     let taken = Math.max(2, boss.power - s.defense)
     let charge = block ? 2 : skill ? -2 : med ? 0 : 1
     if (skill) {
       if (a === 6) hit *= 1.3
-      taken *= w === sunBlade ? 0.65 : [0.5, 1.3, 0, 1][w]
+      taken *= gear[w].soak
     }
     if (block) taken *= a === 5 ? 0 : 0.2
     if (boss.special) {
@@ -292,7 +331,7 @@ const Raid = (() => {
     taken *= 1 - api.boost('guard') / 100
     const heal = Math.min(
       s.max - hp,
-      Math.round(s.max * (med ? 0.55 : skill && w === 3 ? 0.25 : 0)),
+      Math.round(s.max * (med ? 0.55 : skill ? gear[w].mend || 0 : 0)),
     )
     const st = status(R, i)
     const dealt = Math.min(st.hp, Math.ceil(st.max / 3), Math.round(hit * s.attack))
@@ -358,6 +397,12 @@ const Raid = (() => {
     // 업적과 칭호의 전투 보너스(%). 게임 화면에서 연결한다.
     boost: () => 0,
     gear,
+    // 놀이마다 얻는 재료. gear.js에서 채운다.
+    parts: {},
+    forgeable,
+    worn,
+    unequip,
+    give,
     relics,
     materials,
     equipmentChance,

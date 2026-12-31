@@ -14,7 +14,7 @@ places = [
     {"dungeon": "#realm", "mine": "#party"},
     {"market": "#realm", "fortune": "#realm"},
     {"sled": "#realm", "spa": "#realm"},
-    {"raid": "#raid", "smith": "#raid"},
+    {"raid": "#raid", "lair": "#lair", "smith": "#raid"},
 ]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or shutil.which("chromium"))
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     # 위쪽에는 내 정보와 도전만 남고, 날짜를 누르면 일지가 열린다.
     visible = "s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent).map(e=>e.id)"
     top = js(visible, ".quests button, aside button, nav button")
-    assert sorted(top) == ["to-goals", "to-status"], top
+    assert sorted(top) == ["to-goals", "to-status", "to-vault"], top
     assert len(js(visible, ".tools button")) == 2
     page.click("#day")
     assert "농장 일지" in page.locator("#book").inner_text()
@@ -68,7 +68,7 @@ with sync_playwright() as pw:
             page.wait_for_selector(panel + "[open]")
             page.wait_for_selector(".journey", state="detached")
             js("document.querySelector('dialog[open]').close()")
-    assert len(looks) == 17
+    assert len(looks) == 18
 
     # 누르지 않으면 2초 남짓 뒤에 스스로 도착하고, 연달아 눌러도 한 번만 움직인다.
     js("Roads.show(0)")
@@ -159,7 +159,7 @@ with sync_playwright() as pw:
     js("Roads.show(0)")
     page.click(".road-help")
     assert js("[...document.querySelectorAll('.atlas-row')].map(b=>b.dataset.to)") == [
-        "tales", "port", "world", "trail", "rest", "hall", "staff", "album", "friends", "cafe", "dungeon", "mine", "market", "fortune", "sled", "spa", "raid", "smith"]
+        "tales", "port", "world", "trail", "rest", "hall", "staff", "album", "friends", "cafe", "dungeon", "mine", "market", "fortune", "sled", "spa", "raid", "lair", "smith"]
     assert js("[...document.querySelectorAll('.atlas-text small')].every(e=>e.innerText.length>8)")
     page.click("[data-to=spa]")
     assert page.locator(".journey").get_attribute("data-scene") == "spa"

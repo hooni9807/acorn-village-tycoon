@@ -28,9 +28,10 @@ S.feats ??= { done: [], tally: {}, carry: {} }
 const recordTask = (key, n = 1) => {
   S.feats.tally[key] = (S.feats.tally[key] || 0) + n
   window.Journal?.track(key, n)
+  window.Armory?.task(key)
 }
 // 업적과 칭호, 숲 이야기로 얻은 보너스. 대부분 퍼센트이고 마을 매력만 점수다.
-const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0) + (window.Realm?.boost(kind) || 0) + (window.Skill?.boost(kind) || 0)
+const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0) + (window.Realm?.boost(kind) || 0) + (window.Skill?.boost(kind) || 0) + (window.Armory?.boost(kind) || 0)
 const faster = (seconds, kind) => Math.round(seconds * (100 - boost(kind))) / 100
 // 작은 보너스도 사라지지 않게 1이 될 때까지 모았다가 더한다.
 function boosted(n, kind) {
@@ -388,7 +389,7 @@ function menu() {
             '</ul></section>',
         )
         .join('') +
-      '<small class="keys"><kbd>1</kbd>~<kbd>6</kbd> 하단 메뉴 <kbd>M</kbd> 미니맵 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
+      '<small class="keys"><kbd>1</kbd>~<kbd>6</kbd> 하단 메뉴 <kbd>M</kbd> 미니맵 <kbd>G</kbd> 장비 창고 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
   }
   if (page === 5) {
     let p = selected === 4 ? 160 : 280
@@ -533,6 +534,8 @@ function render() {
   window.Visit?.tick()
   window.Cafe?.tick()
   window.Skill?.tick()
+  window.Armory?.tick()
+  window.Lair?.tick()
   window.Way?.tick()
   window.Roads?.tick()
 }

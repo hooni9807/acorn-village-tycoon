@@ -511,3 +511,6 @@
 #party .mine-extra {
   word-break: keep-all;
 }
+.solo-choices .solo-boss {
+  grid-column: 1 / -1;
+}

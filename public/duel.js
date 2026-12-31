@@ -28,6 +28,9 @@ window.Duel = (() => {
     3: { col: '#d29bff', kind: 'staff' },
     7: { col: '#ffd34a', kind: 'blade' },
   }
+  // 새 장비는 갈래가 비슷한 움직임을 쓰고 빛은 무기의 속성을 따른다.
+  const motions = { hammer: 'axe', scythe: 'axe', axe: 'axe', bow: 'bow', cannon: 'staff', staff: 'staff', orb: 'staff', fan: 'staff' }
+  const craft = (i) => (Raid.gear[i]?.crafted ? { col: Raid.elements[Raid.gear[i].element][1], kind: motions[Raid.gear[i].kind] || 'blade' } : arms[0])
   let stop = null
 
   function noise(ms, freq, vol, type = 'lowpass') {
@@ -59,7 +62,7 @@ window.Duel = (() => {
     stop?.()
     const { i, weapon } = info,
       foe = foes[i],
-      arm = arms[weapon] || arms[0]
+      arm = arms[weapon] || craft(weapon)
     root.replaceChildren()
     const el = (parent, cls, label) => {
       const e = document.createElement('div')
@@ -386,7 +389,28 @@ window.Duel = (() => {
     async function skill(dealt, healed) {
       await banner(info.skill, '필살기', hero)
       const at = () => boss.x - 24 * u
-      if (weapon === 1) {
+      let healedNow = false
+      const made = Raid.gear[weapon]?.crafted
+      if (made && arm.kind === 'blade') {
+        // 만든 검과 창: 속성 빛을 모아 여러 번 스쳐 벤다.
+        tween(view, { dim: 0.4 }, 160)
+        tween(hero, { arm: -110, sx: 1.06, sy: 0.9 }, 240)
+        for (let j = 0; j < 24; j++) add('gather', hero.x + 24 * u, chest(hero) - 30 * u, { angle: rand(0, TAU), size: rand(40, 120) * u, life: rand(260, 460), col: j % 2 ? '#fff' : arm.col })
+        await wait(430)
+        hero.sx = hero.sy = 1
+        const hits = split(dealt, [0.14, 0.14, 0.16, 0.16, 0.4])
+        for (const [j, n] of hits.entries()) {
+          const last = j === 4
+          swing(j % 2 ? 95 : -125, j % 2 ? -100 : 95, 70)
+          await tween(hero, { x: j % 2 ? nearBoss() - 26 * u : Math.min(w - 26 * u, nearBoss() + 34 * u) }, last ? 110 : 80, slow)
+          for (let m = 0; m < 4; m++) add('streak', hero.x - m * 14 * u, chest(hero) + rand(-34, 34) * u, { vx: (j % 2 ? -0.6 : 0.6) * u, life: 220, size: rand(50, 120) * u, dir: j % 2 ? -1 : 1, col: arm.col })
+          slash(at(), chest(boss), (last ? 200 : 128), [0.45, -0.5, 0.9, -0.95, 0.1][j], last ? '#fff' : arm.col, j % 2 ? -1 : 1, last ? 420 : 260)
+          strike(boss, n, { power: last ? 2.2 : 0.7, push: last ? 1 : 0.1 })
+          await wait(last ? 60 : 70)
+        }
+        ring(at(), chest(boss), 200, arm.col)
+        tween(view, { dim: 0 }, 240)
+      } else if (weapon === 1 || (made && arm.kind === 'axe')) {
         // 대지 가르기
         focus(w / 2, 1.05)
         leap(hero, lerp(hero.x, boss.x, 0.3), 150, 620)
@@ -409,7 +433,7 @@ window.Duel = (() => {
         tween(hero, { r: 0 }, 200)
         tween(boss, { y: 46 * u }, 130).then(() => tween(boss, { y: 0 }, 170, slow))
         strike(boss, dealt, { power: 2.3 })
-      } else if (weapon === 2) {
+      } else if (weapon === 2 || (made && arm.kind === 'bow')) {
         // 바람 사격
         for (let j = 0; j < 16; j++) add('wind', hero.x, floor - rand(0, 130) * u, { angle: rand(0, TAU), size: rand(26, 58) * u, life: rand(400, 760), col: '#dfffd0' })
         leap(hero, hero.x, 128, 1050)
@@ -423,7 +447,7 @@ window.Duel = (() => {
         }
         await last
         for (let j = 0; j < 10; j++) add('wind', boss.x, floor - rand(0, 150) * u, { angle: rand(0, TAU), size: rand(30, 80) * u, life: 520, col: '#dfffd0' })
-      } else if (weapon === 3) {
+      } else if (weapon === 3 || (made && arm.kind === 'staff')) {
         // 별빛 흡수
         tween(view, { dim: 0.42 }, 200)
         tween(hero, { arm: -55, y: 26 * u }, 260)
@@ -440,6 +464,7 @@ window.Duel = (() => {
         for (let j = 0; j < 14; j++) add('drain', at(), chest(boss), { from: { x: at() + rand(-40, 40) * u, y: chest(boss) + rand(-50, 40) * u }, goal: { x: hero.x, y: chest(hero) }, life: rand(330, 620), arc: rand(-90, 60) * u, size: rand(3, 7) * u, col: '#b9ffc4' })
         await wait(430)
         if (healed) recover(healed)
+        healedNow = true
         tween(hero, { arm: 0, y: 0 }, 180)
       } else if (weapon === 7) {
         // 일출 베기
@@ -479,7 +504,16 @@ window.Duel = (() => {
         slash(at(), chest(boss), 120, 0.8, '#fff', 1, 260)
         strike(boss, hits[1], { power: 2 })
       }
+      if (healed && !healedNow) recover(healed)
+      if (made) element(boss.x, chest(boss))
       await wait(330)
+    }
+    // 만든 무기는 마지막에 속성의 빛이 한 번 더 솟는다.
+    function element(x, y) {
+      add('beam', x, floor, { size: 46 * u, col: arm.col, life: 420 })
+      ring(x, floor, 170, arm.col, 0.28)
+      sparks(x, y, 30, arm.col, 1.4)
+      quake(9)
     }
     function recover(n) {
       life.set(life.hp + n)

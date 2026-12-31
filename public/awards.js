@@ -3,6 +3,7 @@ window.Awards = (() => {
   const panel = $('#honors'),
     d = Orchard.data(),
     st = Orchard.stats()
+  const made = () => Object.keys(S.raid.items).filter((i) => Raid.gear[i]?.crafted)
   const badges = [
     [1, '새싹 농부', '도토리 수확', 1, () => st.harvest],
     [
@@ -26,6 +27,14 @@ window.Awards = (() => {
     [14, '토벌 대장', '협동 토벌 승리', 3, () => S.teamWins],
     [15, '축제의 별', '서로 다른 축제 종목 승리', 5, () => Object.keys(S.fair?.wins || {}).length],
     [16, '숲의 수호자', '보스 다섯 종류 처치', 5, () => S.raid.progress.filter((x) => x.wins).length],
+    [17, '재료 사냥꾼', '놀이 재료 종류 모으기', 12, () => Object.keys(S.armory?.found || {}).length],
+    [18, '마을 대장장이', '장비 직접 제작', 10, () => made().length],
+    [19, '멋쟁이 수집가', '장신구 종류 모으기', 5, () => new Set(made().map((i) => Raid.gear[i].slot).filter((s) => Raid.accessories.includes(s))).size],
+    [20, '세트의 달인', '같은 세트 함께 착용', 4, () => Math.max(...Raid.contents.map((_, i) => Raid.pieces(S.raid, i)))],
+    [21, '제단의 정복자', '첫 보스 원정 승리', 1, () => S.lair?.wins[0]],
+    [22, '물룡 조련사', '두 번째 보스 원정 승리', 1, () => S.lair?.wins[1]],
+    [23, '꿈결의 구원자', '마지막 보스 원정 승리', 1, () => S.lair?.wins[5]],
+    [24, '별무리 원정대장', '보스 원정 여섯 보스 승리', 6, () => S.lair?.wins.filter(Boolean).length],
   ]
   // 칭호 효과는 업적보다 훨씬 크지만 대표로 단 하나만 적용된다.
   const powers = [
@@ -45,10 +54,18 @@ window.Awards = (() => {
     { attack: 20, hp: 10 },
     { market: 20, visit: 10 },
     { attack: 25, hp: 25, guard: 15 },
+    { trail: 30, nut: 10 },
+    { attack: 15, market: 20 },
+    { charm: 20, visit: 20 },
+    { hp: 25, guard: 10 },
+    { attack: 28 },
+    { hp: 40, guard: 12 },
+    { guard: 25, hp: 20, rest: 20 },
+    { attack: 35, hp: 35, guard: 20 },
   ]
   const effects = (id) => powers[id - 1] || {}
   const effectText = (id) => Object.entries(effects(id)).map(([k, n]) => window.Feats.effect(k, n)).join(' · ')
-  const groups = ['재배', '관리', '경영', '모험']
+  const groups = ['재배', '관리', '경영', '모험', '공방', '원정']
   // 콘솔에서 칭호를 받으면 업적 수치와 관계없이 달성한 것으로 본다.
   const count = (b) => (d.given?.includes(b[0]) ? b[3] : Math.min(b[3], b[4]() || 0))
   const earned = (b) => count(b) >= b[3]
@@ -172,6 +189,14 @@ window.Awards = (() => {
         () => Paint.friend(2),
         () => Art.icon('gem'),
         () => Paint.friend(3),
+        () => GearArt.part('meteor'),
+        () => GearArt.item(12),
+        () => GearArt.part('crimson'),
+        () => GearArt.item(20),
+        () => GearArt.part('heart'),
+        () => GearArt.part('fang'),
+        () => GearArt.part('dream'),
+        () => BossArt.sprite(5),
       ][id - 1]()
       row.prepend(image)
       const text = add(row, 'div', 'honor-detail')
@@ -268,6 +293,8 @@ window.Awards = (() => {
   function announce(text) {
     if (text) queue.push(text)
     if (showing || !queue.length) return
+    // 원정 전투의 명령을 가리지 않게 전투가 끝난 뒤에 알린다.
+    if ($('#lair .la-field')) return void setTimeout(announce, 1500)
     showing = true
     toast.textContent = queue.shift()
     toast.hidePopover()

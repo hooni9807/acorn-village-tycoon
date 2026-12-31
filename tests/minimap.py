@@ -8,7 +8,7 @@ url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 places = dict(hall=("#book", 1), staff=("#book", 1), album=("#journal", 1), friends=("#friends", 1), cafe=("#cafe", 1),
               port=("#harbor", 0), trail=("#forest", 0), tales=("#tales", 0), rest=("#rest", 0),
               dungeon=("#realm", 3), mine=("#party", 3), market=("#realm", 4), fortune=("#realm", 4),
-              sled=("#realm", 5), spa=("#realm", 5), smith=("#raid", 6))
+              sled=("#realm", 5), spa=("#realm", 5), smith=("#raid", 6), lair=("#lair", 6))
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or shutil.which("chromium"))
     page = browser.new_page(viewport=dict(width=390, height=844), reduced_motion="reduce")
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
 
     # 갈림길의 장소가 하나도 빠지지 않는다. 새 장소를 만들고 지도에 넣지 않으면 여기서 걸린다.
     want = js("[...Roads.junctions.flatMap((j,i)=>i===2?[]:Object.keys(j.spots)),'town','farm'].sort()")
-    assert js("[...Minimap.spots].sort()") == want and len(want) == 20
+    assert js("[...Minimap.spots].sort()") == want and len(want) == 21
 
     # 잠긴 곳은 지도를 연 채로 조건을 알려 준다.
     page.click("#to-map")
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     page.click("[data-land=snow]")
     assert page.locator("#gate h2").inner_text() == "눈꽃 마을"
     page.keyboard.press("Escape")
-    assert js("document.querySelectorAll('.mm-spot.mm-shut').length") == 14
+    assert js("document.querySelectorAll('.mm-spot.mm-shut').length") == 15
     page.keyboard.press("Escape")
 
     js("Way.unlock()")

@@ -73,6 +73,7 @@ window.Status = (() => {
       ...window.Tales.effects(),
       ...window.Realm.effects(),
       ...window.Skill.effects(),
+      ...window.Armory.effects(),
     ].filter(Boolean)
     const perk = window.Port.perk()
     if (perk) list.push(perk[0] + ' · ' + perk[1])
@@ -167,9 +168,9 @@ window.Status = (() => {
 
     const fight = section(body, 15, '전투 능력')
     fight.querySelector('canvas').replaceWith($('.raid-launch .equipment').cloneNode(true))
-    gauge(fight, '공격', v.fight.attack, 60, 'attack', v.gear[0])
-    gauge(fight, '방어', v.fight.defense, 30, 'defense', v.gear[1])
-    gauge(fight, '체력', v.fight.max, 250, 'health', '')
+    gauge(fight, '공격', v.fight.attack, Math.max(60, v.fight.attack), 'attack', v.gear[0])
+    gauge(fight, '방어', v.fight.defense, Math.max(30, v.fight.defense), 'defense', v.gear[1])
+    gauge(fight, '체력', v.fight.max, Math.max(250, v.fight.max), 'health', '')
 
     const town = el(body, 'dl', 'facts')
     for (const [k, value] of [
@@ -191,7 +192,7 @@ window.Status = (() => {
     const foot = el(body, 'div', 'sheet-actions')
     for (const [text, go] of [
       ['캐릭터 바꾸기', () => Actors.dress()],
-      ['장비 보기', () => $('.raid-launch').click()],
+      ['장비 창고', () => window.Armory.show()],
       ['업적과 칭호', () => $('#titles').click()],
       ['스킬트리', () => window.Skill.show()],
       ['모험의 길', () => window.Way.show()],

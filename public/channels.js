@@ -12,6 +12,7 @@ const activities = {
   fair: ['숲속 축제', '미니게임 5종', 'star'],
   dungeon: ['수정 던전', '함께 ' + teamGoal + '개 채굴', 'gem'],
   hunt: ['협동 토벌', '많을수록 강해져요', 'pick'],
+  boss: ['보스 원정', '턴제로 싸우는 여섯 보스', 'star'],
 }
 const messages = { hello: '안녕!', thanks: '고마워!', ready: '내가 도울게!' }
 const places = {
@@ -20,6 +21,7 @@ const places = {
   ...Object.fromEntries(kinds.map((k) => [k, games[k][0]])),
   visit: '농장 방문 중',
   hunt: '협동 토벌',
+  boss: '보스 원정',
   town: '마을',
   farm: '농장',
 }
@@ -91,6 +93,7 @@ function snapshot() {
     wear: Actors.profile().wear,
     farm,
     honor: window.Awards?.equipped() || 0,
+    level: window.Status.level(),
     lots: V.lots.join(''),
     armed: S.raid.weapon >= 0,
     rev,
@@ -123,6 +126,65 @@ function battleUpdate() {
   }
   lastBattle = h.n
 }
+// 보스 원정 화면에 방의 소식을 전한다.
+function expedition() {
+  const group = room && uid && all[room]
+  if (!group?.started || group.tag !== channelTag || group.players?.[seat]?.uid !== uid) return window.Lair.connect(null)
+  const list = players(room)
+  window.Lair.connect({
+    room: room + channelTag,
+    seat,
+    uid,
+    offset,
+    live: list.map(([k]) => k),
+    people: Object.fromEntries(list),
+    state: group.boss || null,
+    send: async (move) => {
+      if (!connected) throw Error('OFFLINE')
+      await api.boss(move)
+    },
+  })
+}
+function camp(root) {
+  const st = window.Lair.state()
+  const box = el(root, 'div', 'boss-camp')
+  if (!window.Lair.bosses.length) return
+  const art = el(box, 'span', 'camp-art')
+  art.append(BossArt.sprite(st?.boss ?? 1))
+  const name = st && window.Lair.bosses[st.boss].name
+  el(box, 'h3', '', !st || st.stage === 'over' ? '보스 원정' : name)
+  el(
+    box,
+    'p',
+    'caption',
+    !st
+      ? '보스를 고르면 친구 화면에도 원정이 열려요.'
+      : st.stage === 'gather'
+        ? '원정대를 모으고 있어요. 함께 싸워 볼까요?'
+        : st.stage === 'fight'
+          ? st.round + '턴째 싸우고 있어요.'
+          : st.end === 'win'
+            ? name + '에게 이겼어요!'
+            : name + '에게 졌어요. 다시 도전해 봐요!',
+  )
+  button(
+    box,
+    !st || st.stage === 'over' ? '보스 고르기' : st.stage === 'gather' ? '원정대 보기' : '전투로 돌아가기',
+    () => {
+      pane.close()
+      window.Lair.show()
+    },
+    'green cooperate',
+    connected,
+  )
+  el(box, 'small', 'fine', '한 명이 행동을 고르면 기다렸다가 한꺼번에 움직여요. 혼자서는 이길 수 없어요.')
+}
+addEventListener('raid-party', () => {
+  if (room || solo) return
+  topic = 'boss'
+  creating = true
+  paint()
+})
 function selectMode(next) {
   talking = false
   mode = next
@@ -133,6 +195,63 @@ function selectMode(next) {
 }
 function titleFor(k, p) {
   return avatars[p.icon] + ' ' + (+k + 1)
+}
+// 토벌 무대는 화면을 새로 그려도 그대로 이어 써서 때리고 막는 장면이 끊기지 않는다.
+const ring = { node: null, key: '', turn: 0, crew: {}, prev: null }
+function theater(stage, boss, list) {
+  const key = JSON.stringify([room, stage, list.map(([k, p]) => [k, p.icon, p.wear])])
+  if (ring.key === key && ring.node) return ring.node
+  const arena = document.createElement('div')
+  arena.className = 'team-arena'
+  arena.style.backgroundPosition = 'center ' + [0, 50, 0, 50, 100][stage] + '%'
+  el(arena, 'span', 'foe-label', stage + 1 + '단계 · ' + boss.name)
+  const foe = el(arena, 'span', 'monster')
+  foe.style.backgroundPosition = (stage % 3) * 50 + '% ' + Math.floor(stage / 3) * 100 + '%'
+  const crew = el(arena, 'div', 'team-crew')
+  const nodes = {}
+  for (const [k, p] of list) {
+    nodes[p.uid] = el(crew, 'span')
+    const actor = Actors.sprite(p)
+    actor.dataset.dir = 'right'
+    nodes[p.uid].append(actor)
+  }
+  Object.assign(ring, { node: arena, key, crew: nodes, foe, stage })
+  return arena
+}
+function exchange(h) {
+  if (!h || ring.turn === h.n) return
+  const last = ring.prev?.n === h.n - 1 ? ring.prev : null
+  ring.turn = h.n
+  ring.prev = h
+  // 뒤늦게 연 화면에서는 지난 차례의 장면을 틀지 않는다.
+  if ((!last && h.turn > 1) || Date.now() + offset - h.at > 4000 || !pane.open || mode !== 'hunt') return
+  const arena = ring.node,
+    hero = ring.crew[h.uid]
+  if (!hero) return
+  const full = encounter(last, crew(all[room].started))
+  let foe = ring.foe
+  const kill = h.hp <= 0
+  if (kill && ring.stage !== h.stage) {
+    // 다음 보스가 이미 서 있으면 쓰러지는 보스를 앞에 잠깐 다시 세운다.
+    const ghost = foe.cloneNode()
+    ghost.style.backgroundPosition = (h.stage % 3) * 50 + '% ' + Math.floor(h.stage / 3) * 100 + '%'
+    foe.animate([{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], 1900)
+    arena.append(ghost)
+    foe = ghost
+    setTimeout(() => ghost.remove(), 1900)
+  }
+  Skirmish.trade({
+    host: arena,
+    hero,
+    foe,
+    weapon: h.uid === uid ? S.raid.weapon : 0,
+    guard: h.move === 'guard',
+    dealt: full.hp - h.hp,
+    taken: full.life - h.life,
+    kill,
+    power: full.combo || kill ? 1.7 : 1,
+    all: h.turn % 3 === 0 ? Object.values(ring.crew) : [hero],
+  })
 }
 function battle(root, list) {
   const h = all[room]?.hunt
@@ -148,11 +267,9 @@ function battle(root, list) {
     (h?.uid !== uid || idle()) &&
     myWeapon >= 0
   const boss = Raid.bosses[stage]
-  const arena = el(root, 'div', 'team-arena')
-  arena.style.backgroundPosition = 'center ' + [0, 50, 0, 50, 100][stage] + '%'
-  el(arena, 'span', 'foe-label', stage + 1 + '단계 · ' + boss.name)
-  const foe = el(arena, 'span', 'monster')
-  foe.style.backgroundPosition = (stage % 3) * 50 + '% ' + Math.floor(stage / 3) * 100 + '%'
+  root.append(theater(stage, boss, list))
+  // 화면에 붙은 뒤에 자리를 재야 하므로 다음 그리기에서 시작한다.
+  requestAnimationFrame(() => exchange(h))
   for (const [name, val, max] of [
     ['보스', hp, 10 + stage * 4],
     ['우리 팀', life, Math.max(life, team.life)],
@@ -268,6 +385,8 @@ function reset() {
   outgoing = ''
 
   room = seat = undefined
+  window.Lair.connect(null)
+  Object.assign(ring, { node: null, key: '', turn: 0, prev: null })
   lastPlace = ''
   emote = ''
   clearTimeout(timer)
@@ -297,6 +416,7 @@ function receive(data, id, skew) {
     settleDungeon()
     fair.settle(all[room]?.festival, room, seat, channelTag)
   }
+  expedition()
   paint()
 }
 function online(ok, msg) {
@@ -566,6 +686,7 @@ function join(id, create, tag) {
     settleDungeon()
     fair.join(all[id]?.festival)
     lastBattle = all[id]?.hunt?.n || 0
+    expedition()
     save()
     pane.scrollTop = 0
   })
@@ -612,6 +733,11 @@ function startSolo() {
   paint()
 }
 function activityIcon(key) {
+  if (key === 'boss') {
+    const beast = BossArt.sprite(1)
+    beast.classList.add('activity-icon')
+    return beast
+  }
   if (key !== 'dungeon' && key !== 'hunt') return Art.icon(activities[key][2])
   const img = new Image()
   img.alt = ''
@@ -632,9 +758,18 @@ function soloChoices(root) {
         document.querySelector('.raid-launch').click()
       },
     ],
+    [
+      'boss',
+      '보스 원정',
+      '턴제 전투 연습',
+      () => {
+        pane.close()
+        window.Lair.show()
+      },
+    ],
   ]) {
     const b = button(options, '', fn, 'solo-' + key)
-    window.Way.guard(b, key === 'hunt' ? 'ember' : 'crystal')
+    window.Way.guard(b, key === 'dungeon' ? 'crystal' : 'ember')
     b.append(activityIcon(key))
     const label = el(b, 'span', '', title)
     el(label, 'small', '', note)
@@ -853,12 +988,14 @@ function drawWaiting(root) {
     el(root, 'small', 'fine', '친구가 한 명 늘 때마다 팀 체력이 5씩 올라요. 네 명부터는 공격도 더 강해져요.')
   } else if (group.topic === 'dungeon')
     el(root, 'small', 'fine', '혼자서는 ' + goal + '개, 함께라면 ' + teamGoal + '개만 모으면 성공해요.')
-  if (group.topic === 'hunt' && list.some(([, p]) => !p.armed))
+  if (group.topic === 'boss')
+    el(root, 'small', 'fine', '서로 다른 속성의 무기를 들면 보스의 여러 부위를 노리기 좋아요.')
+  if (['hunt', 'boss'].includes(group.topic) && list.some(([, p]) => !p.armed))
     el(
       root,
       'small',
       'fine',
-      '토벌은 무기를 착용한 2명이 필요해요. 접기 → 토벌에서 장착할 수 있어요.',
+      '무기를 착용한 2명이 필요해요. 접기 → 토벌에서 장착할 수 있어요.',
     )
   if (host)
     button(
@@ -889,6 +1026,7 @@ function drawRoom(root) {
     fair: '축제',
     dungeon: '던전',
     hunt: '토벌',
+    boss: '원정',
   })) {
     const b = button(menus, name, () => selectMode(id), 'mode-' + id)
     b.ariaPressed = String(mode === id || (id === 'fair' && kinds.includes(mode)))
@@ -951,7 +1089,8 @@ function drawRoom(root) {
     })
   } else if (mode === 'dungeon') {
     mineCard(root)
-  } else battle(root, others)
+  } else if (mode === 'boss') camp(root)
+  else battle(root, others)
   const reacts = el(root, 'div', 'reactions')
   Object.entries(messages).forEach(([k, v]) => button(reacts, v, () => react(k), '', connected))
   partyTools(root, reacts)
@@ -1022,6 +1161,8 @@ function paint() {
     mode,
     result,
     all[room]?.hunt?.n,
+    all[room]?.boss?.n,
+    window.Lair.bosses.length,
     waitHunt(),
     idle(),
     S.raid.weapon,

@@ -15,6 +15,7 @@ const home = {
   ack: '',
   armed: true,
   honor: 0,
+  level: 1,
   x: 20,
   y: 60,
   wear: '030',

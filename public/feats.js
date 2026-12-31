@@ -1,4 +1,4 @@
-// 업적 100개. 달성하면 작은 효과가 저절로 쌓인다. 칭호의 강한 효과는 단 하나만 더한다.
+// 업적 125개. 달성하면 작은 효과가 저절로 쌓인다. 칭호의 강한 효과는 단 하나만 더한다.
 // 번호는 분야 * 5 + 등급 + 1이고 저장 파일과 운영자 화면에서 함께 쓴다. 분야 순서를 바꾸지 않는다.
 window.Feats = (() => {
   const D = S.feats
@@ -26,7 +26,9 @@ window.Feats = (() => {
   const tally = (key) => D.tally[key] || 0
   const st = Orchard.stats()
   const sum = (list) => list.reduce((a, b) => a + b, 0)
-  const groups = ['농사', '마을', '탐험', '모험']
+  const groups = ['농사', '마을', '탐험', '모험', '원정']
+  // 만든 장비 수. 장신구만 셀 수도 있다.
+  const made = (jewel) => Object.keys(S.raid.items).filter((i) => Raid.gear[i]?.crafted && (!jewel || Raid.accessories.includes(Raid.gear[i].slot))).length
   const families = [
     ['도토리 수확', '개', () => Paint.item(1), 'nut', () => st.harvest || 0, [50, 500, 3000, 15000, 60000],
       ['첫 바구니', '가득 찬 곳간', '도토리 산더미', '황금 들녘', '도토리 대왕']],
@@ -68,6 +70,16 @@ window.Feats = (() => {
       ['떨리는 출정', '단단한 방패', '상처투성이 용사', '물러서지 않는 자', '강철의 의지']],
     ['친구와 승리·물 주기', '번', () => Art.icon('star'), 'visit', () => (S.teamWins || 0) + (S.teamHarvests || 0), [1, 10, 50, 200, 600],
       ['함께라서 좋은 날', '손발이 척척', '최고의 단짝', '빛나는 동맹', '영원한 우정']],
+    ['장비 직접 제작', '점', () => GearArt.item(12), 'attack', () => made(), [1, 5, 15, 30, 45],
+      ['첫 망치질', '재주 좋은 손', '이름난 공방', '명장의 불꽃', '전설을 빚는 자']],
+    ['장신구 수집', '점', () => GearArt.part('crimson'), 'guard', () => made(true), [1, 4, 8, 12, 17],
+      ['작은 반짝임', '보석함의 주인', '멋을 아는 숲지기', '빛을 두른 자', '별을 꿰는 손']],
+    ['놀이 재료 모으기', '개', () => GearArt.part('heart'), 'trail', () => sum(Object.values(S.armory?.found || {})), [10, 80, 300, 1000, 3000],
+      ['주머니 속 조각', '재료 욕심쟁이', '창고가 비좁아', '숲의 보급대장', '만물의 수집가']],
+    ['보스 원정 승리', '번', () => GearArt.part('fang'), 'hp', () => sum(S.lair?.wins || []), [1, 5, 20, 50, 120],
+      ['첫 원정의 깃발', '등을 맡긴 친구', '제단의 단골', '보스들의 악몽', '원정의 역사']],
+    ['약점 찌르기', '번', () => GearArt.part('thorn'), 'attack', () => tally('weak'), [5, 50, 300, 1200, 4000],
+      ['눈썰미', '빈틈의 사냥꾼', '상성 박사', '급소를 보는 눈', '꿰뚫는 별빛']],
   ].map(([label, unit, icon, kind, value, goals, names]) => ({ label, unit, icon, kind, value, goals, names }))
   const total = families.length * 5
   const family = (id) => families[Math.floor((id - 1) / 5)]

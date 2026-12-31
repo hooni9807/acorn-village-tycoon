@@ -42,7 +42,7 @@
     icon.ariaHidden = 'true'
     return icon
   }
-  const itemArt = (i) => (gear[i].special ? emblem(gear[i].art) : picture(i))
+  const itemArt = (i) => (gear[i].crafted ? GearArt.item(i) : gear[i].special ? emblem(gear[i].art) : picture(i))
   Raid.art = picture
   Raid.gearArt = itemArt
   const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
@@ -252,6 +252,11 @@
   function notice() {
     if (flash) add(body, 'div', 'raid-note', flash).role = 'status'
   }
+  const toVault = (parent, page, label) =>
+    btn(parent, label, () => {
+      panel.close()
+      window.Armory.show(page)
+    }, 'to-vault')
   function shop() {
     const category = add(body, 'div', 'filters')
     ;['무기 5종', '방어구 4종'].forEach((k, j) =>
@@ -268,7 +273,7 @@
     )
     notice()
     gear.forEach((g, i) => {
-      if (g.weapon === !!tab) return
+      if (g.weapon === !!tab || g.crafted) return
       const owned = R.items[i],
         equipped = R.weapon === i || R.armor === i
       const card = add(body, 'div', 'gear-card')
@@ -327,6 +332,7 @@
         )
       }
     })
+    toVault(body, 'craft', '놀이 재료로 장비 만들기 · 49종')
     add(
       body,
       'small',
@@ -335,7 +341,7 @@
     )
   }
   function smith() {
-    let list = Object.keys(R.items).map(Number)
+    let list = Object.keys(R.items).map(Number).filter(Raid.forgeable)
     if (!list.length) {
       add(body, 'p', '', '장비점에서 무기나 방어구를 먼저 마련하세요.')
       btn(body, '장비점으로', () => visit(1), 'major')
@@ -379,7 +385,7 @@
         Raid.attr(i, item.level) +
         ' → ' +
         Raid.attr(i, item.level + 1) +
-        (g.weapon ? '' : ' · 체력 +8'),
+        (g.weapon ? '' : ' · 체력 +' + (g.slot === 'helm' ? 4 : 8)),
     )
     notice()
     if (!o.drop || !R.shards) protect = false

@@ -41,6 +41,7 @@ export function createFair(el, button) {
       const winner = kind === 'derby' && result.scores[seat] === result.rank[0][1]
       let gold = 120 + (winner || result.quick ? 80 : 0)
       ledger.wins[kind] = (ledger.wins[kind] || 0) + 1
+      window.Armory?.find('fair')
       if (kind === 'kitchen') S.cookies += 3
       if (kind === 'rail') S.nuts += 8
       if (kind === 'sail') S.harbor.cargo[0] += 2

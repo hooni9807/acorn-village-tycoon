@@ -67,7 +67,7 @@ window.Way = (() => {
     { key: 'cafe', name: '도토리 카페', bg: 'friends', art: () => Paint.shop(3), gives: '도토리 음료와 단골손님', needs: [orders(4)], used: () => S.cafe.served > 0 },
     { key: 'port', name: '별빛 항구', bg: 'port', art: () => Paint.portIcon(4), gives: '섬 항해와 동물 친구', needs: [level(4), orders(5)], used: () => sum(S.harbor.trips) > 0 || S.harbor.voyages.some(Boolean) || S.harbor.games > 0 },
     { key: 'crystal', name: '수정골', bg: 'cave', art: () => Realm.pic('gate'), gives: '여행 마차, 수정 동굴 던전, 반짝 광산', needs: [level(5), trips(1)], used: () => S.realm.best > 0 },
-    { key: 'ember', name: '용바위 마을', bg: 'raid', art: () => beast(4), gives: '보스 토벌과 장비 대장간', needs: [floor(4)], used: () => Object.keys(S.raid.items).length > 0 || S.raid.progress.some((p) => p.trips) },
+    { key: 'ember', name: '용바위 마을', bg: 'raid', art: () => beast(4), gives: '보스 토벌, 보스 원정, 대장간', needs: [floor(4)], used: () => Object.keys(S.raid.items).length > 0 || S.raid.progress.some((p) => p.trips) },
     { key: 'moon', name: '달빛 마을', bg: 'tales', art: () => Paint.portIcon(3), gives: '달빛 야시장과 별점 천막', needs: [boss(1)], used: () => !!S.realm.market || !!S.realm.card },
     { key: 'snow', name: '눈꽃 마을', bg: 'snow', art: () => Paint.portIcon(5, true), gives: '눈썰매 언덕과 노천 온천', needs: [floor(6)], used: () => S.realm.sled.best > 0 || S.realm.spa > 0 },
     { key: 'legend', name: '전설의 숲지기', bg: 'raid', art: () => Raid.badge(11), gives: '모든 길을 걸은 숲지기의 증표', needs: [clear(), boss(5)] },
@@ -77,7 +77,7 @@ window.Way = (() => {
   const doors = {
     staff: 'staff', album: 'album', cafe: 'cafe', tales: 'tales', port: 'port', world: 'crystal',
     crystal: 'crystal', dungeon: 'crystal', mine: 'crystal',
-    ember: 'ember', raid: 'ember', smith: 'ember',
+    ember: 'ember', raid: 'ember', smith: 'ember', lair: 'ember',
     moon: 'moon', market: 'moon', fortune: 'moon',
     snow: 'snow', sled: 'snow', spa: 'snow',
   }

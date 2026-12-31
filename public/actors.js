@@ -402,8 +402,36 @@ const Actors = (() => {
   hero.title = hero.ariaLabel = '내 캐릭터 바꾸기'
   hero.onclick = () => dress()
   main.append(hero)
+  // 머리 위 이름표. 레벨과 대표 칭호를 함께 보여 준다. who가 없으면 나다.
+  function tag(parent, who) {
+    const e = document.createElement('span')
+    e.className = 'name-tag'
+    const label = document.createElement('b')
+    e.append(label)
+    const level = who ? who.level : window.Status?.level()
+    const honor = who ? who.honor : window.Awards?.equipped()
+    label.textContent = 'Lv.' + (level || 1)
+    const title = honor && window.Awards?.title(honor)
+    if (title) {
+      const badge = document.createElement('i')
+      badge.className = 'tag-title' + (honor > 16 ? ' rare' : '')
+      badge.textContent = title
+      e.prepend(badge)
+    }
+    parent.querySelector(':scope > .name-tag')?.remove()
+    parent.append(e)
+    return e
+  }
+  let worn = ''
+  setInterval(() => {
+    const key = [window.Status?.level(), window.Awards?.equipped()].join()
+    if (key === worn || !window.Status) return
+    worn = key
+    tag(hero)
+  }, 700)
   function refresh() {
     hero.replaceChildren(sprite())
+    if (window.Status) tag(hero)
     hero.ariaLabel = cast[profile().icon][0] + ' · 내 캐릭터 바꾸기'
     hero.classList.toggle('first', !S.dressed)
   }
@@ -731,6 +759,7 @@ const Actors = (() => {
   return {
     profile,
     sprite,
+    tag,
     walk,
     controls,
     pose,

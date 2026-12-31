@@ -62,6 +62,13 @@ export function createSquare(move, mine) {
         node.firstChild.replaceWith(Actors.sprite(p))
         entry.look = p.icon + p.wear
       }
+      const rank = me ? { level: window.Status.level(), honor: window.Awards.equipped() } : p
+      if (entry.rank !== rank.level + ':' + rank.honor) {
+        entry.rank = rank.level + ':' + rank.honor
+        const name = node.querySelector(':scope > small')
+        Actors.tag(node, rank)
+        node.append(name)
+      }
       node.lastChild.textContent =
         (me ? '나' : Actors.names[p.icon] + ' ' + (+seat + 1)) + (dungeon ? ' · ' + m.gems : '')
       if (entry.step === m.step) continue

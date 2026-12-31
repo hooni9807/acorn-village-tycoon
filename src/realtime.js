@@ -2,6 +2,8 @@ import { roster } from '../public/party.mjs'
 import { dungeonResult } from '../public/dungeon.mjs'
 import { advance } from '../public/festival.mjs'
 import { strike, crew, patience } from '../public/team.mjs'
+import { reduce, pack, unpack } from '../public/boss.mjs'
+import { members } from '../public/party.mjs'
 import { initializeApp } from 'firebase/app'
 import {
   getAuth,
@@ -586,6 +588,30 @@ export async function connect(notify, network) {
           if ((prev?.n || 0) !== n) return
           if (prev?.uid === uid && Date.now() + offset - prev.at <= patience) return
           return { ...strike(prev, move, crew(state[room]?.started)), uid, seat, peer, at: serverTimestamp() }
+        },
+        { applyLocally: false },
+      )
+      if (!result.committed) throw Error('STALE')
+    },
+    // 보스 원정. 같은 순간에 여럿이 골라도 트랜잭션이 하나씩 이어 붙인다.
+    async boss(action) {
+      if (!active || !connected) throw Error('OFFLINE')
+      const { room, seat } = active
+      const { started } = state[room] || {}
+      const result = await runTransaction(
+        ref(db, 'acornRooms/' + room + '/boss'),
+        (prev) => {
+          const now = Date.now() + offset
+          const live = members(state[room], now)
+            .map(([k]) => k)
+            .filter((k) => started?.[k])
+          let next
+          try {
+            next = reduce(unpack(prev), action, { seat, uid, size: crew(started), live, now })
+          } catch {
+            return
+          }
+          return { ...pack(next), n: (prev?.n || 0) + 1, uid, seat, at: serverTimestamp() }
         },
         { applyLocally: false },
       )

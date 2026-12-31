@@ -276,6 +276,7 @@ window.Port = (() => {
     state.cargo[i] += v.qty
     state.trips[i]++
     state.voyages[i] = null
+    window.Armory?.find('port')
     finish(routes[i].item + ' ' + v.qty + '개 도착! 보호구역과 등대 축제에서 사용하세요.', true)
   }
   function sanctuary() {

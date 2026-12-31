@@ -95,7 +95,7 @@ window.Visit = (() => {
       paint()
     }
   }
-  const look = () => ({ name: window.Friends.me().name, ...Actors.profile(), honor: window.Awards.equipped() })
+  const look = () => ({ name: window.Friends.me().name, ...Actors.profile(), honor: window.Awards.equipped(), level: Math.min(999, window.Status.level()) })
   function mine() {
     const beds = {}
     S.trees.forEach((t, i) => {
@@ -108,8 +108,8 @@ window.Visit = (() => {
         to: planted ? t : 0,
       }
     })
-    const { name, icon, wear, honor } = look()
-    return { gate: T.gate, name, icon, wear, honor, level: Math.min(999, window.Status.level()), lots: V.lots.join(''), decor: [0, 1, 2].map((i) => Number(hasDecor(i))).join(''), beds }
+    const { name, icon, wear, honor, level } = look()
+    return { gate: T.gate, name, icon, wear, honor, level, lots: V.lots.join(''), decor: [0, 1, 2].map((i) => Number(hasDecor(i))).join(''), beds }
   }
   let sent = '',
     sentAt = 0,
@@ -339,6 +339,10 @@ window.Visit = (() => {
         const next = Actors.sprite(p)
         w.actor.replaceWith(next)
         w.actor = next
+      }
+      if (w.rank !== p.level + ':' + p.honor) {
+        w.rank = p.level + ':' + p.honor
+        w.actor.after(Actors.tag(w.node, p))
       }
       w.node.lastChild.textContent = self ? '나' : (id === trip.id ? '★ ' : '') + p.name
       w.bubble.hidden = !p.say

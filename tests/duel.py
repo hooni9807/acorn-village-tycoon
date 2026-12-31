@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     wrong, count, longest = [], 0, 0
     # BOSS=0처럼 한 마리만 골라 나눠 돌릴 수 있다.
     for boss in map(int, os.getenv("BOSS", "01234")):
-        for weapon in (0, 1, 2, 3, 7):
+        for weapon in (0, 1, 2, 3, 7, *p.evaluate("['hammer','bow','orb','spear'].map(k=>Raid.gear.findIndex(g=>g.kind===k))")):
             for action in ("attack", "skill", "guard", "heal"):
                 for kind in ("일격", "강타", "특수"):
                     ends = [None, "down"] + (["timeout"] if weapon == 0 else [])

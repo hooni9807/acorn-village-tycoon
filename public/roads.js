@@ -50,7 +50,7 @@ window.Roads = (() => {
     snow: '눈썰매를 타고 온천에서 쉬어요',
     crystal: '던전을 내려가고 수정을 캐요',
     moon: '야시장에서 사고 별점을 봐요',
-    ember: '보스와 싸우고 장비를 강화해요',
+    ember: '보스와 싸우고 장비를 만들어요',
     dungeon: '층마다 갈림길을 골라 깊이 내려가요',
     mine: '수정 10개를 캐고 골드를 받아요',
     market: '매일 바뀌는 물건을 골드로 사요',
@@ -58,6 +58,7 @@ window.Roads = (() => {
     sled: '장애물을 피해 언덕을 내려와요',
     spa: '몸을 녹이고 힘을 얻어요',
     raid: '다섯 보스를 차례로 물리쳐요',
+    lair: '친구와 힘을 모아 턴제로 싸워요',
     smith: '무기와 갑옷을 만들고 강화해요',
   }
   const gate = (id, to) => {
@@ -147,6 +148,7 @@ window.Roads = (() => {
       center: [[50, 88], [50, 84]],
       spots: {
         raid: [$('.raid-launch'), '보스 토벌', beast(4), [29, 48], [27, 48], '수호단 본부'],
+        lair: [$('#to-lair'), '보스 원정', BossArt.sprite(1), [50, 24], [50, 24], '친구와 턴제 전투'],
         smith: [$('#to-smith'), '대장간', Raid.badge(9), [74, 62], [73, 54], '장비 강화'],
       },
     },
@@ -689,6 +691,7 @@ window.Roads = (() => {
     fortune: { bg: 'tales', name: '별점 천막', fx: 'star', rise: true, colors: ['#ffe27a', '#d6c8ff'], extras: () => [['meet owl', Paint.portIcon(4, true)]] },
     sled: { bg: 'snow', name: '눈썰매 언덕', fx: 'dot', colors: ['#ffffff', '#dff1ff'], extras: () => [['tower', Realm.pic('pine')], ['partner', cast({ icon: 9, wear: '130' })]] },
     spa: { bg: 'snow', name: '노천 온천', fx: 'dot', colors: ['#ffffff', '#dff1ff'], extras: () => [['tower', Realm.pic('spa')]] },
+    lair: { bg: 'raid', name: '보스 원정', fx: 'dot', rise: true, colors: ['#ffb13d', '#ff6a2b', '#c59bff'], extras: () => [['bird a', markup(bat)], ['bird b', markup(bat)], ['tower', BossArt.sprite(1)]] },
     smith: { bg: 'raid', name: '대장간', fx: 'dot', rise: true, colors: ['#ffb13d', '#ff6a2b', '#ffe08a'], extras: () => [['tower', Raid.badge(9)], ['partner', cast({ icon: 2, wear: '103' })]] },
     alley: { bg: 'friends', name: '마을 골목', fx: 'dot', rise: true, colors: ['#ffe27a', '#fff6cf'], map: 3, ride: 'run', pass: () => [Paint.prop(2), Paint.shop(3), Paint.prop(2)] },
   }

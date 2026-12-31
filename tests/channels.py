@@ -52,7 +52,7 @@ with sync_playwright() as pw:
         join(b,0)
         b.click('.ready-up')
         a.click('.start-room:enabled')
-        wait(a,"document.querySelectorAll('.party-modes button').length===3")
+        wait(a,"document.querySelectorAll('.party-modes button').length===4")
         b.wait_for_selector(".member:not(.me) .member-title")
         a.wait_for_selector('.member:not(.me)')
         if os.getenv('CAPTURE'): a.screenshot(path='/tmp/party.png')

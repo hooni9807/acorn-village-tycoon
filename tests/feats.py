@@ -1,4 +1,4 @@
-"""업적 100개의 구성, 자동 달성과 누적 효과, 하나만 적용되는 칭호 효과를 검사한다."""
+"""업적 125개의 구성, 자동 달성과 누적 효과, 하나만 적용되는 칭호 효과를 검사한다."""
 import os
 import shutil
 from pathlib import Path
@@ -23,11 +23,11 @@ with sync_playwright() as pw:
         if os.getenv("CAPTURE"):
             page.screenshot(path=Path(os.environ["CAPTURE"]) / (name + ".png"))
 
-    # 100개이고 이름이 겹치지 않으며, 등급이 높을수록 목표와 효과가 함께 커진다.
-    assert js("Feats.total") == 100 and js("new Set(Feats.families.flatMap(f=>f.names)).size") == 100
+    # 125개이고 이름이 겹치지 않으며, 등급이 높을수록 목표와 효과가 함께 커진다.
+    assert js("Feats.total") == 125 and js("new Set(Feats.families.flatMap(f=>f.names)).size") == 125
     assert js("Feats.families.every(f=>f.goals.length===5&&f.goals.every((g,i)=>!i||g>f.goals[i-1]))")
     size = "id=>+Feats.info(id).effect.match(/[\\d.]+/)[0]"
-    assert js("Array.from({length:100},(_,i)=>i+1).every(id=>id%5===1||(" + size + ")(id)>(" + size + ")(id-1))")
+    assert js("Array.from({length:125},(_,i)=>i+1).every(id=>id%5===1||(" + size + ")(id)>(" + size + ")(id-1))")
     assert js("Feats.size()") == 0 and js("Object.keys(Feats.owned()).length") == 0
     # 가장 큰 업적 효과도 칭호 효과보다 작다.
     assert js("Awards.titles.every((_,i)=>Object.entries(Awards.effects(i+1)).every(([k,n])=>k==='charm'||n>1.6))")
@@ -61,12 +61,12 @@ with sync_playwright() as pw:
     # 성장, 병충해, 굽기, 창고, 항해, 전투 계산에 모두 연결된다.
     js("S.start=now()-1000;Awards.give(0)")
     before = js("[Orchard.duration(Orchard.seeds[0]),Orchard.risk(Orchard.seeds[0]),bakeTime(),Rest.second()]")
-    js("for(let i=1;i<=100;i++)Feats.grant(i,true);Raid.acquire(Object.assign(S,{gold:1e6}),1,'buy')")
+    js("for(let i=1;i<=125;i++)Feats.grant(i,true);Raid.acquire(Object.assign(S,{gold:1e6}),1,'buy')")
     after = js("[Orchard.duration(Orchard.seeds[0]),Orchard.risk(Orchard.seeds[0]),bakeTime(),Rest.second()]")
     assert after[0] == round(42 * 0.96, 2) and after[1] < before[1] and after[2] < before[2] and after[3] > before[3]
-    assert js("Raid.stats(S.raid)") == dict(max=108, attack=25, defense=0)
-    assert js("Feats.owned().every(([k,n])=>n<=8.01)"), js("Feats.owned()")
-    js("for(let i=1;i<=100;i++)Feats.grant(i,false);render()")
+    assert js("Raid.stats(S.raid)") == dict(max=112, attack=27, defense=0)
+    assert js("Feats.owned().every(([k,n])=>n<=(['attack','hp'].includes(k)?16.01:8.01))"), js("Feats.owned()")
+    js("for(let i=1;i<=125;i++)Feats.grant(i,false);render()")
     assert js("Feats.has(1)&&!Feats.has(5)")
     print("업적 구성, 자동 달성과 누적, 단일 칭호 효과, 계산식 연결 확인")
 

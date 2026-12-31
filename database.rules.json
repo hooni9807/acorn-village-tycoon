@@ -15,7 +15,7 @@
               ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
             },
             "place": {
-              ".validate": "newData.isString() && newData.val().matches(/^(dungeon|town|farm|tree|visit|hunt|fair|kitchen|rail|sail|code|derby)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(boss|dungeon|town|farm|tree|visit|hunt|fair|kitchen|rail|sail|code|derby)$/)"
             },
             "emote": {
               ".validate": "newData.val() === '' || newData.val() === 'hello' || newData.val() === 'thanks' || newData.val() === 'ready'"
@@ -30,7 +30,7 @@
               ".validate": "newData.isString() && newData.val().matches(/^[0-5]{6}$/)"
             },
             "honor": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 24 && newData.val() % 1 === 0"
             },
             "farm": {
               ".validate": "newData.isString() && newData.val().matches(/^[xepsw]{6}$/)"
@@ -70,6 +70,9 @@
             },
             "ready": {
               ".validate": "newData.isBoolean() && (!data.parent().parent().parent().child('started').exists() || !data.exists() || newData.val() === data.val())"
+            },
+            "level": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
             }
           }
         },
@@ -198,9 +201,9 @@
             }
           }
         },
-        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !((data.child('players/0/at').exists() && data.child('players/0/at').val() > now - 90000) || (data.child('players/1/at').exists() && data.child('players/1/at').val() > now - 90000) || (data.child('players/2/at').exists() && data.child('players/2/at').val() > now - 90000) || (data.child('players/3/at').exists() && data.child('players/3/at').val() > now - 90000) || (data.child('players/4/at').exists() && data.child('players/4/at').val() > now - 90000) || (data.child('players/5/at').exists() && data.child('players/5/at').val() > now - 90000)) && (!newData.exists() || (newData.child('players/0/uid').val() === auth.uid && newData.child('players/0/gems').val() === 0 && !newData.child('tree').exists() && !newData.child('hunt').exists() && !newData.child('work').exists() && !newData.child('festival').exists() && !newData.child('players/1').exists() && !newData.child('players/2').exists() && !newData.child('players/3').exists() && !newData.child('players/4').exists() && !newData.child('players/5').exists())) && !newData.child('cleared').exists() && !newData.child('started').exists()",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !((data.child('players/0/at').exists() && data.child('players/0/at').val() > now - 90000) || (data.child('players/1/at').exists() && data.child('players/1/at').val() > now - 90000) || (data.child('players/2/at').exists() && data.child('players/2/at').val() > now - 90000) || (data.child('players/3/at').exists() && data.child('players/3/at').val() > now - 90000) || (data.child('players/4/at').exists() && data.child('players/4/at').val() > now - 90000) || (data.child('players/5/at').exists() && data.child('players/5/at').val() > now - 90000)) && (!newData.exists() || (newData.child('players/0/uid').val() === auth.uid && newData.child('players/0/gems').val() === 0 && !newData.child('tree').exists() && !newData.child('hunt').exists() && !newData.child('work').exists() && !newData.child('festival').exists() && !newData.child('boss').exists() && !newData.child('players/1').exists() && !newData.child('players/2').exists() && !newData.child('players/3').exists() && !newData.child('players/4').exists() && !newData.child('players/5').exists())) && !newData.child('cleared').exists() && !newData.child('started').exists()",
         "topic": {
-          ".validate": "newData.isString() && newData.val().matches(/^(fair|tree|hunt|town|farm|dungeon)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(boss|fair|tree|hunt|town|farm|dungeon)$/)"
         },
         "tag": {
           ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{16}$/)"
@@ -217,6 +220,43 @@
           ".validate": "newData.child('tag').val() === data.parent().child('tag').val() && newData.child('host').isString() && newData.child('host').val().matches(/^[0-5]$/) && data.parent().child('players').child(newData.child('host').val()).child('uid').val() === auth.uid && data.parent().child('players').child(newData.child('host').val()).child('at').val() > now - 90000 && ((data.parent().child('players/0').child('at').exists() && data.parent().child('players/0').child('at').val() > now - 90000) ? (newData.child('0').val() === data.parent().child('players/0').child('uid').val() && (newData.child('host').val() === '0' || (data.parent().child('players/0').child('ready').val() === true && (data.parent().child('players/0').child('joined').val() > data.parent().child('players').child(newData.child('host').val()).child('joined').val() || (data.parent().child('players/0').child('joined').val() === data.parent().child('players').child(newData.child('host').val()).child('joined').val() && newData.child('host').val().matches(/^[0-0]$/)))))) : !newData.child('0').exists()) && ((data.parent().child('players/1').child('at').exists() && data.parent().child('players/1').child('at').val() > now - 90000) ? (newData.child('1').val() === data.parent().child('players/1').child('uid').val() && (newData.child('host').val() === '1' || (data.parent().child('players/1').child('ready').val() === true && (data.parent().child('players/1').child('joined').val() > data.parent().child('players').child(newData.child('host').val()).child('joined').val() || (data.parent().child('players/1').child('joined').val() === data.parent().child('players').child(newData.child('host').val()).child('joined').val() && newData.child('host').val().matches(/^[0-1]$/)))))) : !newData.child('1').exists()) && ((data.parent().child('players/2').child('at').exists() && data.parent().child('players/2').child('at').val() > now - 90000) ? (newData.child('2').val() === data.parent().child('players/2').child('uid').val() && (newData.child('host').val() === '2' || (data.parent().child('players/2').child('ready').val() === true && (data.parent().child('players/2').child('joined').val() > data.parent().child('players').child(newData.child('host').val()).child('joined').val() || (data.parent().child('players/2').child('joined').val() === data.parent().child('players').child(newData.child('host').val()).child('joined').val() && newData.child('host').val().matches(/^[0-2]$/)))))) : !newData.child('2').exists()) && ((data.parent().child('players/3').child('at').exists() && data.parent().child('players/3').child('at').val() > now - 90000) ? (newData.child('3').val() === data.parent().child('players/3').child('uid').val() && (newData.child('host').val() === '3' || (data.parent().child('players/3').child('ready').val() === true && (data.parent().child('players/3').child('joined').val() > data.parent().child('players').child(newData.child('host').val()).child('joined').val() || (data.parent().child('players/3').child('joined').val() === data.parent().child('players').child(newData.child('host').val()).child('joined').val() && newData.child('host').val().matches(/^[0-3]$/)))))) : !newData.child('3').exists()) && ((data.parent().child('players/4').child('at').exists() && data.parent().child('players/4').child('at').val() > now - 90000) ? (newData.child('4').val() === data.parent().child('players/4').child('uid').val() && (newData.child('host').val() === '4' || (data.parent().child('players/4').child('ready').val() === true && (data.parent().child('players/4').child('joined').val() > data.parent().child('players').child(newData.child('host').val()).child('joined').val() || (data.parent().child('players/4').child('joined').val() === data.parent().child('players').child(newData.child('host').val()).child('joined').val() && newData.child('host').val().matches(/^[0-4]$/)))))) : !newData.child('4').exists()) && ((data.parent().child('players/5').child('at').exists() && data.parent().child('players/5').child('at').val() > now - 90000) ? (newData.child('5').val() === data.parent().child('players/5').child('uid').val() && (newData.child('host').val() === '5' || (data.parent().child('players/5').child('ready').val() === true && (data.parent().child('players/5').child('joined').val() > data.parent().child('players').child(newData.child('host').val()).child('joined').val() || (data.parent().child('players/5').child('joined').val() === data.parent().child('players').child(newData.child('host').val()).child('joined').val() && newData.child('host').val().matches(/^[0-5]$/)))))) : !newData.child('5').exists()) && (((data.parent().child('players/0').child('at').exists() && data.parent().child('players/0').child('at').val() > now - 90000) && newData.child('host').val() !== '0') || ((data.parent().child('players/1').child('at').exists() && data.parent().child('players/1').child('at').val() > now - 90000) && newData.child('host').val() !== '1') || ((data.parent().child('players/2').child('at').exists() && data.parent().child('players/2').child('at').val() > now - 90000) && newData.child('host').val() !== '2') || ((data.parent().child('players/3').child('at').exists() && data.parent().child('players/3').child('at').val() > now - 90000) && newData.child('host').val() !== '3') || ((data.parent().child('players/4').child('at').exists() && data.parent().child('players/4').child('at').val() > now - 90000) && newData.child('host').val() !== '4') || ((data.parent().child('players/5').child('at').exists() && data.parent().child('players/5').child('at').val() > now - 90000) && newData.child('host').val() !== '5'))",
           "$key": {
             ".validate": "$key.matches(/^(tag|host|[0-5])$/) && newData.isString()"
+          }
+        },
+        "boss": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && newData.exists() && newData.child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('started').child(newData.child('seat').val()).val() === auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('players').child(newData.child('seat').val()).child('at').val() > now - 90000",
+          ".validate": "newData.hasChildren(['n','uid','seat','at','boss','stage','round','hp','max','data']) && newData.child('n').val() === (data.exists() ? data.child('n').val() + 1 : 1) && newData.child('hp').val() <= newData.child('max').val() && ((newData.child('round').val() === 0 && newData.child('stage').val() === 'gather' && newData.child('hp').val() === newData.child('max').val() && (!data.exists() || data.child('stage').val() !== 'fight')) || (data.exists() && data.child('stage').val() !== 'over' && newData.child('boss').val() === data.child('boss').val() && newData.child('max').val() === data.child('max').val() && ((data.child('stage').val() === 'gather' && newData.child('stage').val() === 'fight' && newData.child('round').val() === 1 && newData.child('hp').val() === newData.child('max').val()) || (data.child('stage').val() === 'fight' && newData.child('round').val() >= data.child('round').val() && newData.child('round').val() <= data.child('round').val() + 1 && ((newData.child('stage').val() === 'fight' && newData.child('hp').val() > 0) || newData.child('stage').val() === 'over') && newData.child('hp').val() >= data.child('hp').val() - data.child('max').val() * 0.18))))",
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "uid": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "seat": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-5]$/)"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "boss": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && newData.val() % 1 === 0"
+          },
+          "stage": {
+            ".validate": "newData.isString() && newData.val().matches(/^(gather|fight|over)$/)"
+          },
+          "round": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20 && newData.val() % 1 === 0"
+          },
+          "hp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 === 0"
+          },
+          "max": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000 && newData.val() % 1 === 0"
+          },
+          "data": {
+            ".validate": "newData.isString() && newData.val().length <= 14000"
+          },
+          "$other": {
+            ".validate": false
           }
         },
         "$other": {
@@ -268,7 +308,7 @@
           ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
         },
         "honor": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 24 && newData.val() % 1 === 0"
         },
         "level": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
@@ -317,7 +357,7 @@
             ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
           },
           "honor": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 24 && newData.val() % 1 === 0"
           },
           "level": {
             ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
@@ -375,7 +415,7 @@
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000"
           },
           "칭호": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 24"
           },
           "누적납품": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000"
@@ -408,10 +448,13 @@
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
           },
           "칭호목록": {
-            ".validate": "newData.isString() && newData.val().length === 16 && newData.val().matches(/^[01]+$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^([01]{16}|[01]{24})$/)"
           },
           "업적목록": {
-            ".validate": "newData.isString() && newData.val().length === 100 && newData.val().matches(/^[01]+$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^([01]{100}|[01]{125})$/)"
+          },
+          "장비목록": {
+            ".validate": "newData.isString() && newData.val().matches(/^[01]{1,200}$/)"
           },
           "$other": {
             ".validate": false
@@ -428,7 +471,7 @@
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000"
           },
           "칭호": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 24"
           },
           "누적납품": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000"
@@ -461,10 +504,13 @@
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
           },
           "칭호목록": {
-            ".validate": "newData.isString() && newData.val().length === 16 && newData.val().matches(/^[01]+$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^([01]{16}|[01]{24})$/)"
           },
           "업적목록": {
-            ".validate": "newData.isString() && newData.val().length === 100 && newData.val().matches(/^[01]+$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^([01]{100}|[01]{125})$/)"
+          },
+          "장비목록": {
+            ".validate": "newData.isString() && newData.val().matches(/^[01]{1,200}$/)"
           },
           "$other": {
             ".validate": false
@@ -513,7 +559,7 @@
             ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
           },
           "honor": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 24 && newData.val() % 1 === 0"
           },
           "level": {
             ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
@@ -565,7 +611,7 @@
               ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
             },
             "honor": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 24 && newData.val() % 1 === 0"
             },
             "x": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && newData.val() % 1 === 0"
@@ -584,6 +630,9 @@
             },
             "at": {
               ".validate": "newData.val() === now"
+            },
+            "level": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
             },
             "$other": {
               ".validate": false

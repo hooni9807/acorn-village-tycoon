@@ -94,7 +94,7 @@ with sync_playwright() as pw:
 
     # 칭호와 업적을 클리어로 부여한다. 고르는 사이 상대가 달성한 업적도 남는다.
     done = lambda page: page.evaluate("Feats.bits()")
-    assert boss.locator(".admin-title").count() == 16 and boss.locator("#admin .feat-medal").count() == 100
+    assert boss.locator(".admin-title").count() == 24 and boss.locator("#admin .feat-medal").count() == 125
     boss.get_by_label("숲의 수호자 칭호 클리어").click()
     boss.locator("#admin .honor-tabs button").nth(3).click()
     boss.locator("#admin .feat-medal:visible").nth(4).click()
@@ -117,11 +117,32 @@ with sync_playwright() as pw:
     save.click()
     guest.wait_for_function("!Feats.has(80)&&Awards.bits()[15]==='0'")
     guest.wait_for_function("Feats.has(1)")
-    boss.get_by_text("100개 모두").click()
+    boss.get_by_text("125개 모두").click()
     save.click()
-    guest.wait_for_function("Feats.size()===100")
+    guest.wait_for_function("Feats.size()===125")
     note("게임에 반영됐어요")
-    print("칭호와 업적 부여, 회수, 모두 클리어 확인")
+    # 장비를 바로 만들어 상대의 창고에 넣고, 거둔다.
+    boss.locator(".admin-shelves button").nth(1).click()
+    boss.locator(".admin-item:visible").first.click()
+    save.click()
+    guest.wait_for_function("Object.keys(S.raid.items).some(i=>Raid.gear[i].crafted)")
+    note("게임에 반영됐어요")
+    boss.locator(".admin-item:visible").first.click()
+    save.click()
+    guest.wait_for_function("!Object.keys(S.raid.items).some(i=>Raid.gear[i].crafted)")
+    note("게임에 반영됐어요")
+    # 운영자 자신은 창고에서 재료 없이 바로 만든다.
+    boss.keyboard.press("Escape")
+    boss.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close());Armory.show('craft')")
+    boss.locator(".ar-free").first.click()
+    assert boss.evaluate("Object.keys(S.raid.items).filter(i=>Raid.gear[i].crafted).length") == 1
+    boss.evaluate("document.querySelector('#vault').close();document.querySelector('#to-admin').click()")
+    boss.wait_for_selector(".admin-person")
+    if not boss.locator(".admin-bar").count():
+        boss.locator(".admin-person", has_text=guest.evaluate("Friends.me().name")).first.click()
+    assert guest.evaluate("Armory.show('craft');document.querySelectorAll('.ar-free').length") == 0
+    guest.evaluate("document.querySelector('#vault').close()")
+    print("칭호와 업적, 장비 부여와 회수, 운영자 바로 제작 확인")
 
     # 잘못된 값은 저장할 수 없고 되돌릴 수 있다.
     field("도토리").fill("많이")

@@ -160,6 +160,8 @@ window.Realm = (() => {
     S.gold += got.gold
     if (got.gems) gain('gem', got.gems)
     S.raid.shards += got.shards
+    // 한 층이라도 내려갔다면 적어도 하나는 얻는다.
+    window.Armory?.find('dungeon', r.floor > 1 || won ? Math.max(1, Math.floor(r.floor / 2)) : 0)
     D.run = null
     save()
     render()
@@ -434,6 +436,8 @@ window.Realm = (() => {
     }
     function act(i) {
       const from = r.at
+      const before = panel.querySelector('.cave-board').children[i].firstChild?.cloneNode(true)
+      const boss = r.cells[i]?.boss
       const out = step(i)
       if (!out) return
       quit = false
@@ -455,7 +459,15 @@ window.Realm = (() => {
         }
         if (out.fight) {
           Actors.pose?.(mover.firstChild, 'attack', 420)
-          stage.children[i].firstChild?.animate([{ transform: 'none' }, { transform: 'translateX(-9%) rotate(-7deg)', filter: 'brightness(2)' }, { transform: 'none' }], 260)
+          const cell = stage.children[i],
+            kill = !cell.classList.contains('is-foe')
+          let foe = cell.firstChild
+          if (kill && before) {
+            foe = before
+            cell.append(foe)
+            setTimeout(() => foe.remove(), 1300)
+          }
+          if (foe) window.Skirmish.trade({ host: stage, hero: mover.firstChild, foe, weapon: S.raid.weapon, kill, power: boss || kill ? 1.6 : 1 })
         } else stage.children[i].animate([{ filter: 'brightness(2.2)' }, { filter: 'none' }], 380)
       }
       for (const [n, { at, text, tone }] of out.notes.entries()) {
@@ -579,6 +591,7 @@ window.Realm = (() => {
     const id = Math.floor(seeded('별점' + today() + slot + S.start)() * cards.length)
     cards[id][3]()
     D.card = today()
+    window.Armory?.find('fortune')
     drawn = { slot, id }
     save()
     render()
@@ -623,6 +636,7 @@ window.Realm = (() => {
     bless('spa', key, 15, name)
     D.buffs.spa.bath = i
     D.spa = now()
+    window.Armory?.find('spa')
     save()
     render()
     return true
@@ -680,6 +694,7 @@ window.Realm = (() => {
       record = done && nuts > D.sled.best
     if (record) D.sled.best = nuts
     if (gold) D.sled.day = today()
+    if (done) window.Armory?.find('sled')
     S.gold += gold
     save()
     render()

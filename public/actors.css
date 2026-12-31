@@ -696,3 +696,41 @@ main:not(.town) #my-actor:has([data-pose]:not([data-pose=''])):after {
     position: static;
   }
 }
+
+/* 캐릭터 머리 위의 레벨과 칭호 */
+.name-tag {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 98%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  pointer-events: none;
+  line-height: 1;
+  white-space: nowrap;
+}
+.name-tag b {
+  padding: 1px 8px 2px;
+  color: #fff8dc;
+  background: #3b2a45e0;
+  border: 1.5px solid #ffe9a8;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.name-tag .tag-title {
+  padding: 2px 9px 3px;
+  color: #5b2d10;
+  background: linear-gradient(#fff3b8, #ffc94d);
+  border: 2px solid #6b3a17;
+  border-radius: 11px;
+  font-size: 15px;
+  font-style: normal;
+}
+.name-tag .rare {
+  color: #fff;
+  background: linear-gradient(#c58bff, #7a3fc4);
+  border-color: #ffe27a;
+  text-shadow: 0 1px #3a1670;
+}
