@@ -44,11 +44,22 @@ def road(page, selector):
     page.evaluate("moveTo(view)")
 
 
+# 싸움이 끝났거나, 내가 고를 수 있거나, 쓰러져 있어서 고를 수 없는 때
+READY = "Lair.state().stage==='over'||(!Lair.busy()&&(document.querySelector('.la-menu')||!(Lair.state().team[window.fightSeat]?.hp>0)))"
+
+
+def seat(page):
+    page.wait_for_selector(".la-life.me")
+    page.evaluate("()=>{const k=[...document.querySelectorAll('.la-life')].findIndex(e=>e.classList.contains('me'));window.fightSeat=Object.keys(Lair.state().team)[k]}")
+
+
 def fight(team, turns=20):
-    """채널에 모인 친구들이 첫 번째로 쓸 수 있는 기술로 전투를 끝까지 치른다."""
+    """채널에 모인 친구들이 자리 순서대로 첫 번째로 쓸 수 있는 기술을 골라 전투를 치른다."""
+    for p in team:
+        seat(p)
     for n in range(1, turns):
         for p in team:
-            p.wait_for_function(f"Lair.state().stage==='over'||(Lair.state().round>={n}&&!Lair.busy()&&document.querySelector('.la-menu,.la-wait'))", timeout=40000)
+            p.wait_for_function(READY, timeout=60000)
             if p.evaluate("Lair.state().stage") == "over":
                 return
             if p.locator(".la-menu").count():

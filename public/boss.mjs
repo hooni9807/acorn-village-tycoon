@@ -1,8 +1,11 @@
 // 모든 보스 전투의 턴제 규칙. 원정, 토벌, 협동 토벌, 동굴의 층 주인이 모두 이 파일로 같은 결과를 낸다.
+// 여럿이면 자리 순서대로 한 사람씩 때리고, 모두 마치면 보스가 우리를 때린다. 혼자면 빠른 쪽부터 움직인다.
 // 보스나 우리 팀이 모두 쓰러질 때까지 한 판에 끝낸다. 오래 끌면 보스가 폭주해 매 턴 막을 수 없는 피해를 준다.
 // 한 번에 줄 수 있는 피해에는 한도가 있어, 원정 보스는 아무리 강해도 혼자서 폭주 전에 쓰러뜨릴 수 없다.
 export const hits = 8 // 한 사람 몫의 체력을 깎는 데 드는 최소 공격 횟수
 export const wait = 32000 // 이 시간이 지나면 고르지 않은 친구를 기다리지 않는다.
+export const pause = 20000 // 여럿일 때 한 사람이 고를 수 있는 시간. 한 번 놓친 친구는 다음부터 짧게 기다린다.
+const hasty = 8000
 export const limit = 14000 // 저장하는 글자 수 한도. 데이터베이스 규칙과 같다.
 // 여럿이면 한 번에 줄 수 있는 피해도 조금 커진다. 둘까지는 같다.
 const reach = [1, 1, 1, 1.08, 1.15, 1.22, 1.3]
@@ -37,7 +40,7 @@ export const styles = {
   fan: [70, 'magic', ['바람', '회오리', '부채 치기', '뜨거운 김'], 'shield'],
 }
 const effects = {
-  first: '늘 먼저 움직여요',
+  first: '급소를 잘 찌르고, 혼자면 먼저 움직여요',
   up: '내 공격력이 두 단계 올라요',
   soften: '두 턴 동안 보스가 25% 더 아파해요',
   slow: '두 턴 동안 보스가 느려지고 가끔 쉬어요',
@@ -158,7 +161,7 @@ export const ratio = (st) => st.hp / st.max
 export function create(boss, size, id, seed, solo) {
   const b = bosses[boss]
   if (!b) throw Error('STALE')
-  const base = { id, boss, seed: seed | 0, stage: 'gather', round: 0, team: {}, picks: {}, plan: [], ban: 0, burn: 0, slow: 0, soft: 0, mark: 0, shield: 0, doom: 0, log: [] }
+  const base = { id, boss, seed: seed | 0, stage: 'gather', round: 0, team: {}, picks: {}, plan: [], ban: 0, burn: 0, slow: 0, soft: 0, mark: 0, shield: 0, doom: 0, turn: '', beat: 0, log: [] }
   if (solo) {
     const max = clamp(solo.max, 1, 1e6)
     return { ...base, size: 1, solo: 1, max, hp: max, cap: Math.ceil(max * 0.2), power: clamp(solo.power, 1, 1e6) }
@@ -239,18 +242,85 @@ function begin(st, now) {
   st.since = now
   st.picks = {}
   st.log = []
+  st.from = st.hp
   plan(st)
+  // 둘 이상이면 자리 순서대로 돌아간다. 등장 장면을 보는 동안은 시간을 재지 않는다.
+  if (Object.keys(st.team).length > 1) hand(st, alive(st)[0], now + 4000)
+}
+// 차례를 넘긴다.
+function hand(st, k, now) {
+  st.turn = k
+  st.due = now + (st.team[k].idle ? hasty : pause)
 }
 
+// 혼자 싸우는 한 턴. 내 행동과 보스의 행동을 빠른 순서로 섞는다.
 function resolve(st, live) {
-  const b = bosses[st.boss],
-    log = (st.log = []),
-    team = st.team
-  const members = Object.keys(team)
+  const team = st.team
+  st.log = []
+  st.from = st.hp
   // 자리를 비운 친구는 버티고 있는다.
   for (const k of alive(st)) if (!st.picks[k] || !live.includes(k)) st.picks[k] ??= { m: 'guard' }
-  let budget = st.cap * alive(st).length // 한 턴에 줄 수 있는 피해의 합
-  const started = st.hp
+  // 하늘의 별이나 기절처럼 턴 시작에 걸린 것
+  const { mine, theirs } = arena(st)
+  const order = alive(st).map((k) => {
+    const { m } = st.picks[k],
+      p = team[k]
+    const pri = m === 'guard' ? 4 : m === 'potion' || m === 'cheer' ? 3 : moves(p)[m]?.fx === 'first' ? 1 : 0
+    return { k, pri, spd: speed(p), roll: dice(st) }
+  })
+  const foeSpeed = bosses[st.boss].speed * (st.slow ? 0.5 : 1)
+  st.plan.forEach((step, i) => order.push({ step, pri: step.i === 'doom' || step.i === 'meteor' ? -2 : 0, spd: foeSpeed - i * 8, roll: dice(st) }))
+  order.sort((x, y) => y.pri - x.pri || y.spd - x.spd || y.roll - x.roll)
+  for (const p of Object.values(team)) p.guard = 0
+
+  for (const turn of order) {
+    if (!st.hp || !alive(st).length) break
+    if (turn.step) theirs(turn.step)
+    else if (team[turn.k].hp > 0) mine(turn.k)
+  }
+  finish(st)
+  st.beat = (st.beat || 0) + st.log.length
+}
+
+// 여럿이 싸울 때 한 사람의 차례를 치르고 다음 사람에게 넘긴다. 마지막 사람 뒤에는 보스가 움직인다.
+function step(st, live, now) {
+  const { mine, theirs } = arena(st),
+    team = st.team
+  const old = st.log.length
+  mine(st.turn)
+  // 잠들었거나 자리를 비운 친구는 지나친다.
+  let next
+  while (st.hp && alive(st).length && (next = alive(st).find((k) => +k > +st.turn))) {
+    if (live.includes(next) && !team[next].sleep) break
+    st.turn = next
+    st.picks[next] = { m: 'guard', away: live.includes(next) ? undefined : 1 }
+    mine(next)
+  }
+  if (st.hp && !next) {
+    for (const x of st.plan) if (alive(st).length) theirs(x)
+    finish(st)
+    // 새 턴의 첫 사람이 잠들었거나 나갔으면 그 자리도 지나친다.
+    next = st.stage === 'fight' && alive(st).find((k) => live.includes(k) && !team[k].sleep)
+    if (next)
+      for (const k of alive(st).filter((k) => +k < +next)) {
+        st.picks[k] = { m: 'guard', away: live.includes(k) ? undefined : 1 }
+        arena(st).mine(k)
+      }
+    // 모두 잠들었으면 첫 사람이 잠꼬대로 차례를 넘긴다.
+    else if (st.stage === 'fight') next = alive(st)[0]
+  } else if (!st.hp || !alive(st).length) finish(st)
+  const fresh = st.log.length - old
+  st.beat += fresh
+  st.log = st.log.slice(-40) // 늦게 따라오는 화면이 앞 장면을 이어 볼 만큼만 남긴다.
+  // 친구들이 장면을 보는 시간만큼 더 준다.
+  if (st.stage === 'fight') hand(st, next, now + Math.min(14000, fresh * 1700))
+}
+
+// 지금 상태에서 움직이는 방법
+function arena(st) {
+  const b = bosses[st.boss],
+    { team, log } = st
+  let budget = st.cap * alive(st).length // 한 번에 줄 수 있는 피해의 합
   const wound = (n) => {
     const real = Math.max(0, Math.min(Math.round(n), st.cap, budget, st.hp))
     st.hp -= real
@@ -268,18 +338,6 @@ function resolve(st, live) {
     p.hp = Math.min(p.max, p.hp + Math.max(1, Math.round(n)))
     return p.hp - before
   }
-  // 하늘의 별이나 기절처럼 턴 시작에 걸린 것
-  const order = alive(st).map((k) => {
-    const { m } = st.picks[k],
-      p = team[k]
-    const pri = m === 'guard' ? 4 : m === 'potion' || m === 'cheer' ? 3 : moves(p)[m]?.fx === 'first' ? 1 : 0
-    return { k, pri, spd: speed(p), roll: dice(st) }
-  })
-  const foeSpeed = b.speed * (st.slow ? 0.5 : 1)
-  st.plan.forEach((step, i) => order.push({ step, pri: step.i === 'doom' || step.i === 'meteor' ? -2 : 0, spd: foeSpeed - i * 8, roll: dice(st) }))
-  order.sort((x, y) => y.pri - x.pri || y.spd - x.spd || y.roll - x.roll)
-  for (const p of Object.values(team)) p.guard = 0
-
   function mine(k) {
     const p = team[k],
       pick = st.picks[k]
@@ -291,7 +349,7 @@ function resolve(st, live) {
     if (pick.m === 'guard') {
       p.held = (p.held || 0) + 1
       p.guard = p.held > 1 ? 0.5 : p.perk === 'wall' ? 1 : 0.75
-      return log.push({ ...say, t: 'guard', weak: p.held > 1 })
+      return log.push({ ...say, t: 'guard', weak: p.held > 1, away: pick.away })
     }
     p.held = 0
     if (pick.m === 'potion') {
@@ -340,7 +398,7 @@ function resolve(st, live) {
     }
     if (dice(st) * 100 >= mv.acc) return void (e.miss = 1)
     const eff = match(mv.type, b.type)
-    const crit = st.mark > 0 || dice(st) < 0.08
+    const crit = st.mark > 0 || dice(st) < (fx === 'first' ? 0.3 : 0.08)
     let n = ((p.atk * mv.pow) / 50) * eff * (1 + 0.25 * (p.up || 0)) * (crit ? 1.5 : 1) * (0.92 + dice(st) * 0.16)
     if (p.burn && mv.kind === 'phys') n *= 0.7
     if (st.soft) n *= 1.25
@@ -365,7 +423,7 @@ function resolve(st, live) {
     if (st.slow && dice(st) < 0.25) return void (e.t = 'slow')
     const targets = a.to === 'all' ? alive(st) : team[step.to]?.hp > 0 ? [step.to] : alive(st).slice(0, 1)
     if (a.fx === 'doom') {
-      if (started - st.hp >= st.doom) return void (e.t = 'saved')
+      if (st.from - st.hp >= st.doom) return void (e.t = 'saved')
       e.hurt = targets.map((k) => {
         const n = Math.ceil(team[k].max * 0.9)
         hurt(k, n)
@@ -402,13 +460,14 @@ function resolve(st, live) {
       })
     if (e.ail) e.fx = a.fx
   }
+  return { mine, theirs, wound, hurt }
+}
 
-  for (const turn of order) {
-    if (!st.hp || !alive(st).length) break
-    if (turn.step) theirs(turn.step)
-    else if (team[turn.k].hp > 0) mine(turn.k)
-  }
+// 한 턴의 끝
+function finish(st) {
+  const { team, log } = st
   // 턴이 끝날 때 남는 효과
+  const { wound, hurt } = arena(st)
   if (st.hp && alive(st).length) {
     if (st.burn > 0) {
       const n = wound(st.cap * 0.25)
@@ -458,7 +517,7 @@ function resolve(st, live) {
     return
   }
   // 쓰러진 친구는 두 턴 뒤 절반의 체력으로 일어난다.
-  for (const k of members) {
+  for (const k of Object.keys(team)) {
     const p = team[k]
     if (p.hp > 0 || p.rest-- > 0) continue
     p.hp = Math.round(p.max * 0.5)
@@ -466,11 +525,13 @@ function resolve(st, live) {
     log.push({ who: k, t: 'rise', heal: [[k, p.hp, p.hp]] })
   }
   st.round++
+  st.from = st.hp
+  for (const p of Object.values(team)) p.guard = 0
   plan(st)
 }
 
 // 지금 고를 차례인 자리
-export const waiting = (st, live) => alive(st).filter((k) => live.includes(k) && !st.picks[k])
+export const waiting = (st, live) => (st.turn ? [st.turn] : alive(st)).filter((k) => live.includes(k) && !st.picks[k])
 
 // 한 사람의 동작을 받아 다음 상태를 돌려준다. 받을 수 없는 동작이면 STALE을 던진다.
 export function reduce(prev, action, { seat, uid, size, live, now }) {
@@ -502,10 +563,18 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
     return st
   }
   if (st.stage !== 'fight' || st.team[seat]?.uid !== uid || action.round !== st.round) stale()
+  // 이 방식이 생기기 전에 시작한 전투도 이어 간다.
+  if (!st.turn && Object.keys(st.team).length > 1) {
+    st.picks = {}
+    st.from = st.hp
+    st.beat ??= 0
+    hand(st, alive(st)[0], now)
+  }
   if (action.do === 'pick') {
     const { m, t } = action,
       p = st.team[seat]
-    if (p.hp <= 0 || st.picks[seat]) stale()
+    if (p.hp <= 0 || st.picks[seat] || (st.turn && st.turn !== seat)) stale()
+    p.idle = 0
     if (m === 'guard') st.picks[seat] = { m }
     else if (m === 'potion') {
       if (st.ban || (p.used || 0) >= 2) stale()
@@ -519,13 +588,24 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
       st.picks[seat] = { m }
     }
   } else if (action.do === 'hurry') {
-    // 고르지 않은 친구가 방을 나갔다면 기다리지 않는다.
+    // 차례를 놓쳤거나 방을 나간 친구는 버틴 것으로 치고 넘어간다.
+    if (st.turn) {
+      if (action.turn !== st.turn || (now < st.due && live.includes(st.turn))) stale()
+      st.team[st.turn].idle = 1
+      st.picks[st.turn] = { m: 'guard', away: 1 }
+      step(st, live, now)
+      st.since = now
+      return st
+    }
     if ((now - st.since < wait && waiting(st, live).length) || st.picks[seat] === undefined && st.team[seat].hp > 0) stale()
     resolve(st, Object.keys(st.picks))
     st.since = now
     return st
   } else stale()
-  if (!waiting(st, live).length) {
+  if (st.turn) {
+    step(st, live, now)
+    st.since = now
+  } else if (!waiting(st, live).length) {
     resolve(st, live)
     st.since = now
   }

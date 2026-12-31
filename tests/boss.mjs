@@ -120,11 +120,41 @@ for (const boss of [0, 6]) {
   assert.ok(long.end === 'down' && long.round >= B.fury(boss) && long.round < 60)
 }
 stale({ do: 'pick', round: 1, m: 'guard' }, { ...me, uid: 'c' })
-st = B.reduce(st, { do: 'pick', round: 1, m: 0 }, me)
-stale({ do: 'pick', round: 1, m: 0 }, me)
-stale({ do: 'hurry', round: 1 }, me)
-// 고르지 않은 친구가 나가면 바로 이어 간다.
-assert.equal(B.reduce(st, { do: 'hurry', round: 1 }, { ...me, live: ['0'] }).round, 2)
-// 시간이 지나면 고르지 않은 친구를 기다리지 않는다.
-assert.equal(B.reduce(st, { do: 'hurry', round: 1 }, { ...me, now: B.wait + 1 }).round, 2)
-console.log('턴 순서, 폭주, 자리 확인, 자리를 비운 친구 넘기기 확인')
+// 여럿이면 나, 친구, 보스 순서로 돌아간다.
+assert.deepEqual([st.turn, B.waiting(st, ['0', '1'])], ['0', ['0']])
+stale({ do: 'pick', round: 1, m: 0 }, friend)
+const first = B.reduce(st, { do: 'pick', round: 1, m: 0 }, me)
+assert.deepEqual([first.round, first.turn, first.log.map((e) => e.who)], [1, '1', ['0']])
+stale({ do: 'pick', round: 1, m: 0 }, me, first)
+const second = B.reduce(first, { do: 'pick', round: 1, m: 'guard' }, friend)
+assert.deepEqual([second.round, second.turn, second.log.slice(0, 3).map((e) => e.who)], [2, '0', ['0', '1', 'b']])
+assert.equal(second.beat, second.log.length)
+assert.ok(second.due > first.due)
+// 차례가 남았으면 기다리고, 나갔거나 시간이 지나면 버틴 것으로 치고 넘어간다.
+const hurry = { do: 'hurry', round: 1, turn: '1' }
+stale(hurry, me, first)
+stale({ ...hurry, turn: '0' }, { ...me, now: 1e6 }, first)
+for (const by of [{ ...me, live: ['0'] }, { ...me, now: first.due }]) {
+  const next = B.reduce(first, hurry, by)
+  assert.deepEqual([next.round, next.turn, next.log[1].t, next.log[1].away], [2, '0', 'guard', 1])
+}
+// 한 번 놓친 친구는 다음부터 짧게 기다린다.
+{
+  const late = B.reduce(first, hurry, { ...me, now: first.due })
+  const again = B.reduce(late, { do: 'pick', round: 2, m: 'guard' }, { ...me, now: 0 })
+  assert.ok(again.due < B.pause)
+}
+// 잠든 친구는 지나치고, 버티기는 보스가 때릴 때까지 이어진다.
+{
+  const nap = structuredClone(st)
+  nap.team[1].sleep = 1
+  const next = B.reduce(nap, { do: 'pick', round: 1, m: 'guard' }, me)
+  assert.deepEqual(next.log.slice(0, 3).map((e) => [e.who, e.t].join()), ['0,guard', '1,sleep', 'b,move'])
+}
+// 예전 방식으로 저장된 전투도 이어진다.
+{
+  const old = structuredClone(st)
+  for (const k of ['turn', 'due', 'beat', 'from']) delete old[k]
+  assert.equal(B.reduce(old, { do: 'pick', round: 1, m: 0 }, me).turn, '1')
+}
+console.log('나, 친구, 보스의 차례와 폭주, 자리 확인, 자리를 비운 친구 넘기기 확인')

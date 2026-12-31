@@ -857,6 +857,7 @@
 .la-deck {
   flex: none;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding: 9px 11px 12px;
   background: linear-gradient(#5b3c50, #37222f);
@@ -1311,4 +1312,533 @@
   .la-need b {
     font-size: 19px;
   }
+}
+
+/* ── 여럿이 싸울 때의 차례 ─────────────────
+   금색은 나, 하늘색은 친구, 붉은색은 보스. 얼굴 줄, 무대, 명령 칸이 같은 색을 쓴다. */
+#lair {
+  --turn: #8fd3f5;
+}
+#lair[data-turn='me'] {
+  --turn: #ffcf4d;
+}
+#lair[data-turn='foe'] {
+  --turn: #ff6b57;
+}
+.la-face {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #fff3d6;
+  border: 2.5px solid #3a2130;
+  border-radius: 50%;
+}
+.la-face > * {
+  width: 112%;
+  height: auto;
+  flex: none;
+}
+/* 무대와 명령 사이에 걸친 얼굴 줄 */
+.la-turns {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  height: 46px;
+  margin: -33px 0 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.la-turns li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.2s, scale 0.2s;
+}
+/* 다음 사람을 가리키는 화살표 */
+.la-turns li + li:before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border: solid #fff3cf;
+  border-width: 3px 3px 0 0;
+  translate: 0 -50%;
+  rotate: 45deg;
+  filter: drop-shadow(0 0 1px #2a1520) drop-shadow(0 0 1px #2a1520);
+}
+.la-turns li.now + li:before {
+  left: -13px;
+}
+.la-turns .foe .la-face {
+  background: radial-gradient(#ffb27a, #8a2a3c);
+}
+.la-face > .la-beast {
+  width: 128%;
+}
+.la-turns li > b,
+.la-turns li > em {
+  display: none;
+}
+.la-turns .now {
+  padding: 3px 13px 3px 4px;
+  color: #3a2130;
+  background: linear-gradient(#fff9, #fff0 60%), var(--turn);
+  border: 3px solid #3a2130;
+  border-radius: 30px;
+  box-shadow: 0 0 0 3px #fff3cf, 0 4px 0 3px #1c0f18;
+  animation: la-pop 0.34s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.la-turns .now > b {
+  display: block;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.la-turns .now > em:not(:empty) {
+  display: block;
+  min-width: 42px;
+  padding: 2px 7px;
+  color: #fff;
+  background: #3a2130;
+  border-radius: 12px;
+  font-size: 16px;
+  font-style: normal;
+  line-height: 1.1;
+  text-align: center;
+}
+.la-turns .now.foe {
+  color: #fff;
+  background: linear-gradient(#fff3, #fff0 60%), #b52c37;
+}
+.la-turns .hurry > em:not(:empty) {
+  background: #b52c37;
+  animation: la-beat 0.5s ease-in-out infinite alternate;
+}
+.la-turns .done .la-face,
+.la-turns .down .la-face {
+  filter: grayscale(0.75) brightness(0.72);
+}
+.la-turns .done:after {
+  content: '✓';
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: #fff;
+  background: #24845a;
+  border: 2px solid #3a2130;
+  border-radius: 50%;
+  font-size: 16px;
+  line-height: 1;
+}
+.la-turns .down {
+  opacity: 0.6;
+}
+@keyframes la-pop {
+  from {
+    scale: 0.7;
+  }
+}
+@keyframes la-beat {
+  to {
+    scale: 1.12;
+  }
+}
+/* 차례인 캐릭터의 발밑과 머리 위 */
+.la-hero.now:before {
+  inset: 82% -4% -10%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--turn) 75%, #fff), var(--turn) 55%, transparent);
+  animation: la-ring 0.9s ease-in-out infinite alternate;
+}
+@keyframes la-ring {
+  from {
+    transform: scale(0.86);
+    opacity: 0.65;
+  }
+}
+.la-hero.now {
+  z-index: 2;
+}
+.la-flag {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 101%;
+  translate: -50%;
+  padding: 4px 11px;
+  color: #3a2130;
+  background: var(--turn);
+  border: 3px solid #3a2130;
+  border-radius: 13px;
+  font-size: 18px;
+  line-height: 1.1;
+  white-space: nowrap;
+  animation: la-hop 0.55s ease-in-out infinite alternate;
+}
+.la-flag:empty {
+  display: none;
+}
+.la-flag:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  border: 8px solid transparent;
+  border-top-color: #3a2130;
+  border-bottom: 0;
+  translate: -50%;
+}
+.la-hero:has(.la-flag:not(:empty)) .name-tag {
+  display: none;
+}
+@keyframes la-hop {
+  to {
+    transform: translateY(-7px);
+  }
+}
+.la-foe.now > .la-beast {
+  filter: drop-shadow(0 0 10px #ff4a36) drop-shadow(0 0 3px #ffd98c);
+}
+/* 명령 칸의 테두리와 불빛 */
+#lair[data-turn] .la-deck {
+  position: relative;
+  border-top-color: var(--turn);
+  transition: border-color 0.25s;
+}
+#lair[data-turn='me'] .la-deck:not(.acting) {
+  background: linear-gradient(#7c5636, #37222f 65%);
+}
+#lair[data-turn='me'] .la-deck:not(.acting) .la-menu {
+  animation: la-rise 0.36s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+@keyframes la-rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+.la-lives .la-life.now {
+  border-color: var(--turn);
+  box-shadow: 0 0 0 2px var(--turn);
+}
+/* 친구의 차례를 기다리는 칸 */
+.la-queue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #ffe9c4;
+  text-align: left;
+}
+.la-queue .la-face {
+  width: 68px;
+  border: 4px solid var(--turn);
+  box-shadow: 0 0 0 3px #3a2130;
+}
+.la-queue > span:last-child {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.la-queue b {
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.la-queue small {
+  color: #f0dabb;
+  font-size: 18px;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+/* 차례가 바뀔 때 지나가는 띠 */
+.la-cue {
+  position: absolute;
+  z-index: 9;
+  left: 0;
+  top: 41%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 34px 7px 12px;
+  color: #17344a;
+  background: linear-gradient(#e4f6ff, #8fd3f5);
+  border: 3px solid #3a2130;
+  border-left: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%);
+  pointer-events: none;
+  animation: la-pass 0.95s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+.la-cue .la-face {
+  width: 44px;
+}
+.la-cue > span:last-child {
+  display: grid;
+  text-align: left;
+}
+.la-cue b {
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.la-cue small {
+  font-size: 18px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.la-cue.foe {
+  left: auto;
+  right: 0;
+  flex-direction: row-reverse;
+  padding: 7px 12px 8px 36px;
+  color: #fff;
+  background: linear-gradient(#d9414a, #8f1f33);
+  border-left: 3px solid #3a2130;
+  border-right: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 18px 50%);
+  animation-name: la-pass-foe;
+}
+.la-cue.foe .la-face {
+  width: 58px;
+  background: radial-gradient(#ffb27a, #7a2338);
+}
+.la-cue.foe small {
+  color: #ffe3d8;
+}
+.la-cue.foe b {
+  font-size: 30px;
+}
+/* 내 차례는 화면을 가로지르고 뒤에서 빛살이 퍼진다. */
+.la-cue.me {
+  inset: 40% 0 auto;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 16px;
+  color: #4a2410;
+  background: linear-gradient(90deg, #ffd95e00, #ffd95e 18% 82%, #ffd95e00);
+  border: 0;
+  clip-path: none;
+  animation: la-mine 1.5s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+.la-cue.me:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 360px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(#fff2b0d0 0 10deg, #fff2b000 10deg 24deg);
+  -webkit-mask: radial-gradient(closest-side, #000 25%, transparent);
+  mask: radial-gradient(closest-side, #000 25%, transparent);
+  animation: la-spin 9s linear infinite;
+}
+.la-cue.me .la-face {
+  width: 74px;
+  border-width: 4px;
+}
+.la-cue.me b {
+  color: #fff;
+  font-size: clamp(38px, 10.5vw, 56px);
+  line-height: 1;
+  -webkit-text-stroke: 8px #6b2f12;
+  paint-order: stroke fill;
+}
+.la-cue.me small {
+  font-size: 20px;
+}
+@keyframes la-pass {
+  0% {
+    transform: translateX(-105%);
+  }
+  22%,
+  78% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(14%);
+    opacity: 0;
+  }
+}
+@keyframes la-pass-foe {
+  0% {
+    transform: translateX(105%);
+  }
+  22%,
+  78% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-14%);
+    opacity: 0;
+  }
+}
+@keyframes la-mine {
+  0% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  16%,
+  78% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+}
+/* 창을 접어 두었을 때 부르는 단추 */
+#turn-call {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top));
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  max-width: 94vw;
+  padding: 7px 18px 10px 10px;
+  text-align: left;
+  background: linear-gradient(#fff3b8, #ffcf4d);
+  animation: la-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+#turn-call .actor {
+  width: 46px;
+}
+#turn-call > span:last-child {
+  display: grid;
+  line-height: 1.15;
+}
+#turn-call b {
+  font-size: 21px;
+  font-weight: 400;
+}
+#turn-call small {
+  color: #5a3516;
+  font-size: 16px;
+}
+.la-life small {
+  white-space: nowrap;
+}
+/* 사람이 많으면 얼굴을 겹쳐 세우고 화살표를 뺀다. */
+.la-turns:is(.size-5, .size-6) {
+  gap: 5px;
+}
+.la-turns:is(.size-5, .size-6) li:before {
+  display: none;
+}
+.la-turns:is(.size-5, .size-6) .now {
+  margin-inline: 5px;
+}
+.la-team:is(.size-4, .size-5, .size-6) .la-hero:first-child .la-flag {
+  translate: -34%;
+}
+@media (max-width: 480px) {
+  .la-lives:is(.size-3, .size-4, .size-5, .size-6) .la-life {
+    padding-inline: 6px;
+  }
+  .la-lives:is(.size-3, .size-4, .size-5, .size-6) .la-life small > span {
+    display: none;
+  }
+  /* 오른쪽 끝의 대화 단추에 보스 얼굴이 가리지 않게 왼쪽으로 붙인다. */
+  .la-turns:is(.size-4, .size-5, .size-6) {
+    justify-content: flex-start;
+    padding-right: 42px;
+  }
+  .la-turns:is(.size-4, .size-5, .size-6) .la-face {
+    width: 29px;
+  }
+  .la-turns.size-4 {
+    gap: 13px;
+  }
+}
+@media (max-height: 559px) and (min-aspect-ratio: 6/5) {
+  .la-lives:is(.size-4, .size-5, .size-6) .la-life small > span {
+    display: none;
+  }
+}
+@container (max-height: 220px) {
+  .la-cue.me {
+    inset: 24% 0 auto;
+    padding-block: 7px;
+  }
+  .la-cue.me .la-face {
+    width: 50px;
+  }
+  .la-cue.me b {
+    font-size: 32px;
+  }
+  .la-cue.me small {
+    font-size: 17px;
+  }
+}
+@media (min-width: 761px) and (min-height: 560px) {
+  .la-deck:has(.la-turns) {
+    grid-template: 'turns turns' auto 'lives command' auto 'words command' 1fr / 1fr 1fr;
+  }
+  .la-turns {
+    grid-area: turns;
+    height: 52px;
+    margin-top: -36px;
+    gap: 20px;
+  }
+  .la-turns .la-face {
+    width: 40px;
+  }
+  .la-turns .now > b {
+    font-size: 22px;
+  }
+  .la-turns li + li:before,
+  .la-turns li.now + li:before {
+    left: -15px;
+  }
+}
+@media (max-height: 559px) and (min-aspect-ratio: 6/5) {
+  .la-turns {
+    margin-top: 0;
+  }
+  #lair[data-turn] .la-deck {
+    border-left-color: var(--turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-turns .now,
+  .la-turns .hurry > em,
+  .la-hero.now:before,
+  .la-flag,
+  .la-cue,
+  .la-cue.me,
+  .la-cue.me:before,
+  #turn-call,
+  #lair[data-turn='me'] .la-deck:not(.acting) .la-menu {
+    animation: none;
+  }
+}
+/* 마친 표시는 얼굴 줄에 있으므로 체력 칸에는 거듭 적지 않는다. */
+.la-turns + .la-lives .done b:after {
+  content: none;
+}
+.la-turns:is(.size-5, .size-6) .done + .done {
+  margin-left: -13px;
 }
