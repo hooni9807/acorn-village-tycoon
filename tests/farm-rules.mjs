@@ -45,6 +45,9 @@ const befriend = (on) =>
     ...(on && { body: '1' }),
   })
 await befriend(true)
+// 대화는 농장에 와 있는 사람과 주인만 읽고 쓴다.
+const chat = 'farmChat/' + a.uid
+const line = (u, n = 0) => ({ uid: u.uid, id: '0123456789abcdef', name: 'x', icon: '0', wear: '010', text: '안녕', n, at })
 
 // 문이 닫히면 친구도 못 들어오고, 친구만 열면 친구만, 모두 열면 누구나 들어온다.
 await a.set(farm + 'home', home(0))
@@ -55,6 +58,17 @@ assert.equal((await b.get(farm + 'home')).name, 'a')
 await denied(c.get(farm + 'home'))
 await denied(c.set(farm + 'guests/' + c.uid, seat(c)))
 await denied(b.set(farm + 'home', home(2)))
+await denied(b.get(chat))
+await denied(b.set(chat + '/' + b.uid + '/0', line(b)))
+await b.set(farm + 'guests/' + b.uid, seat(b))
+await b.set(chat + '/' + b.uid + '/0', line(b))
+await a.set(chat + '/' + a.uid + '/0', line(a))
+assert.equal(Object.keys(await b.get(chat)).length, 2)
+await denied(c.get(chat))
+await denied(b.set(chat + '/' + a.uid + '/1', line(b, 1)))
+await denied(b.set(chat, null))
+await b.set(chat + '/' + b.uid, null)
+await b.set(farm + 'guests/' + b.uid, null)
 await denied(b.set(farm + 'home/gate', 2))
 await denied(a.set(farm + 'home', { ...home(1), note: 'x' }))
 await denied(a.set(farm + 'home', { ...home(1), lots: '999999' }))
@@ -100,6 +114,8 @@ await befriend(false)
 await denied(b.get(farm + 'home'))
 await denied(b.set(farm + 'guests/' + b.uid, seat(b)))
 await b.set(farm + 'guests/' + b.uid, null)
+await denied(b.get(chat))
+await a.set(chat, null)
 
 // 모두에게 연 농장만 목록에 오른다.
 const card = { ...face, name: 'a', level: 1, at }

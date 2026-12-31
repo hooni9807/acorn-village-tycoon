@@ -1613,6 +1613,14 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     alone = false
     attach(joined)
   })
+  // 전투 중의 채팅은 말한 영웅의 머리 위에 띄운다.
+  addEventListener('chat-say', (e) => {
+    const k = Object.keys(link?.people || {}).find((k) => link.people[k].uid === e.detail.uid)
+    const u = panel.open && shared?.stage === 'fight' && ui?.heroes?.[k]
+    if (!u || !u.h.isConnected) return
+    window.Chat.bubble(u.h, e.detail)
+    e.preventDefault()
+  })
   const launch = document.createElement('button')
   launch.id = 'to-lair'
   launch.onclick = () => show()

@@ -440,32 +440,6 @@
 .vi-me small {
   background: #13705e;
 }
-.vi-bubble {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: calc(100% + 3px);
-  translate: -50%;
-  padding: 7px 17px 10px;
-  border: 3px solid var(--ink);
-  border-radius: 21px;
-  font-size: 28px;
-  line-height: 1.1;
-  white-space: nowrap;
-  background: #fff;
-}
-.vi-bubble::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -11px;
-  width: 15px;
-  height: 15px;
-  border: solid var(--ink);
-  border-width: 0 3px 3px 0;
-  background: #fff;
-  transform: translateX(-50%) rotate(45deg);
-}
 
 /* 장면 위의 안내 */
 .vi-hud {
@@ -802,4 +776,14 @@
   #visit * {
     animation: none !important;
   }
+}
+.vi-walker > .ch-bubble {
+  bottom: calc(100% + 8px);
+  padding: 9px 20px 12px;
+  border-width: 3px;
+  border-radius: 26px;
+  font-size: 30px;
+}
+.vi-walker > .ch-sticker svg {
+  width: 110px;
 }

@@ -22,7 +22,6 @@
 #party .friends,
 .party-modes,
 .party-list,
-.reactions,
 .party-tools{
   display: flex;
   gap: 8px;
@@ -65,9 +64,6 @@
   font-size: 16px;
   color: #656035;
   white-space: normal;
-}
-#party .member .speaking {
-  color: #086154;
 }
 #party .caption {
   font-size: 21px;
@@ -156,19 +152,6 @@
   font-size: 25px;
   padding: 10px 5px 13px;
 }
-#party .reactions {
-  padding: 13px 0;
-  margin-top: 13px;
-  border-top: 2px dashed #ce9c61;
-}
-#party .reactions button {
-  flex: 1;
-  font-size: 19px;
-  padding: 8px 3px;
-  background: #fffcf0;
-  box-shadow: 0 2px #9a6741;
-  border-color: #b5865b;
-}
 #party .party-tools button {
   background: none;
   box-shadow: none;
@@ -237,8 +220,7 @@
   #party .caption {
     font-size: 19px;
   }
-  #party .party-modes button,
-  #party .reactions button {
+  #party .party-modes button {
     font-size: clamp(16px, 4.7vw, 20px);
   }
   #party .fine {

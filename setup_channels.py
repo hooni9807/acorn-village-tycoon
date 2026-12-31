@@ -48,6 +48,7 @@ def check_rules(rules):
         "a442d98aae591c251f629648a905921b018aa3909e4db5b307b8aa77fd668efc",
         "5d7bcbbb16dbe251621dc858f4c01b31f3f8d8e3c263dd2008eb502eec9b9107",
         "1048452a043bb9fc53108f4dc4a90c514ab3b7c8b84c4f9e794c8226a4c9e90a",  # 한 판에 끝내는 보스전으로 바꾸기 전
+        "b242db7c745db2ddd0536aebcb7d8cfc5e14dbc5aff36c3be2fc370a43fa5f89",  # 실시간 채팅 추가 전
     }
     encoded = json.dumps(rules, sort_keys=True, separators=(",", ":")).encode()
     if rules == expected or hashlib.sha256(encoded).hexdigest() in known or (isinstance(rules, dict) and

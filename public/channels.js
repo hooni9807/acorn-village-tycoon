@@ -6,6 +6,9 @@ import { games, kinds } from './festival.mjs'
 // 개인 저장 데이터를 공유하지 않고 방문에 필요한 배치와 밭 상태만 공개한다.
 const pane = document.querySelector('#party')
 const launch = document.querySelector('#to-party')
+// 대화창이 같은 창 안에 얹히므로, 방 화면은 이 안에서만 다시 그린다.
+const screen = document.createElement('div')
+pane.append(screen)
 const avatars = Actors.names
 const activities = {
   fair: ['숲속 축제', '미니게임 5종', 'star'],
@@ -13,7 +16,6 @@ const activities = {
   hunt: ['협동 토벌', '턴제로 싸우는 다섯 수호자', 'pick'],
   boss: ['보스 원정', '턴제로 싸우는 여섯 보스', 'star'],
 }
-const messages = { hello: '안녕!', thanks: '고마워!', ready: '내가 도울게!' }
 const places = {
   dungeon: '수정 던전',
   fair: '축제 광장',
@@ -46,9 +48,7 @@ const world = createSquare((x, y) => travel('walk', x, y), mine)
 
 let warning = '',
   signature = '',
-  lastPlace = '',
-  emote = '',
-  timer
+  lastPlace = ''
 function el(parent, tag, cls = '', value) {
   const e = document.createElement(tag)
   e.className = cls
@@ -66,7 +66,6 @@ function button(parent, text, handler, cls = '', enabled = true) {
 }
 const fair = createFair(el, button)
 const players = (id) => liveMembers(all[id], Date.now() + offset)
-let talking = false
 let mode = 'fair',
   syncKey = '',
   rev = '',
@@ -151,6 +150,9 @@ function camp(root, hunt) {
   )
   el(box, 'small', 'fine', '한 명이 행동을 고르면 기다렸다가 한꺼번에 움직여요. ' + (hunt ? '이기면 모두 ' + Raid.lootGuide : '혼자서는 이길 수 없어요.'))
 }
+addEventListener('chat-say', (e) => {
+  if (pane.open && all[room]?.started && !document.querySelector('#lair[open]') && world.say(e.detail)) e.preventDefault()
+})
 addEventListener('raid-party', () => {
   if (room || solo) return
   topic = 'boss'
@@ -158,7 +160,6 @@ addEventListener('raid-party', () => {
   paint()
 })
 function selectMode(next) {
-  talking = false
   mode = next
   pane.scrollTop = 0
   warning = ''
@@ -184,8 +185,7 @@ function reset() {
   room = seat = undefined
   window.Lair.connect(null)
   lastPlace = ''
-  emote = ''
-  clearTimeout(timer)
+  window.Chat.part('room')
 }
 function receive(data, id, skew) {
   all = data
@@ -212,6 +212,7 @@ function receive(data, id, skew) {
     fair.settle(all[room]?.festival, room, seat, channelTag)
   }
   expedition()
+  chatter()
   paint()
 }
 function online(ok, msg) {
@@ -266,7 +267,7 @@ function presence(force = false) {
   if (!force && lastPlace === place() && outgoing === out) return
   outgoing = out
   lastPlace = place()
-  api.presence(lastPlace, emote, home, Actors.profile().icon).catch(() => {
+  api.presence(lastPlace, '', home, Actors.profile().icon).catch(() => {
     lastPlace = ''
     warning = '접속 상태를 다시 확인하고 있어요.'
     paint()
@@ -374,7 +375,7 @@ async function mine(x, y) {
         award(solo, 'solo', 'self')
         paint()
       }
-    } else await api.presence('dungeon', emote, snapshot(), Actors.profile().icon)
+    } else await api.presence('dungeon', '', snapshot(), Actors.profile().icon)
     if (room && motion === turn) settleDungeon()
     beep()
   } catch {
@@ -422,15 +423,24 @@ function syncWorld() {
   extra.hidden = !label
   card.classList.toggle('won', cleared)
 }
-function react(code) {
-  travel('wave')
-  emote = code
-  presence(true)
-  clearTimeout(timer)
-  timer = setTimeout(() => {
-    emote = ''
-    presence(true)
-  }, 4500)
+// 방에 들어오면 대화를 시작하고, 드나드는 사람을 대화창에 알린다.
+function chatter() {
+  if (!room || !uid || all[room]?.tag !== channelTag || all[room].players?.[seat]?.uid !== uid) return
+  if (!window.Chat.has('room'))
+    window.Chat.join('room', {
+      uid,
+      front: true,
+      title: '채널 ' + room.slice(1),
+      name: () => titleFor(seat, Actors.profile()),
+      mood: () => {
+        const group = all[room]
+        if (!group?.started) return 'wait'
+        const at = document.querySelector('#lair[open]') ? 'boss' : pane.open ? mode : 'fair'
+        return ['hunt', 'boss'].includes(at) ? 'boss' : at === 'dungeon' ? at : 'fair'
+      },
+      open: (hear) => api.talk(hear),
+    })
+  window.Chat.crowd('room', players(room).map(([k, p]) => [p.uid, { name: titleFor(k, p), icon: p.icon, wear: p.wear }]))
 }
 async function perform(fn) {
   if (busy) return
@@ -479,6 +489,7 @@ function join(id, create, tag) {
     settleDungeon()
     fair.join(all[id]?.festival)
     expedition()
+    chatter()
     save()
     pane.scrollTop = 0
   })
@@ -855,9 +866,8 @@ function drawRoom(root) {
     el(
       person,
       'small',
-      p.emote ? 'speaking' : '',
-      messages[p.emote] ||
-        (['hunt', 'boss'].includes(mode) && !p.armed ? '무기 필요' : places[p.place]),
+      '',
+      ['hunt', 'boss'].includes(mode) && !p.armed ? '무기 필요' : places[p.place],
     )
   }
   if (mode === 'fair' || kinds.includes(mode)) {
@@ -881,13 +891,12 @@ function drawRoom(root) {
   } else if (mode === 'dungeon') {
     mineCard(root)
   } else camp(root, mode === 'hunt')
-  const reacts = el(root, 'div', 'reactions')
-  Object.entries(messages).forEach(([k, v]) => button(reacts, v, () => react(k), '', connected))
-  partyTools(root, reacts)
+  partyTools(root)
 }
-function partyTools(root, reacts) {
+function partyTools(root) {
   const tools = el(root, 'div', 'party-tools')
-  if (!reacts)
+  button(tools, '채팅하기', () => window.Chat.show('room'), 'talk-open')
+  if (!all[room]?.started)
     button(tools, '초대 링크 복사', async () => {
       const href = new URL(location.pathname + location.search, location.origin)
       href.hash = 'channel=' + room + '-' + channelTag
@@ -899,15 +908,6 @@ function partyTools(root, reacts) {
         prompt('아래 주소를 복사해 친구에게 전해 주세요.', href.href)
       }
     })
-  if (reacts && (mode === 'fair' || kinds.includes(mode))) {
-    reacts.hidden = !talking
-    const toggle = button(tools, talking ? '말풍선 닫기' : '한마디', () => {
-      talking = !talking
-      paint()
-      if (talking) pane.scrollTop = pane.scrollHeight
-    })
-    toggle.ariaExpanded = String(talking)
-  }
   button(tools, '채널 나가기', leave, 'exit')
 }
 function paint() {
@@ -932,7 +932,6 @@ function paint() {
         p.icon,
         p.wear,
         p.place,
-        p.emote,
         p.ready,
         p.armed,
         p.honor,
@@ -946,7 +945,6 @@ function paint() {
     solo?.tag,
     !!solo?.cleared,
     !!all[room]?.started,
-    talking,
     fair.key(mode, all[room]?.festival, Date.now() + offset, uid),
     mode,
     all[room]?.boss?.n,
@@ -969,9 +967,9 @@ function paint() {
   }
   signature = sig
   const scroll = pane.scrollTop
-  const focus = Array.from(pane.querySelectorAll('button')).indexOf(document.activeElement)
-  pane.replaceChildren()
-  const top = el(pane, 'div', 'biz-head')
+  const focus = Array.from(screen.querySelectorAll('button')).indexOf(document.activeElement)
+  screen.replaceChildren()
+  const top = el(screen, 'div', 'biz-head')
   el(
     top,
     'h2',
@@ -989,7 +987,7 @@ function paint() {
         : '모험 광장',
   )
   button(top, room || solo ? '접기' : '닫기', () => pane.close(), 'collapse')
-  const root = el(pane, 'div', 'party-content')
+  const root = el(screen, 'div', 'party-content')
   const message =
     warning ||
     (connecting
@@ -1003,7 +1001,7 @@ function paint() {
   else if (!all[room]?.started && all[room]) drawWaiting(root)
   else if (all[room]?.started) drawRoom(root)
   if (solo || all[room]?.started) syncWorld()
-  pane.querySelectorAll('button')[focus]?.focus({ preventScroll: true })
+  screen.querySelectorAll('button')[focus]?.focus({ preventScroll: true })
   pane.scrollTop = scroll
 }
 addEventListener('hashchange', () => {

@@ -105,7 +105,7 @@ with sync_playwright() as pw:
     assert not b.locator(".vi-goods").count()
     tool(b, 1)
 
-    # 주인이 농장으로 나오면 서로 보이고, 걸음과 한마디가 전해진다.
+    # 주인이 농장으로 나오면 서로 보이고, 걸음과 채팅이 전해진다.
     a.evaluate("Visit.show()")
     assert a.locator(".vi-mine .dot").inner_text() == "2"
     a.locator(".vi-mine .vi-line button").click()
@@ -115,8 +115,14 @@ with sync_playwright() as pw:
     b.wait_for_function("document.querySelector('.vi-plate').innerText.includes('주인과 함께')")
     assert b.locator(".vi-rest").is_hidden()
     tool(a, 3)
-    a.locator(".vi-notes button").nth(1).click()
-    b.wait_for_function("[...document.querySelectorAll('.vi-bubble')].some(e=>!e.hidden&&e.innerText==='고마워!')")
+    a.fill(".ch-form input", "어서 와요!")
+    a.keyboard.press("Enter")
+    b.wait_for_function("document.querySelector('.vi-walker:not(.vi-me) .ch-bubble')?.innerText==='어서 와요!'")
+    b.click(".ch-knob")
+    b.locator(".ch-quick button").first.click()
+    a.wait_for_function("document.querySelector('.ch-row:not(.mine)')?.innerText.includes('농장 예쁘다!')")
+    for p in (a, b):
+        p.click(".ch-close")
     spot = "document.querySelector('.vi-walker:not(.vi-me)').style.transform"
     before = a.evaluate(spot)
     b.focus(".vi-exit")
@@ -129,7 +135,7 @@ with sync_playwright() as pw:
     assert a.evaluate("S.nuts") == nuts + 5
     tool(a, 2)
     assert "물 듬뿍" in a.locator(".vi-tray").inner_text()
-    print("과일과 도장의 하루 한도, 선물 전달, 방명록, 함께 걷기와 한마디 확인")
+    print("과일과 도장의 하루 한도, 선물 전달, 방명록, 함께 걷기와 채팅 확인")
 
     # 연결이 끊겼다 이어져도 농장에 남아 있다.
     b.context.set_offline(True)
