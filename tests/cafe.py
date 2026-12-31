@@ -13,7 +13,6 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     login(page, unlock=False)
-    page.click("#forest .flex button:last-child")
     js = page.evaluate
     js("arrival=work=baker=now()+6e6;S.orchard.manual=true")
     # 길이 열리기 전에는 손님도 오지 않고 들어갈 수도 없다.

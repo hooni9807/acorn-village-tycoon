@@ -7,7 +7,7 @@ def ready(page):
     page.wait_for_selector('main:not([inert])')
 
 
-def login(page, email=None, wait=True, unlock=True):
+def login(page, email=None, wait=True, unlock=True, story=False):
     if urlsplit(page.url).hostname not in ('127.0.0.1', 'localhost'):
         raise ValueError('로컬 테스트 주소만 사용하세요.')
     if 'emulator=1' in page.url:
@@ -28,6 +28,9 @@ def login(page, email=None, wait=True, unlock=True):
         page.click('#trial')
     if wait:
         ready(page)
+        if not story:
+            # 프롤로그와 초보자 퀘스트는 tests/story.py에서 따로 본다.
+            page.evaluate('Story.free()')
         if unlock:
             # 모험의 길은 tests/way.py에서 따로 본다. 다른 검사는 모든 장소를 연 채로 시작한다.
             page.evaluate('Way.unlock()')

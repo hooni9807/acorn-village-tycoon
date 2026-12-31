@@ -27,7 +27,6 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     login(page)
-    page.click("#forest .flex button:last-child")
     js = page.evaluate
     js("arrival=work=baker=now()+9e9;Raid&&(S.gold=29);render()")
 

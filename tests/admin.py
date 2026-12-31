@@ -29,7 +29,6 @@ with sync_playwright() as pw:
         page.goto(url)
         page.wait_for_selector("#google:enabled")
         login(page, f"{name}-{uuid4().hex[:8]}@example.test")
-        page.click("#forest .flex button:last-child")
         page.evaluate("arrival=work=baker=now()+6e6")
         page.wait_for_function("Friends.me()")
         return page, page.evaluate("Friends.me().code")

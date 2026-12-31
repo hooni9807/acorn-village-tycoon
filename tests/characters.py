@@ -14,7 +14,6 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     login(page)
-    page.click("#forest .flex button:last-child")
     page.evaluate("arrival=now()+600000")
 
     def snap(name):

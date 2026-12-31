@@ -29,7 +29,6 @@ with sync_playwright() as pw:
     page.wait_for_selector("#google:enabled")
     email = f"r-{uuid4().hex[:8]}@example.test"
     login(page, email)
-    page.click("#forest .flex button:last-child")
     quiet = "arrival=work=baker=now()+6e6"
     page.evaluate(quiet)
     page.wait_for_function("Friends.me()")

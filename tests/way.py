@@ -31,7 +31,6 @@ with sync_playwright() as pw:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
         login(page, unlock=False)
-        page.click("#forest .flex button:last-child")
         page.evaluate("arrival=work=baker=now()+6e6;S.orchard.stats??={};S.orchard.manual=true")
         return page
 

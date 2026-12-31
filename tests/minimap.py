@@ -17,7 +17,6 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     login(page, unlock=False)
-    page.click("#forest .flex button:last-child")
     js = page.evaluate
     js("arrival=work=baker=now()+6e6;S.orchard.manual=true")
     shown = "[...document.querySelectorAll('dialog[open]')].map(d=>d.id)"

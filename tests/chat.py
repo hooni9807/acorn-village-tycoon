@@ -15,7 +15,6 @@ with sync_playwright() as pw:
         p.set_default_timeout(12000)
         p.goto(url)
         login(p, f"{name}-{tag}@example.test") if "emulator" in url else login(p)
-        p.click("#forest .flex button:last-child")
         p.evaluate("arrival=work=baker=now()+6e6;Raid.acquire(S,0,'buy');save()")
         p.click("#to-party")
         p.wait_for_selector(".new-room:enabled")

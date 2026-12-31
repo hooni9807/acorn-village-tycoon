@@ -296,6 +296,7 @@ function menu() {
       row(name + ' 판매', '한 개당 ' + price() * p + '골드' + (boost('market') ? ' · ' + window.Feats.effect('market', boost('market')) : ''), '모두 판매', S[key] > 0, () => {
         const total = salePay(S[key], p)
         S.gold += total
+        if (key === 'nuts') S.feats.tally.sell = (S.feats.tally.sell || 0) + S.nuts
         S[key] = 0
         say('판매 완료! +' + won(total))
       })
@@ -547,6 +548,7 @@ function render() {
   window.Armory?.tick()
   window.Lair?.tick()
   window.Way?.tick()
+  window.Story?.tick()
   window.Roads?.tick()
   window.Finder?.tick()
 }

@@ -59,6 +59,8 @@ const scripts = [
   'roads',
   'minimap',
   'skill',
+  'story-art',
+  'story',
   'way',
   'finder',
   'records',

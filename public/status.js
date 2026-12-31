@@ -196,6 +196,7 @@ window.Status = (() => {
       ['업적과 칭호', () => $('#titles').click()],
       ['스킬트리', () => window.Skill.show()],
       ['모험의 길', () => window.Way.show()],
+      ['마을 이야기', () => window.Story.show()],
     ]) {
       const b = el(foot, 'button', '', text)
       b.onclick = () => {

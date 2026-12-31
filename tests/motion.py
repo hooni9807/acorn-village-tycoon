@@ -13,7 +13,6 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(os.getenv("GAME_URL", "http://127.0.0.1:3000/"))
     login(page)
-    page.click("#forest .flex button:last-child")
     page.evaluate("arrival=now()+600000")
     def snap(name):
         if os.getenv("CAPTURE"):

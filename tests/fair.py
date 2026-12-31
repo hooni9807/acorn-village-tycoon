@@ -14,7 +14,6 @@ with sync_playwright() as pw:
         page.on('console',lambda e:print(e.text[:140]) if e.type in ('warning','error') else None)
         page.goto(url)
         login(page)
-        page.click('#forest .flex button:last-child')
         page.evaluate('arrival=now()+600000')
         page.click('#to-party')
         if width==390:

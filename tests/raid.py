@@ -17,7 +17,6 @@ with sync_playwright() as p:
         a.locator(selector).first.click()
     def act(selector):
         a.locator('#raid '+selector).first.evaluate("el=>{if(el.disabled)throw Error(el.innerText);el.click()}")
-    click('#forest .flex button:last-child')
     js('arrival=now()+600000;S.gold=20000;render()')
     for w,h in [(320,640),(390,844),(820,1100),(1366,768),(844,390)]:
         a.set_viewport_size({'width':w,'height':h})

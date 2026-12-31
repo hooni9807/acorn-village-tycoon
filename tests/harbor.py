@@ -33,7 +33,6 @@ with sync_playwright() as p:
     def cards(selector, index):
         page.locator(selector).nth(index).evaluate('el=>{ if(el.disabled) throw Error(el.ariaLabel);el.click() }')
 
-    click('#forest .flex button',1)
     js('arrival=now()+600000')
     road(page, '#port-launch')
     assert page.locator('.depart:enabled').count()==0
