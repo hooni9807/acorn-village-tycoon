@@ -31,14 +31,24 @@ with sync_playwright() as pw:
         page.evaluate("arrival=now()+600000")
 
     apply = page.locator("#wardrobe .apply")
-    avatar = page.locator("#wardrobe .avatar")
+    avatar = lambda i: page.locator(f"#wardrobe [data-cast='{i}']")
 
     # 새 마을은 토리만 열려 있고 잠긴 캐릭터도 미리 볼 수 있다.
     page.click("#my-actor")
     assert page.locator(".avatar.locked").count() == 9
-    assert "locked" not in avatar.nth(0).get_attribute("class")
+    assert "locked" not in avatar(0).get_attribute("class")
+    # 바꾼 것이 없으면 저장할 수 없고, 지금 쓰는 캐릭터에 표시가 있다.
+    assert apply.is_disabled() and page.locator(".using:visible").inner_text() == "사용 중"
     snap("cast-start")
-    avatar.nth(8).click()
+    page.click(".closet-tabs button:last-child")
+    assert page.locator(".cast").is_hidden() and page.locator(".trim .actor").count() == 8
+    page.locator(".trim").nth(2).click()
+    assert apply.inner_text() == "이 옷으로 갈아입기"
+    snap("cast-wear")
+    page.locator(".trim").nth(1).click()
+    assert apply.is_disabled()
+    page.click(".closet-tabs button:first-child")
+    avatar(8).click()
     page.locator(".turn").nth(1).click()
     assert page.locator(".model .actor").get_attribute("data-dir") == "up"
     page.locator(".demo").nth(1).click()
@@ -67,14 +77,15 @@ with sync_playwright() as pw:
     page.wait_for_timeout(500)
     page.evaluate("const b=document.querySelector('#wardrobe .apply');b.click()")
     assert page.evaluate("[S.gold,S.cast]") == [400, [8]]
-    assert apply.inner_text() == "이 모습으로 저장"
+    assert apply.inner_text() == "보리로 바꾸기"
+    assert page.locator(".cast-own .avatar").count() == 2
     snap("cast-paid")
     apply.click()
     assert page.evaluate("S.partyIcon") == 8
 
     # 확인 화면을 보는 사이 업적을 달성하면 골드를 쓰지 않는다.
     page.click("#my-actor")
-    avatar.nth(4).click()
+    avatar(4).click()
     page.evaluate("S.gold=900")
     page.wait_for_selector("#wardrobe .apply:enabled")
     apply.click()
@@ -100,7 +111,7 @@ with sync_playwright() as pw:
     for width, height in [(320, 568), (390, 844), (1100, 800)]:
         page.set_viewport_size(dict(width=width, height=height))
         page.click("#my-actor")
-        avatar.nth(9).click()
+        avatar(9).click()
         assert page.evaluate("(w=>w.scrollWidth<=w.clientWidth+1)(document.querySelector('#wardrobe'))")
         snap(f"cast-{width}")
         page.click("#wardrobe .cancel")

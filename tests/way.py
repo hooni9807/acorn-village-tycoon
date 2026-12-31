@@ -55,14 +55,14 @@ with sync_playwright() as pw:
         assert js("[...document.querySelectorAll('dialog[open]')].map(d=>d.id)") == ["gate"], name
         assert page.locator("#gate h2").inner_text() == name and page.locator("#gate progress").count() >= 1
         page.keyboard.press("Escape")
-    for key, name in (("h", "별빛 항구"), ("b", "용바위 마을"), ("d", "꾸미기 공방")):
+    for key, name in (("h", "별빛 항구"), ("b", "용바위 마을"), ("d", "마을 장식 공방")):
         page.keyboard.press(key)
         assert page.locator("#gate h2").inner_text() == name
         page.keyboard.press("Escape")
     # 도전 창의 꾸미기 갈래와 채널의 혼자 도전도 같은 조건을 따른다.
     page.click("#to-goals")
     page.locator("#journal .switches button").nth(1).click()
-    assert page.locator("#gate h2").inner_text() == "꾸미기 공방"
+    assert page.locator("#gate h2").inner_text() == "마을 장식 공방"
     js("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
     page.keyboard.press("5")
     for kind, name in (("dungeon", "수정골"), ("hunt", "용바위 마을")):
@@ -123,7 +123,7 @@ with sync_playwright() as pw:
     js("document.querySelector('#to-goals').click();S.sold=2;S.orchard.stats.harvest=40;render()")
     assert not page.locator("#gate[open]").count() and js("S.way.fresh.length") == 3
     page.keyboard.press("Escape")
-    for name in ("직원 사무소", "꾸미기 공방", "세계수"):
+    for name in ("직원 사무소", "마을 장식 공방", "세계수"):
         page.wait_for_function("n=>document.querySelector('#gate[open] h2')?.innerText===n", arg=name)
         page.locator("#gate .gate-actions button").first.click()
     print("예전 저장의 장소 유지와 여러 알림의 차례 확인")
@@ -139,7 +139,7 @@ with sync_playwright() as pw:
             page.wait_for_timeout(120)
             clash = js("""()=>{const box=e=>e.getBoundingClientRect(),hit=(a,b)=>a.left<b.right-3&&b.left<a.right-3&&a.top<b.bottom-3&&b.top<a.bottom-3
               const seen=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent)
-              const all=seen('.spots:not([hidden]) .spot-sign,#to-way,.quests button,aside button,footer,nav .badge,.tools button,#day,.road-turn,.plot>:last-child,.lot>:last-child')
+              const all=seen('.spots:not([hidden]) .spot-sign,#to-way,.quests button,aside button,footer,nav .badge,.tools button,#day,.road-tabs,.plot>:last-child,.lot>:last-child')
               const out=[];all.forEach((e,i)=>{const a=box(e);if(a.left<0||a.right>innerWidth+1||a.top<0||a.bottom>innerHeight+1)out.push((e.id||e.innerText)+' 밖')
                 for(const o of all.slice(i+1))if(!e.contains(o)&&!o.contains(e)&&hit(a,box(o)))out.push((e.id||e.innerText)+' × '+(o.id||o.innerText))})
               for(const e of seen('.spot-needs small,#to-way b'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')out.push(e.innerText+' 넘침')

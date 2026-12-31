@@ -48,6 +48,7 @@ const scripts = [
   'realm',
   'status',
   'friends',
+  'visit',
   'roads',
   'skill',
   'way',
@@ -193,6 +194,7 @@ async function logout() {
       await flush()
       if (frozen || !online || latest !== confirmed) return
     }
+    await window.Visit?.leave().catch(() => {})
     await window.leaveChannel?.()
     await window.Friends?.leave().catch(() => {})
     window.Records?.stop()

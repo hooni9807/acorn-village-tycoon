@@ -91,13 +91,14 @@ window.Friends = (() => {
     draw()
   }
   function badge() {
-    const waiting = Object.keys(state?.requests || {}).length
+    const asked = Object.keys(state?.requests || {}).length
+    const waiting = asked + (window.Visit?.news() || 0)
     const online = sorted().filter(([, f]) => f.online).length
     mark.hidden = !waiting && !online
     mark.textContent = waiting || online
     mark.classList.toggle('calm', !waiting)
     launch.ariaLabel = launch.title =
-      '친구 · ' + (waiting ? '받은 요청 ' + waiting + '건' : '접속 중 ' + online + '명')
+      '친구 · ' + (asked ? '받은 요청 ' + asked + '건' : waiting ? '농장 새 소식 ' + waiting + '건' : '접속 중 ' + online + '명')
   }
   async function run(task, done) {
     if (busy || !api) return
@@ -242,6 +243,13 @@ window.Friends = (() => {
     if (window.villageAccount.preview)
       el(body, 'small', 'sheet-note', '체험 화면이에요. 예시 친구를 보여 주며 요청은 전송하지 않아요.')
     if (!state.connected) el(body, 'p', 'pal-offline', '연결이 끊겼어요. 마지막으로 확인한 상태예요.')
+    const fly = button(body, 'green fly-out', '', () => {
+      panel.close()
+      window.Visit.show()
+    })
+    fly.append(Paint.prop(3))
+    const words = el(fly, 'span', '', '친구 농장 놀러 가기')
+    el(words, 'small', '', window.Visit.news() ? '우리 농장에 새 소식 ' + window.Visit.news() + '건!' : '물도 주고 선물도 두고 와요')
     mine(body)
     form(body)
     const note = el(body, 'p', 'pal-message', message)
@@ -277,6 +285,11 @@ window.Friends = (() => {
           draw()
         })
       } else {
+        const go = button(acts, '', '놀러 가기', () => {
+          panel.close()
+          window.Visit.go(id, f.card)
+        })
+        go.ariaLabel = (f.card?.name || '친구') + '네 농장에 놀러 가기'
         const b = button(acts, 'pal-more', '✕', () => {
           leaving = id
           draw()
@@ -331,5 +344,5 @@ window.Friends = (() => {
   }
   addEventListener('online', () => (failed = false))
   badge()
-  return { tick, me: () => state?.me, leave: async () => api?.stop() }
+  return { tick, badge, list: () => sorted().map(([id, f]) => ({ id, card: f.card, online: f.online })), me: () => state?.me, leave: async () => api?.stop() }
 })()

@@ -33,7 +33,7 @@ def names(sheet, bare):
                 found |= set(re.findall(r"\.([a-zA-Z][\w-]*)", part))
     return found
 
-own = {"roads.css", "realm.css", "duel.css", "way.css", "skill.css"}
+own = {"roads.css", "realm.css", "duel.css", "way.css", "skill.css", "visit.css"}
 others = set().union(*(names(s, False) for s in css if s not in own))
 clash = set().union(*(names(s, True) for s in own)) & others
 assert not clash, clash
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     screens += [(f"책 {i}", f"openPage({i})") for i in range(5)]
     screens += [("경영", "business.showModal()"), ("회관", "document.querySelector('#to-hall').click()"), ("직원", "document.querySelector('#to-staff').click()")]
     screens += [("건설", "moveTo(true);[...document.querySelectorAll('#lots button')].find(b=>b.innerText.includes('건설')).click()"), ("밭", "Orchard.inspect&&Grove.open(0)")]
-    screens += [("도전", "document.querySelector('#to-goals').click()"), ("꾸미기 공방", "document.querySelector('#to-album').click()")]
+    screens += [("도전", "document.querySelector('#to-goals').click()"), ("마을 장식 공방", "document.querySelector('#to-album').click()")]
     screens += [(f"토벌 {i}", f"document.querySelector('.raid-launch').click();document.querySelector('#raid .raid-nav button:nth-child({i})').click()") for i in range(1, 6)]
     screens += [(f"항구 {i}", f"document.querySelector('#port-launch').click();document.querySelectorAll('.port-tabs button')[{i}]?.click()") for i in range(5)]
     screens += [(f"숲 이야기 {i}", f"Tales.open({i})") for i in range(3)]
@@ -86,7 +86,8 @@ with sync_playwright() as pw:
     screens += [("내 정보", "document.querySelector('#to-status').click()"), ("친구", "document.querySelector('#to-friends').click()"), ("창고", "document.querySelector('#to-rest').click()")]
     screens += [("옷장", "Actors.dress()"), ("재배 수첩", "document.querySelector('#orchard')&&[...document.querySelectorAll('#business button')].find(b=>b.innerText.includes('재배 수첩')).click()"), ("계정", "document.querySelector('#account-open').click()"), ("채널", "document.querySelector('#to-party').click()")]
     screens += [(k, f"Realm.show('{k}')") for k in ("dungeon", "market", "fortune", "spa", "sled")]
-    screens += [("모험의 길", "Way.show()"), ("스킬트리", "Skill.show()")]
+    screens += [("모험의 길", "Way.show()"), ("스킬트리", "Skill.show()"), ("길 안내", "Roads.enter();Roads.atlas()"), ("친구 농장", "Visit.show()")]
+    screens += [("옷과 모자", "Actors.dress();document.querySelector('.closet-tabs button:last-child').click()")]
     screens += [("dungeon 1층", "Realm.run()||Realm.descend();Realm.show('dungeon')")]
     sizes = ((360, 640), (412, 780), (844, 390), (1366, 768))
     for width, height in sizes:

@@ -493,6 +493,189 @@
       "$uid": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid"
       }
+    },
+    "farms": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $uid || (root.child('farms').child($uid).child('home').child('gate').val() === 2 || (root.child('farms').child($uid).child('home').child('gate').val() === 1 && root.child('friends').child($uid).child(auth.uid).exists())))",
+        "home": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists()",
+          ".validate": "newData.hasChildren(['gate','name','icon','wear','honor','level','lots','decor','beds','at'])",
+          "gate": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2 && newData.val() % 1 === 0"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+          },
+          "icon": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+          },
+          "wear": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+          },
+          "honor": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+          },
+          "level": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
+          },
+          "lots": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-5]{6}$/)"
+          },
+          "decor": {
+            ".validate": "newData.isString() && newData.val().matches(/^[01]{3}$/)"
+          },
+          "beds": {
+            "$plot": {
+              ".validate": "$plot.matches(/^[0-5]$/) && newData.hasChildren(['kind','id','from','to'])",
+              "kind": {
+                ".validate": "newData.isString() && newData.val().matches(/^[xe0-3]$/)"
+              },
+              "id": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000000000000"
+              },
+              "from": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000000000000"
+              },
+              "to": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000000000000"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "guests": {
+          "$guest": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!newData.exists() && (auth.uid === $guest || auth.uid === $uid)) || (newData.exists() && auth.uid === $guest && ($guest === $uid || (root.child('farms').child($uid).child('home').child('gate').val() === 2 || (root.child('farms').child($uid).child('home').child('gate').val() === 1 && root.child('friends').child($uid).child(auth.uid).exists())))))",
+            ".validate": "newData.hasChildren(['name','icon','wear','honor','x','y','step','act','say','at'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+            },
+            "icon": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+            },
+            "wear": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+            },
+            "honor": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
+            },
+            "x": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && newData.val() % 1 === 0"
+            },
+            "y": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1300 && newData.val() % 1 === 0"
+            },
+            "step": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999999 && newData.val() % 1 === 0"
+            },
+            "act": {
+              ".validate": "newData.isString() && newData.val().matches(/^(idle|walk|wave|water|gather|plant|fish)$/)"
+            },
+            "say": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6 && newData.val() % 1 === 0"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "water": {
+          "$plot": {
+            ".validate": "$plot.matches(/^[0-5]$/)",
+            "$guest": {
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $guest && $guest !== $uid && newData.exists() && (root.child('farms').child($uid).child('home').child('gate').val() === 2 || (root.child('farms').child($uid).child('home').child('gate').val() === 1 && root.child('friends').child($uid).child(auth.uid).exists())) && root.child('farms').child($uid).child('guests').child(auth.uid).exists()",
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() !== data.val() && newData.val() === root.child('farms').child($uid).child('home').child('beds').child($plot).child('id').val()"
+            }
+          }
+        },
+        "gifts": {
+          "$guest": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!newData.exists() && auth.uid === $uid) || (newData.exists() && !data.exists() && auth.uid === $guest && $guest !== $uid && (root.child('farms').child($uid).child('home').child('gate').val() === 2 || (root.child('farms').child($uid).child('home').child('gate').val() === 1 && root.child('friends').child($uid).child(auth.uid).exists())) && root.child('farms').child($uid).child('guests').child(auth.uid).exists()))",
+            ".validate": "newData.hasChildren(['item','n','name','at'])",
+            "item": {
+              ".validate": "newData.isString() && newData.val().matches(/^(nuts|cookies|fish|trout|moon|ore|gem|gold|herb|berry|wood|carrot|corn|pumpkin|egg|milk|pie|soup)$/)"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 === 0"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "book": {
+          "$guest": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && ((!newData.exists() && (auth.uid === $uid || auth.uid === $guest)) || (newData.exists() && auth.uid === $guest && $guest !== $uid && (root.child('farms').child($uid).child('home').child('gate').val() === 2 || (root.child('farms').child($uid).child('home').child('gate').val() === 1 && root.child('friends').child($uid).child(auth.uid).exists())) && root.child('farms').child($uid).child('guests').child(auth.uid).exists()))",
+            ".validate": "newData.hasChildren(['name','icon','wear','note','at'])",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+            },
+            "icon": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+            },
+            "wear": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+            },
+            "note": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && newData.val() % 1 === 0"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "openFarms": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
+      ".indexOn": [
+        "at"
+      ],
+      "$uid": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name','icon','wear','level','at']) && newData.parent().parent().child('farms').child($uid).child('home').child('gate').val() === 2",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+        },
+        "icon": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+        },
+        "wear": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+        },
+        "level": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999 && newData.val() % 1 === 0"
+        },
+        "at": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

@@ -399,12 +399,13 @@ const Actors = (() => {
   })
   const hero = document.createElement('button')
   hero.id = 'my-actor'
-  hero.title = hero.ariaLabel = '내 캐릭터 꾸미기'
+  hero.title = hero.ariaLabel = '내 캐릭터 바꾸기'
   hero.onclick = () => dress()
   main.append(hero)
   function refresh() {
     hero.replaceChildren(sprite())
-    hero.ariaLabel = cast[profile().icon][0] + ' · 내 캐릭터 꾸미기'
+    hero.ariaLabel = cast[profile().icon][0] + ' · 내 캐릭터 바꾸기'
+    hero.classList.toggle('first', !S.dressed)
   }
   refresh()
   addEventListener('village-move', () => {
@@ -454,20 +455,37 @@ const Actors = (() => {
   }
   function dress() {
     const panel = $('#wardrobe')
-    const draft = profile()
+    const draft = profile(),
+      worn = profile()
+    if (!S.dressed) {
+      S.dressed = true
+      save()
+      hero.classList.remove('first')
+    }
+    let tab = 0
     let action = 'water'
     let asking = 0,
       seen = ''
-    panel.innerHTML = `<div class="biz-head"><h2>내 캐릭터</h2><span class="cast-wallet"></span><button class="cancel">닫기</button></div>
-      <div class="fitting"><div class="model"></div><div><h3></h3><div class="try"></div><div class="directions"></div></div></div>
-      <div class="closet"><div class="cast"></div><div class="options"></div>
-      <div class="unlock" hidden>
+    panel.innerHTML = `<div class="biz-head"><h2>캐릭터 바꾸기</h2><span class="cast-wallet"></span><button class="cancel">닫기</button></div>
+      <div class="fitting"><div class="model"></div><div><small class="wearing"></small><h3></h3><div class="try"></div><div class="directions"></div></div></div>
+      <div class="closet-tabs" role="group" aria-label="무엇을 바꿀까요"><button>동물 고르기</button><button>옷과 모자</button></div>
+      <div class="closet"><div class="cast"><h4></h4><div class="cast-own"></div><h4></h4><div class="cast-shut"></div></div><div class="options"></div>
+      <div class="closet-foot"><div class="unlock" hidden>
         <div class="unlock-goal"><b></b><span></span></div>
         <div class="unlock-track"><i></i></div>
         <small role="status"></small>
       </div>
-      <div class="closet-foot"><button class="back" hidden>취소</button><button class="green apply"></button></div></div>`
+      <button class="back" hidden>취소</button><button class="green apply"></button></div></div>`
     panel.querySelector('.cancel').onclick = () => panel.close()
+    const tabs = [...panel.querySelectorAll('.closet-tabs button')]
+    tabs.forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          tab = i
+          seen = ''
+          drawLocks()
+        }),
+    )
     const model = panel.querySelector('.model')
     function option(parent, text, fn, cls) {
       const b = document.createElement('button')
@@ -507,7 +525,7 @@ const Actors = (() => {
     })
     const animals = cast.map(([name, animal], j) => {
       const b = option(
-        panel.querySelector('.cast'),
+        panel.querySelector(owns(j) ? '.cast-own' : '.cast-shut'),
         name,
         () => {
           draft.icon = String(j)
@@ -519,7 +537,11 @@ const Actors = (() => {
       b.prepend(sprite({ icon: String(j), wear: '000' }))
       const tag = document.createElement('small')
       tag.className = 'lock-tag'
-      b.append(tag)
+      const using = document.createElement('small')
+      using.className = 'using'
+      if (j === +worn.icon) using.textContent = '사용 중'
+      b.append(tag, using)
+      b.dataset.cast = j
       return b
     })
     const options = [
@@ -544,6 +566,7 @@ const Actors = (() => {
         )
         b.ariaLabel = label + ' ' + item
         if (!k) b.style.background = colors[j]
+        else b.prepend(document.createElement('i'))
         return b
       })
     })
@@ -556,7 +579,16 @@ const Actors = (() => {
       mark(animals, draft.icon)
       mark(preview, poses.indexOf(action))
       mark(turn, action === 'walk' ? directions.indexOf(facing) : -1)
-      options.forEach((items, i) => mark(items, draft.wear[i]))
+      options.forEach((items, k) => {
+        mark(items, draft.wear[k])
+        // 지금 고른 동물이 직접 쓴 모습을 보여 준다.
+        if (k)
+          items.forEach((b, j) => {
+            const digits = [...draft.wear]
+            digits[k] = j
+            b.firstChild.replaceChildren(sprite({ icon: draft.icon, wear: digits.join('') }))
+          })
+      })
       seen = ''
       drawLocks()
     }
@@ -566,24 +598,42 @@ const Actors = (() => {
       const locked = !owns(i)
       if (!locked) asking = 0
       const counts = locks.map((lock, j) => (lock && !owns(j) ? progress(lock[0]) : null))
-      const key = JSON.stringify([i, asking, S.gold, counts])
+      const key = JSON.stringify([i, draft.wear, tab, asking, S.gold, counts])
       if (key === seen) return
       seen = key
       panel.querySelector('.cast-wallet').textContent = won(S.gold)
       animals.forEach((b, j) => {
         const c = counts[j]
         b.classList.toggle('locked', !!c)
-        b.querySelector('.lock-tag').textContent = c ? c.n + '/' + c.goal : ''
+        b.querySelector('.lock-tag').textContent = c ? c.label + ' ' + c.n + '/' + c.goal : ''
+        const shelf = panel.querySelector(c ? '.cast-shut' : '.cast-own')
+        if (b.parentNode !== shelf) shelf.append(b)
         b.ariaLabel =
           cast[j].slice(0, 2).join(' ') + (c ? ' 잠김, ' + c.label + ' ' + c.n + '/' + c.goal : '')
       })
-      panel.querySelector('.options').hidden = locked
+      if (locked) tab = 0
+      const free = counts.filter((c) => !c).length
+      const [mine, shut] = panel.querySelectorAll('.cast h4')
+      mine.textContent = '바로 바꿀 수 있어요 · ' + free
+      shut.textContent = '아직 잠겨 있어요 · ' + (cast.length - free)
+      shut.hidden = free === cast.length
+      tabs.forEach((b, j) => (b.ariaPressed = String(j === tab)))
+      tabs[1].disabled = locked
+      panel.querySelector('.cast').hidden = tab === 1
+      panel.querySelector('.options').hidden = locked || tab === 0
+      const same = draft.icon === worn.icon && draft.wear === worn.wear
+      panel.querySelector('.wearing').textContent = locked ? '잠긴 캐릭터 미리 보기' : same ? '지금 내 모습' : '입어 보는 중'
       panel.querySelector('.unlock').hidden = !locked
       const apply = panel.querySelector('.apply')
       const back = panel.querySelector('.back')
       back.hidden = !asking
-      apply.disabled = false
-      apply.textContent = '이 모습으로 저장'
+      const called = cast[i][0]
+      apply.disabled = same
+      apply.textContent = same
+        ? '바꿀 모습을 골라 보세요'
+        : draft.icon === worn.icon
+          ? '이 옷으로 갈아입기'
+          : called + ((called.charCodeAt(called.length - 1) - 0xac00) % 28 ? '으로' : '로') + ' 바꾸기'
       if (!locked) return
       const { name, label, n, goal } = counts[i]
       const cost = locks[i][1]
@@ -624,6 +674,8 @@ const Actors = (() => {
       save()
       refresh()
       panel.close()
+      say(cast[i][0] + ' 모습으로 바꿨어요!')
+      if (hero.offsetParent) pose(hero.firstChild, 'wave', 1300)
       dispatchEvent(new Event('outfit'))
     }
     update()

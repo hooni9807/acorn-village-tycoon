@@ -35,6 +35,30 @@ window.Roads = (() => {
     return e
   }
   // 먼 마을로 떠나는 버튼과 엽서 모양 그림
+  // 장소마다 무엇을 하는 곳인지 길 안내에 적는다.
+  const jobs = {
+    tales: '매일 출석 도장을 찍고 특별 손님을 모아요',
+    port: '배를 보내 재료를 얻고 동물 친구와 놀아요',
+    world: '던전과 보스가 있는 먼 마을로 떠나요',
+    trail: '낚시, 채굴, 텃밭과 요리를 해요',
+    rest: '쉬는 동안 쌓인 도토리를 받아요',
+    hall: '건물과 매력을 살피고 농장 일지를 봐요',
+    staff: '수확과 제빵을 맡을 직원을 고용해요',
+    album: '재료를 모아 화단과 가로등을 세워요',
+    friends: '친구를 등록하고 농장에 놀러 가요',
+    snow: '눈썰매를 타고 온천에서 쉬어요',
+    crystal: '던전을 내려가고 수정을 캐요',
+    moon: '야시장에서 사고 별점을 봐요',
+    ember: '보스와 싸우고 장비를 강화해요',
+    dungeon: '층마다 갈림길을 골라 깊이 내려가요',
+    mine: '수정 10개를 캐고 골드를 받아요',
+    market: '매일 바뀌는 물건을 골드로 사요',
+    fortune: '오늘의 카드를 뽑아 효과를 받아요',
+    sled: '장애물을 피해 언덕을 내려와요',
+    spa: '몸을 녹이고 힘을 얻어요',
+    raid: '다섯 보스를 차례로 물리쳐요',
+    smith: '무기와 갑옷을 만들고 강화해요',
+  }
   const gate = (id, to) => {
     const b = make('button')
     b.id = id
@@ -51,30 +75,27 @@ window.Roads = (() => {
   const junctions = [
     {
       name: '숲 갈림길',
-      other: '마을 골목으로',
       center: [[50, 52], [50, 56]],
       spots: {
         tales: [$('#to-tales'), '세계수', null, [50, 16], [50, 19], $('#to-tales').lastChild],
-        port: [$('#port-launch'), '별빛 항구', Paint.portIcon(4), [18, 36], [19, 27]],
-        world: [gate('to-world', 2), '여행 마차', Paint.prop(4), [82, 36], [81, 27], true],
-        trail: [$('#to-forest'), '탐험 숲길', Paint.portIcon(2), [20, 70], [21, 76]],
-        rest: [$('#to-rest'), '도토리 창고', $('#to-rest svg').cloneNode(true), [80, 70], [79, 76]],
+        port: [$('#port-launch'), '별빛 항구', Paint.portIcon(4), [18, 36], [19, 27], '항해와 놀이'],
+        world: [gate('to-world', 2), '여행 마차', Paint.prop(4), [82, 36], [81, 27], '먼 마을 4곳'],
+        trail: [$('#to-forest'), '탐험 숲길', Paint.portIcon(2), [20, 70], [21, 76], '낚시와 텃밭'],
+        rest: [$('#to-rest'), '도토리 창고', $('#to-rest svg').cloneNode(true), [80, 70], [79, 76], '쉬는 동안 수확'],
       },
     },
     {
       name: '마을 골목',
-      other: '숲 갈림길로',
       center: [[50, 47], [50, 50]],
       spots: {
         hall: [$('#to-hall'), '마을 회관', Paint.shop(5), [22, 23], [23, 27], $('#to-hall').lastChild],
         staff: [$('#to-staff'), '직원 사무소', pair(Paint.friend(2), Paint.friend(3)), [78, 23], [77, 27], $('#to-staff').lastChild],
-        album: [$('#to-album'), '꾸미기 공방', Paint.shop(0), [22, 70], [23, 76]],
-        friends: [$('#to-friends'), '친구 우체통', pair(Paint.friend(0), Paint.item(11), Paint.friend(1)), [78, 70], [77, 76]],
+        album: [$('#to-album'), '마을 장식 공방', Paint.shop(0), [22, 70], [23, 76], '화단과 가로등'],
+        friends: [$('#to-friends'), '친구 우체통', pair(Paint.friend(0), Paint.item(11), Paint.friend(1)), [78, 70], [77, 76], '농장 놀러 가기'],
       },
     },
     {
       name: '여행 지도',
-      other: '숲 갈림길로',
       center: [[50, 44], [50, 52]],
       spots: {
         snow: [gate('go-snow', 5), '눈꽃 마을', postcard('snow', Paint.portIcon(5, true)), [23, 18], [21, 24], '썰매와 온천'],
@@ -128,9 +149,8 @@ window.Roads = (() => {
       },
     },
   ]
-  // 이정표를 누르면 돌아가는 곳과 이동 장면에 쓰는 이름
-  const back = [1, 0, 0, 2, 2, 2, 2],
-    names = ['wood', 'alley', 'world', 'crystal', 'moon', 'snow', 'ember']
+  // 이동 장면에 쓰는 이름
+  const names = ['wood', 'alley', 'world', 'crystal', 'moon', 'snow', 'ember']
   let place = 0,
     busy = null
   const pads = junctions.map(({ name, spots }, i) => {
@@ -147,8 +167,8 @@ window.Roads = (() => {
       }
       const sign = make('span', 'spot-sign')
       sign.append(make('b', '', title))
-      if (info === true) b.append(make('i', 'dot', '!'))
-      else if (info) {
+      if (key === 'world') b.append(make('i', 'dot', '!'))
+      if (info) {
         const small = make('small')
         small.append(info)
         sign.append(small)
@@ -167,16 +187,45 @@ window.Roads = (() => {
   })
   const hero = make('span', 'road-hero')
   hero.ariaHidden = 'true'
-  const dress = () => hero.replaceChildren(Actors.sprite())
+  const dress = () => hero.replaceChildren(Actors.sprite(), make('small', 'road-me', '나'))
   dress()
   addEventListener('outfit', dress)
-  const turn = make('button', 'road-turn')
-  turn.append(Paint.prop(1), make('span'), make('i', 'dot'))
-  turn.lastChild.hidden = true
-  turn.onclick = () => show(back[place])
+  // 어느 지도에서나 같은 자리에 있는 길 표지. 지금 있는 곳을 밝히고 한 번에 옮겨 간다.
+  const tabs = make('div', 'road-tabs')
+  tabs.setAttribute('role', 'navigation')
+  tabs.ariaLabel = '갈림길 지도 고르기'
+  const tabList = [
+    ['숲 갈림길', '숲길', oakTab()],
+    ['마을 골목', '골목', Paint.shop(5)],
+    ['여행 지도', '여행', Paint.prop(4)],
+  ].map(([full, short, art], i) => {
+    const b = make('button', 'road-tab')
+    const word = make('span', 'tab-word')
+    word.append(make('span', 'tab-long', full), make('span', 'tab-short', short))
+    b.append(art, word, make('i', 'dot'))
+    b.lastChild.hidden = true
+    b.dataset.road = names[i]
+    b.onclick = () => show(i)
+    tabs.append(b)
+    return b
+  })
+  const helper = make('button', 'road-help')
+  const helpWord = make('span', 'tab-word')
+  helpWord.append(make('span', 'tab-long', '길 안내'), make('span', 'tab-short', '안내'))
+  helper.append(Paint.item(10), helpWord)
+  helper.ariaLabel = '길 안내 · 어디에 무엇이 있는지 보기'
+  helper.onclick = () => atlasOpen()
+  tabs.append(helper)
+  function oakTab() {
+    const img = picture('oak')
+    img.alt = ''
+    return img
+  }
+  const plaque = make('p', 'road-here')
   // 먼 마을에서 만나는 주민
   const folk = [0, 1].map((i) => make('span', 'local l' + i))
-  field.append(...folk, hero, turn)
+  hero.append(make('small', 'road-me', '나'))
+  field.append(...folk, hero, tabs, plaque)
 
   const tall = () => innerWidth / innerHeight < 1.2
   // 지도 그림: 마을 배경의 숲 테두리를 남기고 가운데를 풀밭으로 덮은 뒤 흙길을 잇는다.
@@ -487,8 +536,19 @@ window.Roads = (() => {
       if (locals) box.replaceChildren(Actors.sprite(locals[i]))
     })
     pads.forEach((pad, i) => (pad.hidden = i !== place))
-    turn.children[1].textContent = junctions[place].other
-    turn.dataset.road = names[back[place]]
+    const zone = Math.min(place, 2)
+    tabList.forEach((b, i) => {
+      b.classList.toggle('on', i === zone)
+      b.ariaCurrent = i === place ? 'location' : 'false'
+      const name = junctions[i].name
+      // 먼 마을에서는 여행 표지가 돌아가는 길이 된다.
+      const back = i === 2 && place > 2
+      b.querySelector('.tab-long').textContent = (back ? '‹ ' : '') + name
+      b.querySelector('.tab-short').textContent = back ? '‹ 지도' : ['숲길', '골목', '여행'][i]
+      b.ariaLabel = name + (i === place ? ' · 지금 있는 곳' : back ? '로 돌아가기' : '로 가기')
+    })
+    plaque.hidden = place < 3
+    plaque.textContent = '여행 지도 › ' + junctions[place].name
     root.ariaLabel = junctions[place].name
     paint()
     if (!Paint.still.matches) field.animate([{ opacity: 0, transform: `translateX(${place < from ? -60 : 60}px)` }, { opacity: 1, transform: 'none' }], 320)
@@ -608,7 +668,7 @@ window.Roads = (() => {
     tales: { bg: 'tales', name: '세계수', fx: 'leaf', colors: ['#b7ec7c', '#ffe27a', '#ffb3cf'], extras: () => [['halo', make('span')], ['world', markup($('#to-tales .tales-art').innerHTML)]] },
     hall: { bg: 'friends', name: '마을 회관', fx: 'paper', colors: ['#ff7b5c', '#ffd34f', '#58b8e8', '#8fd65c'], extras: () => [['tower', Paint.shop(5)]] },
     staff: { bg: 'staff', name: '직원 사무소', fx: 'star', rise: true, colors: ['#ffe27a', '#fff6cf'], extras: () => [['partner', cast({ icon: 8, wear: '130' })]] },
-    album: { bg: 'friends', name: '꾸미기 공방', fx: 'star', colors: ['#ff9ab8', '#ffd34f', '#9ad8ff'], extras: () => [['pop a', Paint.prop(0)], ['pop b', Paint.prop(2)], ['pop c', Paint.prop(5)]] },
+    album: { bg: 'friends', name: '마을 장식 공방', fx: 'star', colors: ['#ff9ab8', '#ffd34f', '#9ad8ff'], extras: () => [['pop a', Paint.prop(0)], ['pop b', Paint.prop(2)], ['pop c', Paint.prop(5)]] },
     friends: { bg: 'friends', name: '친구 우체통', fx: 'heart', rise: true, colors: ['#ff8fa6', '#ffb3cf', '#fff4e0'], extras: () => [['meet', cast({ icon: 1, wear: '501' }, 'wave')], ['bird a', markup('<svg viewBox="0 0 24 24">' + particle.mail.replace('COLOR', '#fff6d2') + '</svg>')]] },
     // 지도 사이의 길. 지나치는 풍경과 탈것을 길마다 달리한다.
     town: { bg: 'friends', name: '도토리 마을', fx: 'leaf', colors: ['#ffb3cf', '#ffd98c'], map: 0, ride: 'walk', pass: () => [Paint.prop(2), Paint.prop(0), Paint.shop(2)] },
@@ -778,10 +838,81 @@ window.Roads = (() => {
     badge.hidden = !all
     if (badge.textContent !== String(all)) badge.textContent = all
     door.ariaLabel = all ? '갈림길 · 새 소식 ' + all + '곳' : '갈림길'
-    const far = [waiting[1], waiting[0] + afar, waiting[0]][place] || 0
-    turn.lastChild.hidden = !far
-    turn.lastChild.textContent = far
+    tabList.forEach((b, i) => {
+      const n = i === place ? 0 : [waiting[0], waiting[1], afar][i]
+      const dot = b.lastChild
+      dot.hidden = !n
+      if (dot.textContent !== String(n)) dot.textContent = n
+      b.classList.toggle('closed', !!window.Way?.shut(b))
+    })
+    helper.classList.toggle('hint', !S.guided)
+  }
+  // ── 길 안내: 어디에 무엇이 있는지 한눈에 보고 바로 떠난다 ──
+  const panel = $('#atlas')
+  const copy = (node) => {
+    if (node.tagName !== 'CANVAS') {
+      const twin = node.cloneNode(true)
+      const from = node.querySelectorAll('canvas')
+      twin.querySelectorAll('canvas').forEach((cv, i) => cv.replaceWith(copy(from[i])))
+      return twin
+    }
+    const cv = document.createElement('canvas')
+    cv.width = node.width
+    cv.height = node.height
+    if (node.width) cv.getContext('2d').drawImage(node, 0, 0)
+    return cv
+  }
+  function depart(area, key, b) {
+    panel.close()
+    if (window.Way.shut(b)) return b.click()
+    show(area)
+    go(key, () => b.click())
+  }
+  function atlasOpen() {
+    if (!S.guided) {
+      S.guided = true
+      save()
+    }
+    panel.replaceChildren()
+    const head = make('div', 'atlas-head')
+    head.append(Paint.prop(1))
+    const words = make('div')
+    const title = make('h2', '', '어디로 갈까요?')
+    title.id = 'atlas-label'
+    words.append(title, make('small', '', '하고 싶은 일을 누르면 바로 데려다줘요'))
+    const close = make('button', 'grove-close', '닫기')
+    close.onclick = () => panel.close()
+    head.append(words, close)
+    const body = make('div', 'sheet')
+    panel.append(head, body)
+    junctions.forEach(({ name, spots }, area) => {
+      // 여행 지도의 엽서는 아래에 마을마다 따로 적는다.
+      if (area === 2) return
+      const box = make('section', 'atlas-zone')
+      box.dataset.zone = names[area]
+      const top = make('h3', '', name)
+      if (area > 2) top.prepend(make('small', '', '여행 마차 ›'))
+      if (area === place) top.append(make('span', 'atlas-now', '지금 여기'))
+      box.append(top)
+      for (const [key, [b, label]] of Object.entries(spots)) {
+        const shut = window.Way.shut(b)
+        const row = make('button', 'atlas-row' + (shut ? ' closed' : ''))
+        row.dataset.to = key
+        const pic = make('span', 'atlas-pic')
+        pic.append(copy(b.querySelector('.spot-art, .tales-art')))
+        const text = make('span', 'atlas-text')
+        text.append(make('b', '', label), make('small', '', shut ? '잠김 · ' + b.ariaDescription.replace('잠김 · ', '') : jobs[key]))
+        row.append(pic, text)
+        if (!shut && (key === 'world' ? !b.querySelector('.dot').hidden : news(b))) text.firstChild.append(make('span', 'atlas-news', '새 소식'))
+        row.append(make('span', 'atlas-go', shut ? '조건' : '가기'))
+        row.onclick = () => depart(area, key, b)
+        box.append(row)
+      }
+      body.append(box)
+    })
+    panel.showModal()
+    panel.scrollTop = 0
   }
   tick()
-  return { tick, enter, leave, show, go, open: () => !root.hidden, place: () => place }
+  return { tick, atlas: atlasOpen, enter, leave, show, go, open: () => !root.hidden, place: () => place }
 })()

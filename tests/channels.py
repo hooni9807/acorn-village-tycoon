@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     def join(p,i):
         if i < 0:
             p.click('.new-room')
-            p.click('.activity-tree')
+            p.click('.activity-hunt')
             p.click('.create-room')
         else: p.locator('.enter').nth(i).click()
         p.wait_for_selector('.party-seat.mine')
@@ -46,53 +46,30 @@ with sync_playwright() as pw:
         b.wait_for_selector('.enter')
         b.click('.customize')
         b.evaluate('S.cast=[2]')
-        b.locator('#wardrobe .avatar').nth(2).click()
+        b.click("[data-cast='2']")
         b.click('.apply')
+        for p in (a,b): equip(p)
         join(b,0)
         b.click('.ready-up')
         a.click('.start-room:enabled')
-        b.click(".mode-tree")
+        wait(a,"document.querySelectorAll('.party-modes button').length===3")
         b.wait_for_selector(".member:not(.me) .member-title")
         a.wait_for_selector('.member:not(.me)')
         if os.getenv('CAPTURE'): a.screenshot(path='/tmp/party.png')
-        a.click('.mode-town')
-        a.wait_for_selector('.building')
-        assert a.locator('.building').first.inner_text()=='직판장'
-        b.evaluate('V.lots[0]=5')
-        wait(a,"document.querySelector('.building').innerText==='전망대'")
-        if os.getenv('CAPTURE'): a.screenshot(path='/tmp/visit.png')
-        a.click('.mode-farm')
-        if os.getenv('CAPTURE'): a.screenshot(path='/tmp/farm.png')
-        a.locator('.field').nth(0).click()
-        wait(b,'S.nuts===6 && S.trees[0]===0')
-        wait(a,'S.gold===125 && S.nuts===2')
-        a.locator('.field').nth(0).click()
-        wait(b,'S.trees[0]>now()')
-        t=b.evaluate('S.trees[0]')
-        wait(a,'S.gold===130')
-        a.locator('.field').nth(0).click()
-        wait(b,f'S.trees[0]==={t-5000}')
-        wait(a,'S.gold===135')
-        wait(a,"document.querySelector('.field').disabled && document.querySelector('.field').textContent.includes('급수 완료')")
-        assert b.evaluate('S.gold===120')
-        print('채널 격리, 방문 중 건물 변경, 수확·심기·물 주기와 보상 확인')
-        a.click('.mode-tree')
-        for i in range(8):
-            p=[a,b][i%2]
-            wait(p,f"document.querySelectorAll('.tree-progress .lit').length==={i}")
-            p.click('.cooperate:enabled')
-            wait(p,f"document.querySelectorAll('.tree-progress .lit').length==={i+1}")
-            assert p.locator('.cooperate').is_disabled()
-        for p in [a,b]:
-            wait(p,'S.teamHarvests===1')
-            p.click('.mode-hunt')
-            assert not p.locator('.strike').count()
-            equip(p)
+        # 친구 동물을 누르면 그 친구의 농장으로 가고, 방에는 그대로 남는다.
+        a.locator('.member:not(.me)').click()
+        a.wait_for_selector('#visit[open]')
+        b.wait_for_function("document.querySelector('.member:not(.me)')")
+        a.keyboard.press('Escape')
+        a.click('#to-party')
+        for p in (a,b): p.click('.mode-hunt')
         a.wait_for_selector('.strike:enabled')
         if os.getenv('CAPTURE'): a.screenshot(path='/tmp/coop.png')
         stage=int(a.locator('.foe-label').inner_text()[0])
         hp=10+(stage-1)*4
         assert '2명 협동' in a.locator('.crew-bonus').inner_text() and '15 / 15' in a.locator('.team-meter').nth(1).inner_text()
+        before=a.evaluate('S.gold')
+        assert before==b.evaluate('S.gold')
         i=0
         while hp>0:
             p=[a,b][i%2]
@@ -105,10 +82,10 @@ with sync_playwright() as pw:
         for p in [a,b]:
             wait(p,'S.teamWins===1 && S.raid.shards===1')
             assert f'{stage%5+1}단계' in p.locator('.foe-label').inner_text()
-        assert a.evaluate('S.gold')==155+(stage-1)*40 and b.evaluate('S.gold')==140+(stage-1)*40
+        assert a.evaluate('S.gold')==b.evaluate('S.gold')==before+80+(stage-1)*40
         a.click('.collapse')
         a.click('#to-farm')
-        b.click('.mode-tree')
+        b.click('.mode-fair')
         wait(b,"document.querySelector('.member:not(.me) small').innerText==='농장'")
         a.click('#to-party')
         a.click('#party .exit')
@@ -116,7 +93,7 @@ with sync_playwright() as pw:
         b.click('#party .exit')
         b.wait_for_selector('.new-room')
         assert not errors,errors
-        print('별나무 교대, 무기 조건, 방어 연계, 협동 토벌과 다음 단계, 접속 상태 및 퇴장 확인')
+        print('농장 방문 연결, 무기 조건, 방어 연계, 협동 토벌과 다음 단계, 접속 상태 및 퇴장 확인')
     except Exception:
         for p in [a,b]: print(p.locator('#party').text_content())
         raise

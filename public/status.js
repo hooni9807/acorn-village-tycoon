@@ -112,6 +112,12 @@ window.Status = (() => {
     actor.dataset.pose = 'wave'
     actor.end = setTimeout(() => (actor.dataset.pose = ''), 1300)
     stage.append(actor)
+    const change = el(stage, 'button', 'stat-change', '✎ 바꾸기')
+    change.ariaLabel = '캐릭터 바꾸기'
+    change.onclick = () => {
+      panel.close()
+      Actors.dress()
+    }
     const intro = el(hero, 'div', 'stat-intro')
     el(intro, 'small', '', window.Awards.title(v.honor) || '칭호 없음')
     const title = el(intro, 'h2', '', Actors.names[v.look.icon])
@@ -184,7 +190,7 @@ window.Status = (() => {
     else el(merit, 'small', '', '업적을 달성하면 작은 효과가 자동으로 쌓여요.')
     const foot = el(body, 'div', 'sheet-actions')
     for (const [text, go] of [
-      ['꾸미기', () => Actors.dress()],
+      ['캐릭터 바꾸기', () => Actors.dress()],
       ['장비 보기', () => $('.raid-launch').click()],
       ['업적과 칭호', () => $('#titles').click()],
       ['스킬트리', () => window.Skill.show()],

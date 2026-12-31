@@ -36,7 +36,8 @@ with sync_playwright() as pw:
         a.evaluate("S.cast=[9]")
         a.click("#my-actor")
         assert a.locator("#wardrobe .avatar").count() == 10
-        a.locator(".avatar").nth(9).click()
+        a.click("[data-cast='9']")
+        a.click(".closet-tabs button:last-child")
         a.locator(".swatch").nth(4).click()
         a.locator(".trim").nth(3).click()
         a.locator(".trim").nth(5).click()
@@ -113,7 +114,7 @@ with sync_playwright() as pw:
         assert '새벽검' in a.locator('.mine-extra').inner_text()
         assert balance(observer)==[120,0,False]
         assert observer.locator(".mine-reward").is_hidden()
-        a.click(".mode-tree")
+        a.click(".mode-hunt")
         a.click(".mode-dungeon")
         a.click("#party .exit")
         a.wait_for_selector(".enter:disabled")

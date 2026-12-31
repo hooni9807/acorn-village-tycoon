@@ -1,0 +1,805 @@
+/* 친구 농장 놀러 가기: 고르는 화면, 걸어 다니는 농장, 열기구 이동 */
+#visit {
+  padding: 0;
+  overscroll-behavior: contain;
+}
+#visit::backdrop {
+  background: #14243ab8;
+}
+#visit.vi-port {
+  width: min(95vw, 500px);
+  max-width: 95vw;
+  max-height: 93dvh;
+}
+.vi-hero {
+  position: sticky;
+  z-index: 4;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px 12px;
+  color: #fff;
+  border-bottom: var(--rim);
+  background:
+    radial-gradient(ellipse 60px 17px at 72% 80%, #fff9 98%, transparent),
+    radial-gradient(ellipse 42px 14px at 62% 88%, #fff9 98%, transparent),
+    linear-gradient(#2f8fc4, #7accdf);
+}
+.vi-hero canvas {
+  flex: none;
+  width: 47px;
+  animation: vi-bob 3s ease-in-out infinite;
+}
+@keyframes vi-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.vi-hero > div {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.vi-hero h2 {
+  justify-content: flex-start;
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.1;
+  text-shadow: 0 2px #17506f;
+}
+#visit .vi-hero .grove-close {
+  color: var(--ink);
+}
+.vi-hero small {
+  color: #fff;
+  text-shadow: 0 1px #17506f;
+}
+.vi-face {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 2px solid #a87f55;
+  border-radius: 17px;
+  background: linear-gradient(#d5efff, #c4e8a5);
+}
+.vi-face .actor {
+  width: 50px;
+}
+.vi-face svg:not(.actor svg) {
+  width: 36px;
+}
+.vi-online::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 13px;
+  height: 13px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #35b04d;
+}
+.vi-mine,
+.vi-pass {
+  display: grid;
+  gap: 9px;
+  padding: 12px 13px 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #e8f6cd;
+}
+.vi-pass {
+  gap: 3px;
+  background: #fff0c4;
+}
+.vi-line,
+.vi-farm {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.vi-line > div,
+.vi-farm > div {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.vi-line b,
+.vi-farm b,
+.vi-pass b {
+  display: block;
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.vi-line button,
+.vi-farm button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  font-size: 19px;
+}
+.vi-farm + .vi-farm {
+  padding-top: 9px;
+  border-top: 2px dashed #ead3a5;
+}
+.vi-farm small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vi-kind {
+  display: inline-flex;
+}
+.vi-fruit {
+  display: block;
+  width: 23px;
+  height: 23px;
+}
+.vi-closed .vi-face {
+  filter: saturate(0.3);
+}
+.vi-gate {
+  display: flex;
+  gap: 6px;
+}
+.vi-gate button {
+  flex: 1;
+  min-height: 44px;
+  padding: 5px 3px 8px;
+  font-size: 19px;
+}
+.vi-hint,
+.vi-none,
+.vi-note {
+  margin: 0;
+  text-align: center;
+}
+.vi-none {
+  padding: 10px 4px;
+  font-size: 18px;
+  color: var(--quiet);
+}
+.vi-note {
+  padding: 9px 13px 11px;
+  border-radius: 12px;
+  font-size: 19px;
+  color: #6a220d;
+  background: #ffe2ba;
+}
+.vi-wide {
+  width: 100%;
+}
+.vi-fruits {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.vi-fruits > span {
+  display: grid;
+  justify-items: center;
+  flex: 1;
+}
+.vi-fruits .vi-fruit {
+  width: 36px;
+  height: 36px;
+}
+.vi-fruits small {
+  font-size: 15px;
+}
+.vi-yet .vi-fruit {
+  filter: brightness(0) opacity(0.22);
+}
+
+/* 농장 장면 */
+#visit.vi-scene {
+  width: 100vw;
+  max-width: 1000px;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  overflow: clip;
+  background: #a5d93f;
+}
+#visit.vi-scene[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.vi-view {
+  position: relative;
+  grid-area: 1 / 1;
+  overflow: clip;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.vi-world {
+  position: absolute;
+  width: 1000px;
+  height: 1300px;
+  transform-origin: 0 0;
+  background: url(art/roads/grass.webp) 0 0 / 480px;
+}
+.vi-ground {
+  position: absolute;
+  inset: 0;
+}
+.vi-thing {
+  position: absolute;
+  transform: translate(-50%, -100%);
+}
+.vi-thing > canvas,
+.vi-thing > img,
+.vi-thing > svg {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+.vi-thing:not(.vi-oak)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 9%;
+  right: 9%;
+  bottom: -5px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2c4d1755;
+}
+#visit button.vi-thing {
+  display: block;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+#visit button.vi-thing:focus-visible {
+  outline: 0;
+}
+#visit button.vi-thing:focus-visible .vi-sign {
+  outline: 5px solid #ffb000;
+}
+.vi-sign {
+  position: relative;
+  display: block;
+  width: max-content;
+  margin: -14px auto 0;
+  padding: 3px 14px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 15px;
+  font-size: 25px;
+  line-height: 1.1;
+  white-space: nowrap;
+  background: #fff6dc;
+  box-shadow: 0 3px 0 #2a203277;
+}
+.vi-can .vi-sign {
+  background: #bfeaff;
+}
+.vi-stars {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  translate: -50%;
+  font-size: 33px;
+  letter-spacing: 3px;
+  white-space: nowrap;
+  color: #fffbd0;
+  -webkit-text-stroke: 5px #c9780f;
+  paint-order: stroke fill;
+  animation: vi-twinkle 1.5s ease-in-out infinite;
+}
+@keyframes vi-twinkle {
+  50% {
+    transform: scale(1.13);
+    filter: brightness(1.15);
+  }
+}
+.vi-flower {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f5b52e;
+  box-shadow:
+    8px 0 var(--c),
+    -8px 0 var(--c),
+    0 8px var(--c),
+    0 -8px var(--c);
+}
+.vi-balloon canvas {
+  animation: vi-bob 3.4s ease-in-out infinite;
+}
+.vi-hang {
+  position: absolute;
+  width: 15%;
+}
+.vi-hang .vi-fruit {
+  width: 100%;
+  height: auto;
+}
+.vi-shake > img,
+.vi-shake > .vi-hang {
+  animation: vi-sway 0.6s;
+}
+@keyframes vi-sway {
+  25% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+  75% {
+    transform: rotate(-2deg);
+  }
+}
+.vi-shake > .vi-hang:last-of-type {
+  animation: vi-fall 0.9s cubic-bezier(0.5, 0, 0.8, 0.5);
+}
+@keyframes vi-fall {
+  90% {
+    transform: translateY(150px);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(150px);
+    opacity: 0;
+  }
+}
+.vi-boxes {
+  position: absolute;
+  left: 50%;
+  top: -21px;
+  translate: -50%;
+  display: flex;
+}
+.vi-boxes i {
+  width: 46px;
+  margin: 0 -5px;
+}
+.vi-rest .actor {
+  width: 100%;
+  filter: brightness(0.93);
+}
+.vi-zzz {
+  position: absolute;
+  right: -8px;
+  top: -12px;
+  font-size: 34px;
+  font-style: normal;
+  color: #fff;
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  animation: vi-bob 2.4s ease-in-out infinite;
+}
+.vi-drop {
+  position: absolute;
+  z-index: 2;
+  top: -20px;
+  width: 11px;
+  height: 17px;
+  border: 2px solid #1d6f93;
+  border-radius: 50% 50% 50% 50% / 70% 70% 40% 40%;
+  background: #7fdcff;
+  opacity: 0;
+  animation: vi-rain 0.75s ease-in 1;
+}
+@keyframes vi-rain {
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+    transform: translateY(135px);
+  }
+}
+.vi-walker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 98px;
+  pointer-events: none;
+}
+.vi-walker .actor {
+  display: block;
+  width: 100%;
+}
+.vi-walker::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 16%;
+  right: 16%;
+  bottom: 30px;
+  height: 17px;
+  border-radius: 50%;
+  background: #2c4d1766;
+}
+.vi-walker small {
+  position: relative;
+  display: block;
+  width: max-content;
+  margin: -4px 0 0 50%;
+  translate: -50%;
+  padding: 1px 12px 4px;
+  border-radius: 14px;
+  font-size: 23px;
+  line-height: 1.15;
+  white-space: nowrap;
+  color: #fff;
+  background: #2b3b4dd9;
+}
+.vi-me small {
+  background: #13705e;
+}
+.vi-bubble {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  translate: -50%;
+  padding: 7px 17px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 21px;
+  font-size: 28px;
+  line-height: 1.1;
+  white-space: nowrap;
+  background: #fff;
+}
+.vi-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -11px;
+  width: 15px;
+  height: 15px;
+  border: solid var(--ink);
+  border-width: 0 3px 3px 0;
+  background: #fff;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* 장면 위의 안내 */
+.vi-hud {
+  z-index: 2;
+  grid-area: 1 / 1;
+  align-self: start;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 0;
+  pointer-events: none;
+}
+.vi-plate {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 5px 15px 7px 6px;
+  border: 3px solid var(--ink);
+  border-radius: 21px;
+  text-align: left;
+  background: #fff8e2;
+  box-shadow: 0 4px 0 #2a203277;
+}
+.vi-plate .vi-face {
+  width: 46px;
+  height: 46px;
+}
+.vi-plate .actor {
+  width: 43px;
+}
+.vi-plate h2 {
+  justify-content: flex-start;
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.vi-plate small {
+  display: block;
+  font-size: 16px;
+}
+.vi-exit {
+  flex: none;
+  min-height: 46px;
+  pointer-events: auto;
+}
+.vi-toast {
+  z-index: 3;
+  grid-area: 1 / 1;
+  place-self: end center;
+  width: max-content;
+  max-width: 92%;
+  margin: 0 0 12px;
+  padding: 9px 18px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  font-size: 19px;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+  background: #fff8e2;
+  animation: vi-up 0.25s ease-out;
+}
+@keyframes vi-up {
+  from {
+    opacity: 0;
+    transform: translateY(13px);
+  }
+}
+.vi-bar {
+  z-index: 4;
+  grid-area: 2 / 1;
+  border-top: 4px solid var(--ink);
+  background: #f7dfa9;
+}
+.vi-tools {
+  display: flex;
+  gap: 7px;
+  max-width: 560px;
+  margin: auto;
+  padding: 8px 9px max(13px, env(safe-area-inset-bottom));
+}
+.vi-tools button {
+  position: relative;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 2px 8px;
+  font-size: 17px;
+  line-height: 1.1;
+}
+.vi-tools button.on {
+  background: #d4f2a7;
+}
+.vi-icon {
+  display: grid;
+  place-items: center;
+  height: 36px;
+}
+.vi-icon > :is(svg, canvas) {
+  width: 36px;
+  height: 36px;
+}
+.vi-tools .dot {
+  top: -7px;
+  right: 2px;
+}
+.vi-tray {
+  display: grid;
+  gap: 8px;
+  max-width: 620px;
+  max-height: min(44dvh, 390px);
+  margin: auto;
+  padding: 11px 13px 6px;
+  overflow: auto;
+}
+.vi-tray h3 {
+  margin: 0;
+  font-weight: 400;
+  font-size: 22px;
+  text-align: center;
+}
+.vi-tray > small {
+  text-align: center;
+}
+.vi-tray .vi-line {
+  padding: 7px 10px;
+  border-radius: 15px;
+  background: #fff8e2;
+}
+.vi-tray .vi-line b {
+  font-size: 19px;
+}
+.vi-notes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.vi-notes button {
+  min-height: 46px;
+  padding: 5px 6px 9px;
+  font-size: 17px;
+  line-height: 1.15;
+}
+.vi-goods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+  gap: 7px;
+}
+.vi-goods button {
+  flex-direction: column;
+  gap: 0;
+  padding: 7px 3px 9px;
+  font-size: 17px;
+  line-height: 1.15;
+}
+.vi-goods :is(canvas, svg, img) {
+  width: 36px;
+  height: 36px;
+}
+.vi-goods small {
+  font-size: 15px;
+}
+
+/* 열기구 */
+.vi-sky {
+  position: fixed;
+  z-index: 9;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(#3f9fd6, #a6e0ee 70%, #d8f3d0);
+  animation: vi-in 0.25s;
+}
+@keyframes vi-in {
+  from {
+    opacity: 0;
+  }
+}
+.vi-sky b {
+  position: absolute;
+  inset: auto 0 17%;
+  font-weight: 400;
+  font-size: 32px;
+  -webkit-text-stroke: 6px #1f5f86;
+  paint-order: stroke fill;
+}
+.vi-sky small {
+  position: absolute;
+  inset: auto 0 11%;
+  color: #1f5f86;
+}
+.vi-cloud {
+  position: absolute;
+  left: 100%;
+  width: calc(150px * var(--s));
+  height: calc(42px * var(--s));
+  border-radius: 40px;
+  background: #fff;
+  box-shadow:
+    calc(-27px * var(--s)) calc(-17px * var(--s)) 0 calc(4px * var(--s)) #fff,
+    calc(22px * var(--s)) calc(-23px * var(--s)) 0 calc(9px * var(--s)) #fff;
+  opacity: 0.9;
+  animation: vi-drift calc(2.6s / var(--s)) linear infinite;
+}
+@keyframes vi-drift {
+  to {
+    transform: translateX(calc(-100vw - 330px));
+  }
+}
+.vi-ride {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: min(34vw, 190px);
+  animation: vi-soar 2.3s ease-in-out both;
+}
+.vi-ride canvas {
+  display: block;
+  width: 100%;
+}
+.vi-ride .actor {
+  position: absolute;
+  left: 33%;
+  bottom: 12%;
+  width: 34%;
+}
+@keyframes vi-soar {
+  from {
+    transform: translate(-130%, 40%) rotate(-7deg);
+  }
+  45% {
+    transform: translate(-50%, -52%) rotate(3deg);
+  }
+  to {
+    transform: translate(-30%, -60%) rotate(-3deg);
+  }
+}
+
+/* 친구 창과 채널의 바로가기 */
+.fly-out {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 9px 15px 13px;
+  text-align: left;
+  font-size: 23px;
+  color: #123e57;
+}
+#party .fly-out,
+#friends .fly-out {
+  background: linear-gradient(100deg, #b9e9fb, #dff6d2);
+}
+.fly-out canvas {
+  flex: none;
+  width: 44px;
+  height: auto;
+}
+.fly-out small {
+  display: block;
+  font-size: 17px;
+  color: #2d5b70;
+}
+#plots .plot[data-gift]:not([data-k='0'])::after {
+  content: attr(data-gift);
+  position: absolute;
+  z-index: 2;
+  top: 2%;
+  right: 6%;
+  padding: 1px 9px 3px;
+  border: 2px solid #a5650f;
+  border-radius: 13px;
+  font-size: 16px;
+  color: #6b3c05;
+  background: #ffeb9a;
+  animation: vi-twinkle 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #plots .plot[data-gift]::after {
+    animation: none;
+  }
+}
+@media (max-width: 380px) {
+  .vi-farm button,
+  .vi-line button {
+    padding-inline: 8px;
+    font-size: 17px;
+  }
+  .vi-farm b,
+  .vi-line b {
+    font-size: 19px;
+  }
+  .vi-hero h2 {
+    font-size: 23px;
+  }
+  .vi-plate h2 {
+    font-size: 19px;
+  }
+  .vi-notes button {
+    font-size: 16px;
+  }
+}
+/* 낮은 화면은 도구를 가로로 눕힌다. */
+@media (max-height: 480px) {
+  .vi-tools {
+    padding: 5px 9px 9px;
+  }
+  .vi-tools button {
+    flex-direction: row;
+    justify-content: center;
+    gap: 7px;
+  }
+  .vi-icon,
+  .vi-icon > :is(svg, canvas) {
+    width: 27px;
+    height: 27px;
+  }
+  .vi-tray {
+    max-height: 40dvh;
+  }
+  .vi-hud {
+    padding-top: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #visit * {
+    animation: none !important;
+  }
+}

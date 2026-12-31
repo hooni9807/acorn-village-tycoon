@@ -18,6 +18,20 @@ const Orchard = (() => {
       ? b.soil
       : Math.min(3, b.soil + Math.floor(Math.max(0, now() - b.rest) / 90000))
   }
+  // 놀러 온 친구가 물을 준 자국. 같은 나무에 한 사람이 한 번, 다섯 명까지 열매가 하나씩 늘어난다.
+  const treeId = (i) => (S.trees[i] > 0 ? bed(i).crop?.start || 1 : 0)
+  const sparkle = (i) => {
+    const g = bed(i).guests
+    return g && g.id === treeId(i) ? Math.min(5, g.by.length) : 0
+  }
+  function bless(i, id, guest) {
+    if (!id || id !== treeId(i)) return false
+    const b = bed(i)
+    if (b.guests?.id !== id) b.guests = { id, by: [] }
+    if (b.guests.by.includes(guest)) return false
+    b.guests.by.push(guest)
+    return true
+  }
   const penalty = (level) => Number(level < 2)
   const duration = (seed) => faster(seed.time - (rain() ? 8 : 0) - (S.auto ? 8 : 0), 'grow')
   const risk = (seed) => Math.round((seed.risk + (rain() ? 10 : 0)) * (100 - boost('risk')) / 10) / 10
@@ -123,7 +137,7 @@ const Orchard = (() => {
     const progress = ready ? 1 : c ? Math.max(0, (t - c.start) / Math.max(1, end - c.start)) : 0
     const checked = progress >= 0.45
     const sick = !!(checked && c?.hit && !c.protect)
-    const count = c ? Math.max(1, potential(seeds[c.id], level) - (sick ? 2 : 0)) : harvestCount()
+    const count = (c ? Math.max(1, potential(seeds[c.id], level) - (sick ? 2 : 0)) : harvestCount()) + sparkle(i)
     return {
       c,
       ready,
@@ -171,6 +185,7 @@ const Orchard = (() => {
     b.rest = now()
     delete b.crop
     delete b.legacyWater
+    delete b.guests
     S.trees[i] = 0
     S.nuts += count
     recordTask('harvest', count)
@@ -190,11 +205,6 @@ const Orchard = (() => {
     })
     data().log.length = Math.min(8, data().log.length)
     return count
-  }
-  function help(i) {
-    if (S.trees[i] === 0) return plant(i, 0, 'guest')
-    if (S.trees[i] > now()) return care(i, 'water', 'guest')
-    return !!collect(i)
   }
   return {
     passes,
@@ -218,6 +228,8 @@ const Orchard = (() => {
     allowed,
     care,
     collect,
-    help,
+    treeId,
+    sparkle,
+    bless,
   }
 })()

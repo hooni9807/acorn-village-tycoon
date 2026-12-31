@@ -22,7 +22,7 @@ window.Awards = (() => {
     [10, '마을의 별', '만족한 손님', 50, () => V.happy],
     [11, '숲의 기록가', '숲지기 배지 수집', 3, () => S.forest.badges?.length],
     [12, '바다 길잡이', '항해 완료', 5, () => S.harbor.trips.reduce((x, y) => x + y, 0)],
-    [13, '별빛 동료', '별나무 함께 수확', 1, () => S.teamHarvests],
+    [13, '별빛 동료', '친구 나무에 물 주기', 1, () => S.teamHarvests],
     [14, '토벌 대장', '협동 토벌 승리', 3, () => S.teamWins],
     [15, '축제의 별', '서로 다른 축제 종목 승리', 5, () => Object.keys(S.fair?.wins || {}).length],
     [16, '숲의 수호자', '보스 다섯 종류 처치', 5, () => S.raid.progress.filter((x) => x.wins).length],

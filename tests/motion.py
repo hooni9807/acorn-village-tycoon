@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     snap("street")
     page.click("#my-actor")
     for i in range(10):
-        page.locator(".avatar").nth(i).evaluate("b=>b.click()")
+        page.locator(f"[data-cast='{i}']").evaluate("b=>b.click()")
         for j,dir in enumerate(['left','up','down','right']):
             page.locator(".turn").nth(j).evaluate("b=>b.click()")
             actor=page.locator(".model .actor")

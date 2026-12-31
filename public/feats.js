@@ -66,7 +66,7 @@ window.Feats = (() => {
       ['달궈진 쇠', '이름난 대장간', '빛나는 칼날', '별을 벼린 자', '신의 망치']],
     ['토벌 출전', '번', () => Raid.badge(5), 'guard', () => sum(S.raid.progress.map((p) => p.trips)), [5, 40, 150, 500, 1500],
       ['떨리는 출정', '단단한 방패', '상처투성이 용사', '물러서지 않는 자', '강철의 의지']],
-    ['친구와 함께 승리·수확', '번', () => Art.icon('star'), 'visit', () => (S.teamWins || 0) + (S.teamHarvests || 0), [1, 10, 50, 200, 600],
+    ['친구와 승리·물 주기', '번', () => Art.icon('star'), 'visit', () => (S.teamWins || 0) + (S.teamHarvests || 0), [1, 10, 50, 200, 600],
       ['함께라서 좋은 날', '손발이 척척', '최고의 단짝', '빛나는 동맹', '영원한 우정']],
   ].map(([label, unit, icon, kind, value, goals, names]) => ({ label, unit, icon, kind, value, goals, names }))
   const total = families.length * 5
