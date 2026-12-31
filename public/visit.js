@@ -12,7 +12,6 @@ window.Visit = (() => {
     ['친구만', '친구로 등록한 숲지기만 놀러 와요'],
     ['모두', '모든 숲지기의 목록에 보여요'],
   ]
-  const says = ['', '안녕!', '고마워!', '농장 예쁘다!', '같이 놀자!', '따라와!', '잘 있어!']
   const notes = ['잘 놀다 가요!', '농장이 정말 예뻐요', '물 듬뿍 주고 가요', '다음에 또 올게요', '선물 두고 가요', '우리 농장에도 놀러 와요', '나무가 무럭무럭 컸어요', '함께 놀아서 즐거웠어요']
   const fruits = [
     ['사과', '#ef5344', '#8c1f1c'],
@@ -155,6 +154,7 @@ window.Visit = (() => {
       } else if (came.length) say(nameOf(came[0]) + '님이 농장에 놀러 왔어요!')
     }
     window.Friends.badge()
+    chatter()
     paint()
   }
   const fresh = () => Object.values(state?.own.book || {}).filter((b) => b.at > T.seen).length
@@ -291,8 +291,7 @@ window.Visit = (() => {
     }
     frame = requestAnimationFrame(step)
   }
-  let beat = 0,
-    talk
+  let beat = 0
   function share(change = {}) {
     if (!trip) return
     Object.assign(me, change, { step: (me.step + 1) % 1000000 })
@@ -326,12 +325,10 @@ window.Visit = (() => {
       let w = walkers.get(id)
       if (!w) {
         const node = el(stage, 'div', 'vi-walker' + (self ? ' vi-me' : ''))
-        const bubble = el(node, 'span', 'vi-bubble')
-        bubble.hidden = true
         const actor = Actors.sprite(p)
         node.append(actor)
         el(node, 'small', '', '')
-        w = { node, actor, bubble, x: p.x, y: p.y, tx: p.x, ty: p.y, step: p.step, look: p.icon + p.wear }
+        w = { node, actor, x: p.x, y: p.y, tx: p.x, ty: p.y, step: p.step, look: p.icon + p.wear }
         walkers.set(id, w)
       }
       if (w.look !== p.icon + p.wear) {
@@ -345,8 +342,6 @@ window.Visit = (() => {
         w.actor.after(Actors.tag(w.node, p))
       }
       w.node.lastChild.textContent = self ? '나' : (id === trip.id ? '★ ' : '') + p.name
-      w.bubble.hidden = !p.say
-      if (p.say) w.bubble.textContent = says[p.say]
       if (!self && w.step !== p.step) {
         w.step = p.step
         w.tx = p.x
@@ -528,17 +523,41 @@ window.Visit = (() => {
     }
     paint()
   }
-  function speak(i) {
-    pose(walkers.get(state.uid), 'wave')
-    share({ act: 'wave', say: i })
-    people()
-    clearTimeout(talk)
-    talk = setTimeout(() => {
-      if (!trip) return
-      share({ act: 'idle', say: 0 })
-      people()
-    }, 4200)
+  // 놀러 간 농장과 손님이 있는 우리 농장에서 이야기를 나눈다.
+  const talks = new Set()
+  function chatter() {
+    if (!api || !state) return
+    const here = new Map()
+    const look = ([id, g]) => [id, { name: g.name, icon: g.icon, wear: g.wear }]
+    if (company()) here.set(state.uid, Object.entries(state.own.guests).filter(([, g]) => clock() - g.at < 90000))
+    if (trip) here.set(trip.id, crowd())
+    for (const id of talks)
+      if (!here.has(id)) {
+        talks.delete(id)
+        window.Chat.part('farm' + id)
+      }
+    for (const [id, list] of here) {
+      if (!talks.has(id)) {
+        talks.add(id)
+        window.Chat.join('farm' + id, {
+          uid: state.uid,
+          front: trip?.id === id,
+          title: id === state.uid ? '우리 농장' : data.home.name + '네 농장',
+          name: () => window.Friends.me()?.name || '숲지기',
+          mood: () => 'farm',
+          open: (hear) => api.talk(id, hear),
+        })
+      }
+      window.Chat.crowd('farm' + id, list.map(look))
+    }
   }
+  addEventListener('chat-say', (e) => {
+    const w = trip && walkers.get(e.detail.uid)
+    if (!w) return
+    window.Chat.bubble(w.node, e.detail)
+    if (e.detail.uid !== state.uid || e.detail.mark != null) pose(w, 'wave')
+    e.preventDefault()
+  })
 
   // ── 장면 위의 안내와 도구 ──────────────────
   function button(parent, cls, text, act, off = false) {
@@ -620,11 +639,6 @@ window.Visit = (() => {
     }
     if (!have.length) el(root, 'p', 'vi-none', '줄 만한 물건이 없어요. 탐험 숲길에서 모아 올까요?')
   }
-  function drawTalk(root) {
-    el(root, 'h3', '', '한마디')
-    const grid = el(root, 'div', 'vi-notes')
-    says.forEach((s, i) => i && button(grid, '', s, () => speak(i)))
-  }
   function gatePicker(root) {
     const line = el(root, 'div', 'vi-gate')
     line.role = 'group'
@@ -652,7 +666,7 @@ window.Visit = (() => {
     bar.replaceChildren()
     if (tray) {
       const root = el(bar, 'div', 'vi-tray')
-      ;({ book: drawBook, gift: drawGift, talk: drawTalk, gate: drawGate })[tray](root)
+      ;({ book: drawBook, gift: drawGift, gate: drawGate })[tray](root)
       root.scrollTop = scroll
     }
     const tools = el(bar, 'div', 'vi-tools')
@@ -677,7 +691,7 @@ window.Visit = (() => {
     }
     tool('gift', box, own() ? '선물함' : '선물', own() ? Object.keys(data.gifts || {}).length : 0)
     tool('book', Paint.item(10), '방명록', own() ? fresh() : 0)
-    tool('talk', Paint.friend(0), '한마디')
+    tool('', Paint.friend(0), '채팅', 0, () => window.Chat.show('farm' + trip.id))
     refocus()
   }
 
@@ -846,7 +860,7 @@ window.Visit = (() => {
     if (!trip) return
     trip = null
     tray = ''
-    clearTimeout(talk)
+    chatter()
     cancelAnimationFrame(frame)
     walkers.clear()
     stage = null
@@ -872,6 +886,7 @@ window.Visit = (() => {
     if (!stage || !data.home) return
     people()
     plots()
+    chatter()
     const sig = JSON.stringify([data.home.name, data.home.lots, data.home.gate, crowd().map(([id, g]) => [id, g.name, g.icon, g.wear]), data.gifts, data.book, tray, T, busy, tray === 'gift' && Object.keys(goods).map(stock)])
     if (sig === signature) return
     signature = sig

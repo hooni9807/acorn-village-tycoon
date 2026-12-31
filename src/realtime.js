@@ -296,6 +296,40 @@ export async function friends(notify, seed) {
     },
   }
 }
+// 같은 곳에 있는 사람끼리의 대화. 말하는 사람마다 열 칸을 돌려 써서 기록이 끝없이 쌓이지 않는다.
+function conversation(uid, path, speaker, receive) {
+  let off,
+    timer,
+    last = {},
+    stopped = false
+  const at = () => ref(db, path())
+  function listen() {
+    off = onValue(
+      at(),
+      (snap) => {
+        last = snap.val() || {}
+        receive(Object.values(last).flatMap((slots) => Object.values(slots || {}).filter(Boolean)))
+      },
+      () => {
+        // 끊겼다 돌아온 직후에는 자리가 아직 비어 있어 읽지 못한다. 자리를 찾은 뒤 다시 듣는다.
+        if (!stopped) timer = setTimeout(listen, 1200)
+      },
+    )
+  }
+  listen()
+  return {
+    async send(message) {
+      const said = Object.values(last[speaker()] || {}).filter(Boolean)
+      const n = said.length ? Math.max(...said.map((m) => m.n)) + 1 : 0
+      await set(ref(db, path() + '/' + speaker() + '/' + (n % 10)), { ...message, uid, n, at: serverTimestamp() })
+    },
+    stop() {
+      stopped = true
+      clearTimeout(timer)
+      off?.()
+    },
+  }
+}
 // 친구 농장 방문. 주인이 문을 연 농장만 읽을 수 있고, 주인이 접속하지 않아도 놀러 갈 수 있다.
 export async function farms(notify) {
   const uid = auth?.currentUser?.uid
@@ -338,6 +372,7 @@ export async function farms(notify) {
     trip = null
     last.off?.()
     if (!state.connected) return
+    if (last.host !== uid) await remove(at('farmChat/' + last.host + '/' + uid)).catch(() => {})
     await remove(last.seat).catch(() => {})
     await onDisconnect(last.seat).cancel()
   }
@@ -388,6 +423,23 @@ export async function farms(notify) {
       await set(trip.seat, { ...me, at: serverTimestamp() })
     },
     leave,
+    // 손님의 말은 떠날 때, 주인의 농장에 남은 말은 손님이 모두 떠난 뒤에 지운다.
+    talk(host, receive) {
+      const path = 'farmChat/' + host
+      if (host !== uid) onDisconnect(at(path + '/' + uid)).remove().catch(() => {})
+      const talk = conversation(uid, () => path, () => uid, receive)
+      return {
+        async send(message) {
+          online()
+          await talk.send(message)
+        },
+        stop() {
+          talk.stop()
+          if (host === uid) remove(at(path)).catch(() => {})
+          else onDisconnect(at(path + '/' + uid)).cancel().catch(() => {})
+        },
+      }
+    },
     water: async (plot, id) => set(at(visiting() + 'water/' + plot + '/' + uid), id),
     gift: async (gift) => set(at(visiting() + 'gifts/' + uid), { ...gift, at: serverTimestamp() }),
     note: async (note) => set(at(visiting() + 'book/' + uid), { ...note, at: serverTimestamp() }),
@@ -527,6 +579,8 @@ export async function connect(notify, network) {
           throw e
         }
         active = { room, seat, path, profile, topic: create || state[room].topic }
+        // 같은 번호를 쓰던 지난 방의 대화를 비운다.
+        if (create) await remove(ref(db, 'roomChat/' + room)).catch(() => {})
         return seat
       }
       throw Error('FULL')
@@ -535,11 +589,24 @@ export async function connect(notify, network) {
       const last = active
       active = null
       if (last && connected) {
+        const alone = !Object.entries(state[last.room]?.players || {}).some(([k, p]) => p && k !== last.seat)
+        if (alone) await remove(ref(db, 'roomChat/' + last.room)).catch(() => {})
         await remove(last.path)
         await onDisconnect(last.path).cancel()
         // 마지막 참가자가 나갔을 때만 규칙이 방 삭제를 허용한다.
         if (!Object.values(state[last.room]?.players || {}).some(Boolean))
           await remove(ref(db, 'acornRooms/' + last.room)).catch(() => {})
+      }
+    },
+    talk(receive) {
+      const mine = active
+      const talk = conversation(uid, () => 'roomChat/' + mine.room + '/' + mine.profile.tag, () => mine.seat, receive)
+      return {
+        ...talk,
+        async send(message) {
+          if (!connected) throw Error('OFFLINE')
+          await talk.send(message)
+        },
       }
     },
     async presence(place, emote, home, icon) {

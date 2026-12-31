@@ -95,5 +95,13 @@ export function createSquare(move, mine) {
       Object.assign(entry, { step: m.step, x: m.x, y: m.y })
     }
   }
-  return { area, sync }
+  // 화면에 보이는 캐릭터만 말풍선을 띄운다.
+  function say(m) {
+    const node = area.isConnected && actors.get(m.uid)?.node
+    if (!node) return false
+    window.Chat.bubble(node, m)
+    const box = area.getBoundingClientRect()
+    return box.bottom > 90 && box.top < innerHeight - 60
+  }
+  return { area, sync, say }
 }

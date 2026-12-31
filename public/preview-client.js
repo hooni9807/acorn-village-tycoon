@@ -1,5 +1,6 @@
 export async function connect(notify, network) {
   let changing = false
+  let hear
   let key,
     uid,
     poll = 0,
@@ -34,6 +35,7 @@ export async function connect(notify, network) {
       poll = v
       network(true)
       notify(result.rooms, uid, 0)
+      if (result.chat) hear?.(result.chat)
     }
     return result
   }
@@ -65,6 +67,10 @@ export async function connect(notify, network) {
     ready: (ready) => request('ready', { ready }),
     start: () => request('start'),
     presence: (place, emote, home, icon) => request('presence', { place, emote, home, icon }),
+    talk(receive) {
+      hear = receive
+      return { send: (message) => request('chat', { message }), stop: () => (hear = null) }
+    },
     boss: (move) => request('boss', { move }),
     festival: (kind, n, peer, move) => request('festival', { kind, n, peer, move }),
   }

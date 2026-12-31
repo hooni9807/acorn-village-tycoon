@@ -423,11 +423,6 @@
   padding-inline: 9px;
   font-size: 18px;
 }
-#party .party-content:has(.fair-head) .reactions {
-  border: 0;
-  margin-top: 6px;
-  padding: 4px 0;
-}
 #party .party-content:has(.fair-head) .member {
   display: grid;
   grid-template-columns: 33% auto;

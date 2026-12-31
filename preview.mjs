@@ -16,6 +16,7 @@ function release(client) {
   delete group.players[client.seat]
   if (!Object.keys(group.players).length) delete rooms[client.room]
 }
+const talks = new WeakMap()
 const clients = new Map()
 const expire = () => {
   for (const [key, s] of clients) {
@@ -132,6 +133,20 @@ function update(payload) {
       if (result) group.cleared = result
     }
   }
+  if (action === 'chat') {
+    const { id, name, text, mark } = payload.message
+    if (
+      !/^[a-f0-9]{16}$/.test(id) ||
+      typeof name !== 'string' ||
+      typeof text !== 'string' ||
+      !text ||
+      text.length > 60 ||
+      !(mark === undefined || (Number.isInteger(mark) && mark >= 0 && mark <= 7))
+    )
+      throw Error('INPUT')
+    const lines = talks.get(group) || []
+    talks.set(group, [...lines, { id, name, text, mark, icon: self.icon, wear: self.wear, uid: client.uid, at: Date.now() }].slice(-60))
+  }
   if (action === 'help') {
     const other = group.players[peer]
     if (!other || other === self || !other.uid) throw Error('STALE')
@@ -193,7 +208,8 @@ function update(payload) {
       throw Error('STALE')
     group.tree = { n: n + 1, uid: client.uid, seat: client.seat, at: Date.now() }
   }
-  return { rooms }
+  // 대화는 같은 방 사람에게만 돌려준다.
+  return { rooms, chat: talks.get(group) || [] }
 }
 const types = {
   '.mjs': 'text/javascript',

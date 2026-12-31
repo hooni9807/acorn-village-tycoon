@@ -88,6 +88,28 @@ export async function farms(notify) {
       tell(trip.host)
     },
     leave,
+    // 예시 친구가 몇 마디 대답한다.
+    talk(host, receive) {
+      let lines = [],
+        timer
+      const add = (uid, { name, icon, wear }, text, mark) => {
+        const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, '0')).join('')
+        lines = [...lines, { id, uid, name, icon, wear, text, ...(mark != null && { mark }), at: Date.now() }]
+        receive(lines)
+      }
+      queueMicrotask(() => receive(lines))
+      const answers = [['어서 와요! 반가워요', null], ['고마워!', 2], ['천천히 구경하고 가요', null], ['ㅋㅋㅋ', 3]]
+      let n = 0
+      return {
+        async send(message) {
+          lines = [...lines, { ...message, uid: me, at: Date.now() }]
+          receive(lines)
+          const [id, g] = Object.entries(world[host].guests).find(([id]) => id !== me) || []
+          if (g) timer = setTimeout(() => add(id, g, ...answers[n++ % answers.length]), 1400)
+        },
+        stop: () => clearTimeout(timer),
+      }
+    },
     async water(plot, id) {
       ;(world[trip.host].water[plot] ??= {})[me] = id
       tell(trip.host)

@@ -688,6 +688,94 @@
           ".validate": false
         }
       }
+    },
+    "roomChat": {
+      "$room": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !newData.exists() && (!root.child('acornRooms').child($room).child('players/0').child('at').exists() || root.child('acornRooms').child($room).child('players/0').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/0').child('at').val() < now - 90000) && (!root.child('acornRooms').child($room).child('players/1').child('at').exists() || root.child('acornRooms').child($room).child('players/1').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/1').child('at').val() < now - 90000) && (!root.child('acornRooms').child($room).child('players/2').child('at').exists() || root.child('acornRooms').child($room).child('players/2').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/2').child('at').val() < now - 90000) && (!root.child('acornRooms').child($room).child('players/3').child('at').exists() || root.child('acornRooms').child($room).child('players/3').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/3').child('at').val() < now - 90000) && (!root.child('acornRooms').child($room).child('players/4').child('at').exists() || root.child('acornRooms').child($room).child('players/4').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/4').child('at').val() < now - 90000) && (!root.child('acornRooms').child($room).child('players/5').child('at').exists() || root.child('acornRooms').child($room).child('players/5').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/5').child('at').val() < now - 90000)",
+        "$tag": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('acornRooms').child($room).child('tag').val() === $tag && (root.child('acornRooms').child($room).child('players/0').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/1').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/2').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/3').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/4').child('uid').val() === auth.uid || root.child('acornRooms').child($room).child('players/5').child('uid').val() === auth.uid)",
+          "$seat": {
+            ".validate": "$seat.matches(/^[0-5]$/)",
+            "$slot": {
+              ".validate": "$slot.matches(/^[0-9]$/) && newData.hasChildren(['uid','id','name','icon','wear','text','n','at']) && '' + (newData.child('n').val() % 10) === $slot && ((newData.child('n').val() === 0 && !data.parent().exists()) || (data.parent().child('' + ((newData.child('n').val() + 9) % 10)).child('n').val() === newData.child('n').val() - 1 && data.parent().child('' + ((newData.child('n').val() + 9) % 10)).child('at').val() <= now - 500))",
+              ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && newData.exists() && newData.child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('tag').val() === $tag && root.child('acornRooms').child($room).child('players').child($seat).child('uid').val() === auth.uid && root.child('acornRooms').child($room).child('players').child($seat).child('at').val() > now - 90000",
+              "uid": {
+                ".validate": "newData.val() === auth.uid"
+              },
+              "id": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{16}$/)"
+              },
+              "name": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+              },
+              "icon": {
+                ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+              },
+              "wear": {
+                ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+              },
+              "text": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+              },
+              "mark": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && newData.val() % 1 === 0"
+              },
+              "n": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+              },
+              "at": {
+                ".validate": "newData.val() === now"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "farmChat": {
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (auth.uid === $uid || (root.child('farms').child($uid).child('guests').child(auth.uid).exists() && (root.child('farms').child($uid).child('home/gate').val() === 2 || (root.child('farms').child($uid).child('home/gate').val() === 1 && root.child('friends').child($uid).child(auth.uid).exists()))))",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !newData.exists() && auth.uid === $uid",
+        "$guest": {
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !newData.exists() && auth.uid === $guest",
+          "$slot": {
+            ".validate": "$slot.matches(/^[0-9]$/) && newData.hasChildren(['uid','id','name','icon','wear','text','n','at']) && '' + (newData.child('n').val() % 10) === $slot && ((newData.child('n').val() === 0 && !data.parent().exists()) || (data.parent().child('' + ((newData.child('n').val() + 9) % 10)).child('n').val() === newData.child('n').val() - 1 && data.parent().child('' + ((newData.child('n').val() + 9) % 10)).child('at').val() <= now - 500))",
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && newData.exists() && newData.child('uid').val() === auth.uid && auth.uid === $guest && (auth.uid === $uid || (root.child('farms').child($uid).child('guests').child(auth.uid).exists() && (root.child('farms').child($uid).child('home/gate').val() === 2 || (root.child('farms').child($uid).child('home/gate').val() === 1 && root.child('friends').child($uid).child(auth.uid).exists()))))",
+            "uid": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "id": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{16}$/)"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+            },
+            "icon": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+            },
+            "wear": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+            },
+            "mark": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && newData.val() % 1 === 0"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }

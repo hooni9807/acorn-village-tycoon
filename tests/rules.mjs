@@ -76,10 +76,12 @@ async function player(seat) {
     await set(path(''), { topic: 'tree', tag: profile.tag, players: { 0: profile } })
   else await set(me, profile)
   profile.joined = (await get(me)).child('joined').val()
-  return { uid, path, profile, seat, db }
+  return { uid, path, profile, seat, db, me }
 }
 try {
   const a = await player('0')
+  // 방에 혼자 있을 때는 지난 대화를 비울 수 있다.
+  await remove(ref(a.db, 'roomChat/r3'))
   await assert.rejects(set(users[0].me, { ...a.profile, honor: 25 }), /permission_denied/i)
   for (const patch of [
     { x: 100 },
@@ -214,11 +216,38 @@ try {
   const raced = await Promise.allSettled([play(b, n), play(c, n)])
   assert.equal(raced.filter((r) => r.status === 'fulfilled').length, 1)
   assert.equal((await get(a.path('tree'))).val().n, n)
+  // 대화는 방에 앉은 사람만 읽고, 자기 자리에만 순서대로 쓴다.
+  const chat = (p, key = '') => ref(p.db, 'roomChat/r3/' + a.profile.tag + key)
+  const line = (p, n, extra = {}) => ({ uid: p.uid, id: '0123456789abcdef', name: '토리 1', icon: '2', wear: '031', text: '안녕!', n, at: serverTimestamp(), ...extra })
+  const mine = '/' + a.seat + '/'
+  await set(chat(a, mine + 0), line(a, 0))
+  await assert.rejects(set(chat(a, mine + 1), line(a, 1)), /permission_denied/i) // 너무 빠름
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  for (const [key, bad] of [
+    [mine + 1, line(a, 1, { text: '가'.repeat(61) })],
+    [mine + 1, line(a, 1, { text: '' })],
+    [mine + 1, line(a, 1, { mark: 8 })],
+    [mine + 1, line(a, 1, { extra: 1 })],
+    [mine + 2, line(a, 1)],
+    [mine + 5, line(a, 5)],
+    [mine + 1, line(b, 1)],
+    ['/' + b.seat + '/0', line(a, 0)],
+  ])
+    await assert.rejects(set(chat(a, key), bad), /permission_denied/i)
+  await set(chat(a, mine + 1), line(a, 1, { mark: 2 }))
+  assert.equal(Object.keys((await get(chat(b))).val()).length, 1)
+  await assert.rejects(get(ref(b.db, 'roomChat')), /permission.denied/i)
+  await assert.rejects(get(ref(b.db, 'roomChat/r3')), /permission.denied/i)
+  await assert.rejects(get(ref(b.db, 'roomChat/r3/ffffffffffffffff')), /permission.denied/i)
+  await assert.rejects(remove(ref(b.db, 'roomChat/r3')), /permission.denied/i) // 다른 사람이 남아 있음
+  await remove(b.me)
+  await assert.rejects(get(chat(b)), /permission.denied/i)
+  console.log('방 밖의 대화 읽기, 남의 자리와 도배, 긴 글 거부 확인')
   console.log('단독 보상, 자리 침범, 인원 초과, 진행도 조작과 보스 즉사 거부 및 동시 행동 1회 확인')
 } finally {
   await Promise.all(
     users.map(async ({ me, app }) => {
-      await remove(me)
+      await remove(me).catch(() => {}) // 이미 나간 자리일 수 있다.
       goOffline(getDatabase(app))
       await deleteApp(app)
     }),
