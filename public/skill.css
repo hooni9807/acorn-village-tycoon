@@ -21,7 +21,7 @@
   padding: 9px 13px 11px;
   color: #fff8dc;
   border-bottom: var(--rim);
-  background: linear-gradient(#2a7a68, #14594e);
+  background: linear-gradient(#236c5c, #14594e);
 }
 .sk-emblem {
   flex: none;
@@ -233,7 +233,7 @@
   height: 25px;
   border: 2px solid var(--ink);
   border-radius: 50%;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 19px;
   color: #fff;
   background: #3f9d3a;
@@ -272,7 +272,7 @@
   padding: 1px 8px 2px;
   border: 2px solid var(--ink);
   border-radius: 10px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.15;
   color: #fff;
   background: #c4451f;
@@ -297,7 +297,7 @@
   white-space: nowrap;
 }
 .sk-sign small {
-  font-size: 15px;
+  font-size: 16px;
 }
 .sk-shut .sk-sign {
   background: #dfe0d2;
@@ -666,21 +666,21 @@
     padding-inline: 4px;
   }
   .sk-sign b {
-    font-size: 14px;
+    font-size: 16px;
   }
   .sk-sign small {
-    font-size: 13px;
+    font-size: 16px;
   }
 }
 @media (max-width: 350px) {
   .sk-sign b {
-    font-size: 15px;
+    font-size: 16px;
   }
   .sk-sign {
     padding-inline: 5px;
   }
   .sk-pick button {
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

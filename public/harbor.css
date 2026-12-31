@@ -310,6 +310,8 @@
 }
 #harbor .next-work {
   background: #fff9e1;
+  margin-inline: -8px;
+  padding-inline: 8px;
 }
 #harbor .festival {
   background: #174c63;
@@ -487,7 +489,7 @@ main.moon .fire {
   #harbor .sea-row button {
     min-width: 76px;
     font-size: 18px;
-    padding: 6px 6px 8px;
+    padding: 7px 9px 10px;
   }
   #harbor .sea-row > canvas {
     width: 14vw;

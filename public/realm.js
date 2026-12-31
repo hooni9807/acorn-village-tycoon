@@ -569,7 +569,8 @@ window.Realm = (() => {
         box.append(Art.icon(k))
         const text = el(box, 'div')
         el(text, 'b', '', window.trailItems[k])
-        el(text, 'small', '', '보유 ' + bag(k) + ' · ' + n + '/' + limit)
+        el(text, 'small', '', '보유 ' + bag(k))
+        el(text, 'small', '', '오늘 ' + n + '/' + limit)
         button(box, 'green', price + '골드에 팔기', () => {
           if (sellTo(k)) trade(k)
         }, bag(k) > 0 && n < limit).ariaLabel = window.trailItems[k] + ' ' + price + '골드에 팔기'

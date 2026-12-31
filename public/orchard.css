@@ -321,7 +321,7 @@
   }
 }
 #orchard .grove-grid small {
-  font-size: 0.72em;
+  font-size: max(16px, 0.72em);
 }
 #honors .grove-banner {
   background-image:
@@ -424,7 +424,7 @@
   background: #fff6da;
 }
 #honors .honor-row small {
-  font-size: 0.79em;
+  font-size: max(16px, 0.79em);
   color: #765134;
 }
 .honor-row.won {
@@ -464,7 +464,7 @@
   bottom: 21%;
   width: max-content;
   max-width: 96%;
-  padding: 10px 14px;
+  padding: 11px 18px;
   border-radius: 13px;
   background: #193c4f;
   border: 3px solid #ffd460;
@@ -503,7 +503,7 @@
     padding: 5px 7px 8px;
   }
   #honors .honor-row button {
-    padding: 6px 5px 8px;
+    padding: 6px 8px 9px;
   }
   #honors .grove-body {
     gap: 8px;
@@ -570,4 +570,7 @@
   #honors .honor-tabs button {
     padding: 6px 0;
   }
+}
+#orchard .grove-pair small {
+  font-size: max(16px, 0.84em);
 }

@@ -665,7 +665,7 @@
   background: var(--tone);
   border: 1.5px solid #fff8;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.2;
   white-space: nowrap;
   text-shadow: 0 1px #0006;
@@ -1004,8 +1004,8 @@
 }
 .la-menu .m-fight { --type: #c9412f; }
 .la-menu .m-guard { --type: #2f76a8; }
-.la-menu .m-bag { --type: #a9701c; }
-.la-menu .m-cheer { --type: #35834f; }
+.la-menu .m-bag { --type: #94610f; }
+.la-menu .m-cheer { --type: #2b7543; }
 .la-aim {
   display: flex;
   flex-wrap: wrap;
@@ -1069,7 +1069,7 @@
   top: 5px;
   right: 9px;
   font-style: normal;
-  font-size: 15px;
+  font-size: 16px;
   opacity: 0.75;
 }
 .la-command .la-back {
@@ -1209,7 +1209,7 @@
     font-size: 18px;
   }
   .la-moves small {
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 @container (max-height: 290px) {
@@ -1294,5 +1294,21 @@
 @media (prefers-reduced-motion: reduce) {
   .la-beast.guardian .monster {
     animation: none;
+  }
+}
+/* 좁은 화면에서는 보상 글자가 낱말마다 끊기지 않게 그림을 위로 올린다. */
+@media (max-width: 420px) {
+  .la-need {
+    grid-template-columns: 1fr 1.3fr;
+    gap: 7px;
+  }
+  .la-need > div {
+    padding-inline: 10px;
+  }
+  .la-need > .la-gift {
+    gap: 6px;
+  }
+  .la-need b {
+    font-size: 19px;
   }
 }

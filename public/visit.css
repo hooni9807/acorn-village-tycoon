@@ -22,8 +22,8 @@
   color: #fff;
   border-bottom: var(--rim);
   background:
-    radial-gradient(ellipse 60px 17px at 72% 80%, #fff9 98%, transparent),
-    radial-gradient(ellipse 42px 14px at 62% 88%, #fff9 98%, transparent),
+    radial-gradient(ellipse 60px 17px at 86% 96%, #fff9 98%, transparent),
+    radial-gradient(ellipse 42px 14px at 74% 100%, #fff9 98%, transparent),
     linear-gradient(#2f8fc4, #7accdf);
 }
 .vi-hero canvas {
@@ -190,7 +190,7 @@
   height: 36px;
 }
 .vi-fruits small {
-  font-size: 15px;
+  font-size: 16px;
 }
 .vi-yet .vi-fruit {
   filter: brightness(0) opacity(0.22);
@@ -272,7 +272,7 @@
   display: block;
   width: max-content;
   margin: -14px auto 0;
-  padding: 3px 14px 6px;
+  padding: 5px 15px;
   border: 3px solid var(--ink);
   border-radius: 15px;
   font-size: 25px;
@@ -429,9 +429,9 @@
   width: max-content;
   margin: -4px 0 0 50%;
   translate: -50%;
-  padding: 1px 12px 4px;
+  padding: 4px 13px;
   border-radius: 14px;
-  font-size: 23px;
+  font-size: 25px;
   line-height: 1.15;
   white-space: nowrap;
   color: #fff;
@@ -495,7 +495,7 @@
   width: max-content;
   max-width: 92%;
   margin: 0 0 12px;
-  padding: 9px 18px 12px;
+  padding: 10px 18px;
   border: 3px solid var(--ink);
   border-radius: 20px;
   font-size: 19px;
@@ -604,7 +604,7 @@
   height: 36px;
 }
 .vi-goods small {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 /* 열기구 */
@@ -786,4 +786,14 @@
 }
 .vi-walker > .ch-sticker svg {
   width: 110px;
+}
+/* 새 소식 표시는 버튼 글자를 가리지 않게 모서리 밖에 둔다. */
+.vi-line button > .dot {
+  top: -13px;
+  right: -11px;
+}
+/* 농장 그림은 화면에 맞춰 줄어드므로 이름표는 그만큼 크게 적는다. */
+.vi-walker .name-tag :is(b, i) {
+  padding: 4px 12px;
+  font-size: 25px;
 }

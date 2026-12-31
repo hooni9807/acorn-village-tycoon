@@ -210,8 +210,8 @@
     font-size: min(7.2vw, 39px);
   }
   #day {
-    padding-inline: 4px;
-    font-size: min(4vw, 20px);
+    padding-inline: 6px;
+    font-size: clamp(16px, 4vw, 20px);
   }
   #day canvas {
     width: 15px;
@@ -219,7 +219,7 @@
 }
 @media (max-width: 365px) {
   .title {
-    font-size: 6.75vw;
+    font-size: 6.2vw;
   }
   .tools {
     gap: 3px;
@@ -280,7 +280,7 @@
     width: min(95%, 330px);
     height: 46px;
     min-height: 42px;
-    font-size: 15px;
+    font-size: 16px;
   }
   #login-info,
   #trial {

@@ -177,7 +177,7 @@
   translate: -50% 0;
   white-space: nowrap;
   line-height: 1.05;
-  font-size: 15px;
+  font-size: 16px;
   background: #322130de;
   border-radius: 11px;
   padding: 3px 7px;
@@ -231,12 +231,12 @@
 }
 @media (max-width: 490px) {
   #party .activities button {
-    padding: 9px 4px;
+    padding: 9px 7px;
     font-size: clamp(16px, 5vw, 21px);
     gap: 4px;
   }
   #party .activities small {
-    font-size: clamp(13px, 3.9vw, 16px);
+    font-size: 16px;
   }
   #party .member .actor {
     width: 100%;
@@ -246,7 +246,7 @@
     font-size: 17px;
   }
   #party .walker small {
-    font-size: 13px;
+    font-size: 16px;
     padding: 2px 4px;
   }
 }
@@ -430,6 +430,7 @@
   word-break: keep-all;
 }
 #party :is(.start-room, .ready-up) {
+  margin-top: 10px;
   width: 100%;
   margin-bottom: 5px;
 }
@@ -444,7 +445,7 @@
     padding: 12px 4px;
   }
   #party .solo-choices small {
-    font-size: clamp(13px, 3.7vw, 17px);
+    font-size: 16px;
   }
   #party .room-heading h3 {
     font-size: clamp(19px, 5vw, 22px);
@@ -459,17 +460,17 @@
     padding: 10px 6px;
   }
   #party .assembly small {
-    font-size: 15px;
+    font-size: 16px;
   }
   .assembly span {
     font-size: 17px;
     padding: 5px 6px;
   }
   .party-seat {
-    font-size: clamp(15px, 4.1vw, 19px);
+    font-size: clamp(16px, 4.1vw, 19px);
   }
   #party .party-seat small {
-    font-size: clamp(13px, 3.6vw, 16px);
+    font-size: 16px;
     padding: 3px 6px;
   }
   #party .team-hint {
@@ -488,7 +489,7 @@
     padding: 8px 4px;
   }
   #party .room-row small {
-    font-size: 15px;
+    font-size: 16px;
   }
   .enter-label {
     padding: 6px 8px;

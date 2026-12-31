@@ -133,7 +133,7 @@
   bottom: 5px;
 }
 .ar-doll > .name-tag :is(b, i) {
-  font-size: 13px;
+  font-size: 16px;
 }
 .ar-doll .actor {
   width: min(128px, 96%);
@@ -886,7 +886,7 @@ main #to-vault {
   min-width: 60px;
   padding: 4px 10px 8px;
   color: #fff;
-  background: #2f8a5f;
+  background: #27794f;
   box-shadow: inset 0 -4px #1c6244, 0 3px var(--ink);
 }
 .ar-goods button {
@@ -902,4 +902,13 @@ main #to-vault {
 }
 .ar-parts button small {
   white-space: normal;
+}
+/* 누운 화면에서는 착용 칸을 줄여 아래 목록까지 한눈에 보인다. */
+@media (min-width: 600px) and (max-width: 860px) {
+  .ar-stage {
+    grid-template-rows: repeat(2, 72px);
+    grid-template-columns: repeat(2, 72px) 150px repeat(2, 72px);
+    justify-content: center;
+    gap: 8px;
+  }
 }

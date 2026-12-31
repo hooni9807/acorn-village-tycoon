@@ -402,7 +402,7 @@
   .quests button,
   aside button {
     gap: 3px;
-    padding-inline: min(1vw, 7px);
+    padding-inline: 8px;
     font-size: min(4.2vw, 20px);
   }
 }
@@ -485,8 +485,8 @@
   }
   #raid .options button {
     font-size: 18px;
-    padding: 6px 5px;
-    min-height: 36px;
+    padding: 6px 9px 9px;
+    min-height: 40px;
   }
   #raid .gear-picker,
   #raid .odds {
@@ -551,8 +551,8 @@
 @media (max-width: 365px) {
   .quests button,
   aside button {
-    font-size: 3.9vw;
-    padding-inline: 0.9vw;
+    font-size: 16px;
+    padding-inline: 6px;
     gap: 2px;
   }
   #raid .raid-nav .equipment {
@@ -562,10 +562,10 @@
     font-size: 16px;
   }
   #raid .worn small{
-    font-size: 14px;
+    font-size: 16px;
   }
   #raid .raid-head h2 {
-    font-size: 21px;
+    font-size: 24px;
   }
   #raid .raid-wallet {
     font-size: 17px;

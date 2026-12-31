@@ -292,7 +292,7 @@
   border: 2px solid var(--ink);
   border-radius: 50%;
   font-style: normal;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1;
   background: #ffd34f;
 }
@@ -428,7 +428,7 @@
   .stamp-card .stamp {
     width: 46px;
     height: 46px;
-    font-size: 13px;
+    font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
