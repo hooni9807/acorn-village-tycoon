@@ -2,7 +2,11 @@
   font-family: Jua;
   src: url(jua.woff2) format('woff2');
   font-display: swap;
-  size-adjust: 74%;
+  /* 글자가 버튼 한가운데에 오도록 획의 중심을 줄의 중심에 맞춘다. */
+  size-adjust: 78%;
+  ascent-override: 87%;
+  descent-override: 13%;
+  line-gap-override: 0%;
 }
 :root {
   --ink: #512b22;
@@ -31,6 +35,8 @@ body {
   user-select: none;
   color: var(--ink);
   background: #81b455;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 main {
   position: relative;
@@ -99,7 +105,7 @@ dialog,
   font: inherit;
 }
 button {
-  padding: 8px 13px;
+  padding: 7px 13px 10px;
   cursor: pointer;
   transition:
     transform 0.14s,
@@ -756,7 +762,7 @@ footer button:last-child {
     gap: 4px;
   }
   #day {
-    font-size: 15px;
+    font-size: 16px;
     padding: 1px 5px 5px;
   }
   #day canvas {
@@ -788,7 +794,7 @@ footer button:last-child {
   }
   #lots button span,
   .plot span {
-    padding: 1px 6px;
+    padding: 2px 9px;
     font-size: 16px;
     gap: 2px;
   }
@@ -805,7 +811,7 @@ footer button:last-child {
   .quests button {
     font-size: 17px;
     border-radius: 10px;
-    padding: 4px 5px;
+    padding: 5px 6px 8px;
     min-width: 66px;
   }
   aside canvas,
@@ -837,7 +843,7 @@ footer button:last-child {
 }
 @media (max-width: 365px) and (orientation: portrait) {
   .title {
-    font-size: 7.2vw;
+    font-size: 6.2vw;
   }
   .tools button {
     width: 30px;
@@ -846,7 +852,7 @@ footer button:last-child {
     gap: 2vw;
   }
   #day {
-    font-size: 15px;
+    font-size: 16px;
     padding: 2px 5px 6px;
   }
   #day canvas {
@@ -864,7 +870,7 @@ footer button:last-child {
     width: min(95%, 18dvh);
   }
   .plot.lock span {
-    padding-inline: 4px;
+    padding-inline: 6px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -103,7 +103,7 @@
   gap: 12px;
   padding: 12px 12px 14px;
   color: #fff;
-  background: radial-gradient(circle at 46px 50%, #ffe28a66, #ffe28a00 74px), linear-gradient(#2c8178, #17564f);
+  background: radial-gradient(circle at 46px 50%, #ffe28a55, #ffe28a00 74px), linear-gradient(#236c62, #17564f);
   border-bottom: 3px solid #4a2316;
   text-align: left;
 }
@@ -223,7 +223,7 @@
   border-radius: 10px;
   color: #fff;
   background: #a1512c;
-  font-size: 14px;
+  font-size: 16px;
   font-style: normal;
   vertical-align: 2px;
 }
@@ -312,7 +312,7 @@ body:has(.journey, #blocked[open], #gate[open], #finder[open], #lair .la-field) 
   border-radius: 10px;
   color: #fff;
   background: #8a4a2b;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 400;
   line-height: 1.1;
   white-space: nowrap;
@@ -344,7 +344,7 @@ body:has(.journey, #blocked[open], #gate[open], #finder[open], #lair .la-field) 
 }
 .fd-card small {
   padding-right: 2px;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.15;
 }
 .fd-card strong {
@@ -406,7 +406,7 @@ body:has(.journey, #blocked[open], #gate[open], #finder[open], #lair .la-field) 
   min-width: 18px;
   padding: 1px 4px 2px;
   background: #a1512c;
-  font-size: 13px;
+  font-size: 16px;
   font-style: normal;
   line-height: 1.1;
   text-align: center;

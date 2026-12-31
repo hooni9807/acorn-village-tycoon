@@ -327,7 +327,8 @@ window.Awards = (() => {
         const friends = fresh.map((b) => Actors.reward(b[0])).filter(Boolean)
         announce(
           '새 칭호 · ' +
-            fresh.map((b) => b[1]).join(', ') +
+            fresh[0][1] +
+            (fresh.length > 1 ? ' 외 ' + (fresh.length - 1) + '개' : '') +
             '   /   ' +
             (friends.length ? friends.join(', ') + ' 캐릭터 해금' : '경영에서 달기'),
         )

@@ -80,8 +80,8 @@ main footer .friends-icon canvas:last-child {
   transform: translateY(5%);
 }
 main footer button .dot {
-  top: 1px;
-  right: 6%;
+  top: -6px;
+  right: 1%;
   font-size: 19px;
   min-width: 21px;
   padding: 1px 3px;
@@ -168,6 +168,7 @@ main footer #to-party.joined {
     font-size: clamp(16px, 4.9vw, 24px);
     gap: 3px;
     border-radius: 13px;
+    padding-bottom: 5px;
   }
   main footer canvas,
   main footer .friends-icon {
@@ -217,4 +218,12 @@ main footer .friends-icon canvas:first-child {
 }
 main footer .friends-icon canvas:last-child {
   transform: translateY(10%);
+}
+/* 숫자 표시는 글자를 덮지 않게 단추 모서리에 걸친다. */
+@media (max-height: 600px) and (orientation: landscape) {
+  main footer button .dot {
+    top: -9px;
+    right: -2px;
+    font-size: 16px;
+  }
 }

@@ -380,7 +380,7 @@
   .card-label small,
   .fair-here,
   .fair-wins {
-    font-size: 15px;
+    font-size: 16px;
   }
   .card-label:after {
     right: 5%;
@@ -440,7 +440,7 @@
   margin: 10px auto 12px;
 }
 #party .party-content:has(.fair-head) .member small {
-  font-size: 15px;
+  font-size: 16px;
 }
 @media (max-height: 800px) and (min-width: 521px) {
   .fair-card .fair-scene {

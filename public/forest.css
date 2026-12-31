@@ -309,13 +309,13 @@
   }
   #forest .line button {
     font-size: 21px;
-    padding-inline: 7px;
+    padding-inline: 10px;
   }
   #forest p {
     font-size: 22px;
   }
   #forest .bar {
-    padding: 10px 8px 13px;
+    padding: 10px 12px 13px;
     font-size: 24px;
   }
   #forest .bar span {
@@ -325,7 +325,7 @@
     font-size: 26px;
   }
   #forest .flex {
-    gap: 6px;
+    gap: 4px;
   }
   #forest small {
     font-size: 18px;
@@ -370,6 +370,7 @@
 }
 #forest .cta {
   white-space: nowrap;
+  padding: 9px 22px 14px;
 }
 #forest .line button {
   white-space: nowrap;
@@ -392,7 +393,7 @@ body:has(#forest[open]) .fire {
   #forest .line button {
     font-size: 19px;
     min-height: 39px;
-    padding-inline: 6px;
+    padding-inline: 9px;
   }
   #forest .line small {
     font-size: 17px;
@@ -413,13 +414,13 @@ body:has(#forest[open]) .fire {
 }
 @media (max-width: 360px) {
   #forest .bar {
-    font-size: 19px;
+    font-size: 22px;
   }
   #forest .bar span {
     font-size: 17px;
   }
   #forest .bar button {
-    padding-inline: 5px;
+    padding-inline: 8px;
     font-size: 18px;
   }
   #forest .line {
@@ -430,7 +431,7 @@ body:has(#forest[open]) .fire {
   }
   #forest .line button {
     font-size: 18px;
-    padding-inline: 5px;
+    padding-inline: 8px;
   }
 }
 /* 요리와 복원에 드는 재료 */
@@ -439,4 +440,14 @@ body:has(#forest[open]) .fire {
   margin-top: 4px;
   color: var(--quiet);
   font-size: 18px;
+}
+#forest .page > small:last-of-type,
+#forest .line + small {
+  margin-top: 12px;
+}
+@media (max-width: 400px) {
+  #forest .flex button {
+    font-size: 19px;
+    padding-inline: 9px;
+  }
 }

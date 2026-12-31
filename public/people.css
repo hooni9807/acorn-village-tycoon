@@ -22,12 +22,12 @@
 }
 .sheet-actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
   gap: 8px;
 }
 .sheet-actions button {
   min-height: 46px;
-  padding-inline: 4px;
+  padding-inline: 7px;
   font-size: 20px;
 }
 #status,
@@ -68,7 +68,7 @@
   justify-items: center;
 }
 #to-status small {
-  font-size: 0.78em;
+  font-size: max(16px, 0.78em);
   line-height: 1.1;
   color: #12594c;
   white-space: nowrap;
@@ -205,7 +205,7 @@
 }
 .stat-tiles > div:last-child {
   border-color: #7a4a14;
-  background: linear-gradient(140deg, #a8691f, #7a4513);
+  background: linear-gradient(140deg, #8a5315, #6b3b0e);
   box-shadow: 0 3px #54300e;
 }
 .stat-tiles canvas {
@@ -485,9 +485,7 @@
   gap: 7px;
 }
 .pal-name b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 .pal-name span {
   font-size: 17px;
@@ -704,8 +702,9 @@
   min-width: 0;
 }
 .rest-up button {
-  min-width: 96px;
+  min-width: 88px;
   min-height: 44px;
+  padding-block: 7px 11px;
 }
 
 /* 세로 화면에서는 기존 버튼 아래 둘째 줄에 놓는다. */
@@ -767,7 +766,7 @@
   flex: none;
   padding: 1px 8px 2px;
   border-radius: 12px;
-  font-size: 15px;
+  font-size: 16px;
   font-style: normal;
   color: #fff;
   background: #a8521f;
@@ -1023,7 +1022,7 @@
     letter-spacing: 0.03em;
   }
   .sheet .facts dt {
-    font-size: 15px;
+    font-size: 16px;
   }
   .sheet .facts dd {
     font-size: 18px;
@@ -1129,7 +1128,7 @@
   border: 2px solid #14304d;
   border-radius: 18px;
   color: #fff6d2;
-  background: radial-gradient(circle at 12% 20%, #3d6c9a, #1f4568 55%, #17324f);
+  background: radial-gradient(circle at 12% 20%, #315a83, #1f4568 55%, #17324f);
   box-shadow: 0 3px #0e2238;
 }
 #honors .feat-summary small {
@@ -1153,7 +1152,7 @@
   color: #ffe58d;
 }
 #honors .feat-ring small {
-  font-size: 0.72em;
+  font-size: max(16px, 0.72em);
 }
 .feat-grades {
   display: flex;
@@ -1227,7 +1226,7 @@
 .feat-medals {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
+  gap: 4px;
 }
 #honors .feat-medal,
 #admin .feat-medal {
@@ -1244,8 +1243,9 @@
   box-shadow: none;
 }
 #honors .feat-medal small {
-  font-size: 15px;
+  font-size: 16px;
   color: inherit;
+  letter-spacing: -0.03em;
 }
 :is(#honors, #admin) .feat-medal:not(.won) .medal {
   filter: grayscale(1);
@@ -1289,9 +1289,9 @@
 }
 .feat-detail span {
   flex: none;
-  padding: 0 9px 1px;
+  padding: 2px 10px;
   border-radius: 12px;
-  font-size: 0.74em;
+  font-size: max(16px, 0.74em);
   color: #fff;
   background: #7d5a3c;
 }
@@ -1320,7 +1320,7 @@
   white-space: normal;
 }
 #admin .admin-title small {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.2;
 }
 #admin .admin-title.won {
@@ -1365,7 +1365,7 @@
 }
 .admin-feat > span small {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
 }
 #admin :is(.feat-medal, .admin-title).changed {
   border-color: #e08a1a;
@@ -1404,5 +1404,40 @@
 @media (prefers-reduced-motion: reduce) {
   .won .grade-4 svg {
     animation: none;
+  }
+}
+/* 좁은 화면에서는 얼굴과 이름을 넓게 두고 버튼을 아래 줄에 놓는다. */
+@media (max-width: 400px) {
+  .pal {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pal.asking .pal-actions {
+    width: 100%;
+  }
+  .pal.asking .pal-actions button {
+    flex: 1;
+  }
+  .pal:not(.asking) .pal-actions {
+    margin-left: auto;
+  }
+}
+#player-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 400px) {
+  .rest-up {
+    gap: 9px;
+    padding-inline: 9px;
+  }
+  .rest-up svg {
+    width: 38px;
+  }
+  .rest-up > div {
+    font-size: 21px;
+  }
+  .rest-up button {
+    min-width: 78px;
+    padding-inline: 9px;
   }
 }

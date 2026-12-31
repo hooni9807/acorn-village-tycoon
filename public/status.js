@@ -140,7 +140,7 @@ window.Status = (() => {
     const tiles = el(body, 'dl', 'stat-tiles')
     for (const [icon, name, value, unit, note] of [
       [1, '초당 도토리', per(v.flow.second), '개', v.reap ? '모든 밭 자동 수확 중' : v.mori ? '모리가 자동 수확 중' : '직접 수확할 때 평균'],
-      [0, '초당 손님 수입', per(v.gold), '골드', '손님 ' + (visitGap() / 1000).toFixed(1) + '초마다'],
+      [0, '초당 수입', per(v.gold), '골드', '손님 ' + (visitGap() / 1000).toFixed(1) + '초마다'],
     ]) {
       const tile = el(tiles, 'div')
       tile.append(Paint.item(icon))
