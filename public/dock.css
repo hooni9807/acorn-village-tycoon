@@ -54,7 +54,7 @@ main footer button[aria-current='location']:after {
   transform: rotate(45deg);
   border-radius: 3px;
 }
-main footer button:nth-child(4):before {
+main footer button:nth-child(3):before {
   content: '';
   position: absolute;
   left: 0;
@@ -198,6 +198,7 @@ main footer #to-party.joined {
   main footer button:first-child {
     flex-direction: row;
     gap: 4px;
+    min-height: 40px;
     font-size: 20px;
     border-radius: 10px;
   }

@@ -60,7 +60,20 @@ export async function farms(notify) {
         own.gifts.a = { item: 'berry', n: 1, name, at: Date.now() }
         own.book.a = { name, icon, wear, note: 0, at: Date.now() }
         tell(me)
+        // 손님은 농장을 천천히 돌아다닌다.
+        const path = [[300, 800, 'walk'], [300, 800, 'water'], [560, 990, 'walk'], [700, 820, 'walk'], [700, 820, 'wave'], [420, 960, 'walk']]
+        let n = 0
+        setInterval(() => {
+          const [x, y, act] = path[n++ % path.length]
+          Object.assign(own.guests.a, { x, y, act, step: own.guests.a.step + 1, at: Date.now() })
+          tell(me)
+        }, 3000)
       }, 9000)
+    },
+    async host(look) {
+      if (trip?.host === me) return
+      if (look) own.guests[me] = { ...look, at: Date.now() }
+      else delete own.guests[me]
     },
     browse() {},
     peek: async (peer) => (world[peer]?.home?.gate ? structuredClone(world[peer].home) : null),

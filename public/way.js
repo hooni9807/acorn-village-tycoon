@@ -66,16 +66,16 @@ window.Way = (() => {
     { key: 'tales', name: '세계수', bg: 'trail', art: () => html($('#to-tales .tales-art').innerHTML), gives: '출석 도장과 특별 손님 도감', needs: [level(3)], used: () => S.tales.stamps > 0 || S.tales.leaves > 0 || S.tales.cycles > 0 },
     { key: 'cafe', name: '도토리 카페', bg: 'friends', art: () => Paint.shop(3), gives: '도토리 음료와 단골손님', needs: [orders(4)], used: () => S.cafe.served > 0 },
     { key: 'port', name: '별빛 항구', bg: 'port', art: () => Paint.portIcon(4), gives: '섬 항해와 동물 친구', needs: [level(4), orders(5)], used: () => sum(S.harbor.trips) > 0 || S.harbor.voyages.some(Boolean) || S.harbor.games > 0 },
-    { key: 'crystal', name: '수정골', bg: 'cave', art: () => Realm.pic('gate'), gives: '여행 마차, 수정 동굴 던전, 반짝 광산', needs: [level(5), trips(1)], used: () => S.realm.best > 0 },
+    { key: 'crystal', name: '수정골', bg: 'cave', art: () => Realm.pic('gate'), gives: '수정 동굴 던전, 반짝 광산', needs: [level(5), trips(1)], used: () => S.realm.best > 0 },
     { key: 'ember', name: '용바위 마을', bg: 'raid', art: () => beast(4), gives: '보스 토벌, 보스 원정, 대장간', needs: [floor(4)], used: () => Object.keys(S.raid.items).length > 0 || S.raid.progress.some((p) => p.trips) },
     { key: 'moon', name: '달빛 마을', bg: 'tales', art: () => Paint.portIcon(3), gives: '달빛 야시장과 별점 천막', needs: [boss(1)], used: () => !!S.realm.market || !!S.realm.card },
     { key: 'snow', name: '눈꽃 마을', bg: 'snow', art: () => Paint.portIcon(5, true), gives: '눈썰매 언덕과 노천 온천', needs: [floor(6)], used: () => S.realm.sled.best > 0 || S.realm.spa > 0 },
     { key: 'legend', name: '전설의 숲지기', bg: 'raid', art: () => Raid.badge(11), gives: '모든 길을 걸은 숲지기의 증표', needs: [clear(), boss(5)] },
   ]
   const chapters = { farm: ['1장', '농장을 일구다'], crystal: ['2장', '마차를 타고 멀리'], legend: ['3장', '숲의 전설'] }
-  // 갈림길의 장소 이름과 여는 단계
+  // 지도의 장소 이름과 여는 단계
   const doors = {
-    staff: 'staff', album: 'album', cafe: 'cafe', tales: 'tales', port: 'port', world: 'crystal',
+    staff: 'staff', album: 'album', cafe: 'cafe', tales: 'tales', port: 'port',
     crystal: 'crystal', dungeon: 'crystal', mine: 'crystal',
     ember: 'ember', raid: 'ember', smith: 'ember', lair: 'ember',
     moon: 'moon', market: 'moon', fortune: 'moon',
@@ -157,17 +157,11 @@ window.Way = (() => {
     }
     return b
   }
-  // 새로 열린 장소가 있는 지도로 데려간다.
-  const maps = { tales: 0, port: 0, staff: 1, album: 1, cafe: 1, crystal: 2, ember: 2, moon: 2, snow: 2 }
+  // 새로 열린 장소가 있는 마을을 지도에서 펼쳐 보여 준다.
   function visit(key) {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close())
     if (key === 'farm') return moveTo(false)
-    window.Roads.enter()
-    window.Roads.show(maps[key] ?? 2)
-    const spot = document.querySelector(`[data-road="${key}"]`)
-    spot?.focus({ preventScroll: true })
-    spot?.classList.add('glow')
-    setTimeout(() => spot?.classList.remove('glow'), 3200)
+    window.Minimap.show(key)
   }
 
   // ── 잠긴 장소를 눌렀을 때와 새 길이 열렸을 때 ──────
@@ -346,7 +340,7 @@ window.Way = (() => {
   tracker.onclick = () => (window.Story.track() ? window.Story.show() : show())
   main.append(tracker)
 
-  // 갈림길의 장소마다 자물쇠와 조건을 붙인다.
+  // 지도의 장소마다 자물쇠와 조건을 붙인다.
   const spots = Object.entries(doors).map(([road, key]) => {
     const b = document.querySelector(`[data-road="${road}"]`)
     const veil = document.createElement('span')

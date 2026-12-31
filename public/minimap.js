@@ -1,4 +1,4 @@
-// 미니맵. 마을과 농장, 갈림길의 장소를 한 장의 섬 지도에 모으고 누르면 바로 데려간다.
+// 지도. 첫 장에는 모든 장소를 섬 한 장에 모으고, 좌우로 넘기면 마을을 하나씩 펼친다. 장소를 누르면 바로 데려간다.
 window.Minimap = (() => {
   const panel = $('#minimap')
   // 장소 위치(%)는 [세로 화면, 가로 화면] 순서다. 이름은 지도에 들어가게 줄여 쓴다.
@@ -14,7 +14,6 @@ window.Minimap = (() => {
     trail: ['탐험 숲길', [37.5, 61.5], [44, 19]],
     tales: ['세계수', [62.5, 61.5], [56, 19]],
     rest: ['창고', [87, 61.5], [68, 19]],
-    world: ['여행 마차', [50, 47.5], [50, 39]],
     sled: ['눈썰매', [13, 11.5], [7.5, 21]],
     spa: ['온천', [37, 11.5], [19.5, 21]],
     dungeon: ['던전', [63, 11.5], [80.5, 21]],
@@ -25,12 +24,12 @@ window.Minimap = (() => {
     smith: ['대장간', [87, 33], [92.5, 71]],
     lair: ['보스 원정', [82, 47.5], [86.5, 89]],
   }
-  // 땅: [갈림길 번호, 이름표 위치, 땅의 가운데와 반지름, 땅 색 둘]
+  // 땅: [장소 묶음 번호, 이름표 위치, 땅의 가운데와 반지름, 땅 색 둘]
   const lands = {
-    snow: [5, [[25, 3], [13.5, 5]], [[24, 11, 27, 11.5], [12, 25, 16, 29]], '#f3f9ff', '#bcd4ec'],
-    crystal: [3, [[75, 3], [86.5, 5]], [[76, 11, 27, 11.5], [88, 25, 16, 29]], '#b9bff0', '#7f87cf'],
-    moon: [4, [[25, 24.5], [13.5, 53.5]], [[24, 33, 27, 10.5], [12, 74, 16, 26]], '#a08bd6', '#6a56a6'],
-    ember: [6, [[75, 24.5], [86.5, 53.5]], [[76, 38, 27, 15.5], [88, 76, 16, 28]], '#eda274', '#b65b45'],
+    snow: [4, [[25, 3], [13.5, 5]], [[24, 11, 27, 11.5], [12, 25, 16, 29]], '#f3f9ff', '#bcd4ec'],
+    crystal: [2, [[75, 3], [86.5, 5]], [[76, 11, 27, 11.5], [88, 25, 16, 29]], '#b9bff0', '#7f87cf'],
+    moon: [3, [[25, 24.5], [13.5, 53.5]], [[24, 33, 27, 10.5], [12, 74, 16, 26]], '#a08bd6', '#6a56a6'],
+    ember: [5, [[75, 24.5], [86.5, 53.5]], [[76, 38, 27, 15.5], [88, 76, 16, 28]], '#eda274', '#b65b45'],
     wood: [0, [[17, 53], [50, 4.5]], [[50, 59, 52, 13], [50, 23, 26, 25]], '#8ccb4e', '#5a9c35'],
     alley: [1, [[50, 72], [50, 53.5]], [[50, 85, 52, 16], [50, 77, 27, 27]], '#cdeb8f', '#96c65a'],
   }
@@ -39,15 +38,15 @@ window.Minimap = (() => {
     ['town', 'cafe', 'farm'],
     ['cafe', '@alley', 'staff', 'hall'],
     ['@alley', 'album', 'friends'],
-    ['@alley', '@wood', 'world'],
+    ['@alley', '@wood', '@hub'],
     ['port', 'trail', '@wood', 'tales', 'rest'],
-    ['world', 'fortune', 'market'],
-    ['world', 'raid', 'smith', 'lair'],
+    ['@hub', 'fortune', 'market'],
+    ['@hub', 'raid', 'smith', 'lair'],
     ['fortune', 'spa', 'sled'],
     ['raid', 'dungeon', 'mine'],
   ]
-  // 갈림길 가운데의 길목
-  const joints = { '@alley': [[50, 76], [50, 74]], '@wood': [[50, 60], [50, 30]] }
+  // 땅 가운데의 길목
+  const joints = { '@hub': [[50, 47.5], [50, 39]], '@alley': [[50, 76], [50, 74]], '@wood': [[50, 60], [50, 30]] }
   const picture = (src) => Object.assign(new Image(), { src, onload: () => panel.open && paint() })
   const grass = picture('art/roads/grass.webp'),
     oak = picture('art/roads/oak.webp')
@@ -62,13 +61,22 @@ window.Minimap = (() => {
     parent.append(e)
     return e
   }
-  // 갈림길의 장소를 이름으로 찾는다.
+  // 좌우로 넘기는 마을: [땅, 배경, 배경 위치, 한 줄 소개, 만나는 주민]
+  const villages = [
+    ['alley', 'town', 'center 40%', '집과 가게, 이웃이 모인 곳', { icon: 1, wear: '231' }],
+    ['wood', 'trail', 'center 62%', '재료를 모으고 항해를 떠나는 곳', { icon: 8, wear: '130' }],
+    ['snow', 'snow', 'center 74%', '', { icon: 9, wear: '130' }],
+    ['crystal', 'cave', 'center 66%', '', { icon: 7, wear: '421' }],
+    ['moon', 'tales', 'center 40%', '', { icon: 6, wear: '432' }],
+    ['ember', 'raid', 'center 34%', '', { icon: 2, wear: '103' }],
+  ]
+  // 장소를 이름으로 찾는다.
   const find = (key) => {
-    const area = Roads.junctions.findIndex(({ spots }, i) => i !== 2 && spots[key])
+    const area = Roads.junctions.findIndex(({ spots }) => spots[key])
     return area < 0 ? null : { area, b: Roads.junctions[area].spots[key][0], name: Roads.junctions[area].spots[key][1] }
   }
-  const here = () => (Roads.open() ? (Roads.place() === 2 ? 'world' : '@' + Roads.names[Roads.place()]) : view ? 'town' : 'farm')
-  let board, ground, me, line, side, moving
+  const here = () => (view ? 'town' : 'farm')
+  let board, ground, me, line, side, pager, tabs, sheet = 0, turning
 
   const at = (key) => (spots[key] ? spots[key][1 + side] : joints[key][side])
 
@@ -233,123 +241,213 @@ window.Minimap = (() => {
     // 자리 잡기
     board.querySelectorAll('[data-spot]').forEach((b) => put(b, at(b.dataset.spot)))
     board.querySelectorAll('[data-land]').forEach((b) => put(b, lands[b.dataset.land][1][side]))
-    if (!moving) stand(here())
+    put(me, at(here()))
   }
   const put = (e, [x, y]) => {
     e.style.left = x + '%'
     e.style.top = y + '%'
   }
-  // 내 캐릭터는 장소 그림의 왼쪽 어깨에, 갈림길에서는 이름표 옆에 선다.
-  function stand(key) {
-    const land = key[0] === '@' && lands[key.slice(1)]
-    put(me, land ? land[1][side] : at(key))
-    me.classList.toggle('mm-on-land', !!land)
-  }
 
   // ── 이동 ─────────────────────────────────
-  async function travel(key, area) {
-    if (moving) return
-    const place = !area && find(key)
+  function travel(key) {
+    const place = find(key)
     // 잠긴 곳은 지도를 연 채로 여는 조건을 알려 준다.
     if (place && Way.shut(place.b)) return place.b.click()
-    if (area && Way.locked(key)) return document.querySelector(`#roads [data-road="${key}"]`).click()
-    moving = true
-    if (!Paint.still.matches) {
-      board.classList.add('mm-moving')
-      stand(area ? '@' + key : key)
-      await new Promise((done) => setTimeout(done, 520))
-    }
-    moving = false
-    // 가는 사이 창을 닫았다면 따라가지 않는다.
-    if (!panel.open) return
+    if (!place && key === here()) return panel.close()
     panel.close()
     beep()
-    if (area) Roads.jump(lands[key][0])
-    else if (place) Roads.jump(place.area, key)
-    else moveTo(key === 'town')
+    Roads.go(key, () => (place ? Roads.jump(place.area, key) : moveTo(key === 'town')))
   }
 
   // ── 화면 ─────────────────────────────────
-  const plain = '가고 싶은 곳을 누르면 바로 이동해요'
+  const plain = '누르면 바로 가요 · 옆으로 넘기면 마을별로 봐요'
   function describe(b) {
     line.textContent = b?.dataset.about || plain
   }
-  function build() {
-    panel.replaceChildren()
-    const head = el(panel, 'div', 'mm-head')
-    head.append(Roads.copy($('#to-map canvas')))
-    const words = el(head, 'div')
-    const title = el(words, 'h2', '', '미니맵')
-    title.id = 'minimap-label'
-    const now = here()
-    const spot = now[0] !== '@' && now !== 'world'
-    el(words, 'small', '', '지금 ' + (spot ? '도토리 ' + spots[now][0] : Roads.junctions[Roads.place()].name))
-    const list = el(head, 'button', 'mm-list', '목록')
-    list.ariaLabel = '하는 일을 목록으로 보기'
-    list.onclick = () => {
-      panel.close()
-      Roads.atlas()
+  const homes = {
+    town: () => Paint.shop(1),
+    farm: () => {
+      const cv = document.createElement('canvas')
+      Paint.tree(cv, 4)
+      return cv
+    },
+  }
+  const landName = (key) => Roads.junctions[lands[key][0]].name
+  // 장소 하나의 이름, 그림, 잠김과 새 소식
+  function facts(key) {
+    const place = find(key)
+    const shut = !!place && !!Way.shut(place.b)
+    return {
+      place,
+      shut,
+      name: place ? place.name : key === 'town' ? '우리 마을' : '도토리 농장',
+      art: () => (place ? Roads.copy(place.b.querySelector('.spot-art, .tales-art')) : homes[key]()),
+      job: place ? Roads.jobs[key] : key === 'town' ? '건물을 짓고 손님을 맞아요' : '나무를 심고 도토리를 거둬요',
+      needs: shut ? place.b.ariaDescription.replace('잠김 · ', '') : '',
+      fresh: !!place && !shut && Roads.news(place.b),
     }
-    const close = el(head, 'button', 'grove-close', '닫기')
-    close.onclick = () => panel.close()
-    const scroll = el(panel, 'div', 'mm-scroll')
+  }
+  const lock = () => $('#roads .way-lock').cloneNode(true)
+  const keysOf = (land) => [...(land === 'alley' ? ['town', 'farm'] : []), ...Object.keys(Roads.junctions[lands[land][0]].spots)]
+
+  function whole(page) {
+    const scroll = el(page, 'div', 'mm-scroll')
     board = el(scroll, 'div', 'mm-board')
     ground = el(board, 'canvas')
     ground.setAttribute('aria-hidden', 'true')
-    for (const [key, [area]] of Object.entries(lands)) {
-      const b = el(board, 'button', 'mm-land mm-' + key, Roads.junctions[area].name)
+    for (const key of Object.keys(lands)) {
+      const b = el(board, 'button', 'mm-land mm-' + key, landName(key))
       b.dataset.land = key
       const shut = Way.locked(key)
       b.classList.toggle('mm-shut', shut)
-      b.dataset.about = Roads.junctions[area].name + (shut ? ' · 아직 잠겨 있어요' : ' · 이 갈림길로 가요')
-      if (now === '@' + key) b.ariaCurrent = 'location'
-      b.onclick = () => travel(key, true)
+      b.dataset.about = landName(key) + (shut ? ' · 아직 잠겨 있어요' : ' · 이 마을을 펼쳐 봐요')
+      b.onclick = () => turn(1 + villages.findIndex(([k]) => k === key))
     }
-    const art = { town: () => Paint.shop(1), farm: () => { const cv = document.createElement('canvas'); Paint.tree(cv, 4); return cv } }
     for (const [key, [short]] of Object.entries(spots)) {
-      const place = find(key)
-      const b = el(board, 'button', 'mm-spot' + (place ? '' : ' mm-home'))
+      const f = facts(key)
+      const b = el(board, 'button', 'mm-spot' + (f.place ? '' : ' mm-home') + (f.shut ? ' mm-shut' : ''))
       b.dataset.spot = key
       const pic = el(b, 'span', 'mm-pic')
-      pic.append(place ? Roads.copy(place.b.querySelector('.spot-art, .tales-art')) : art[key]())
+      pic.append(f.art())
       el(b, 'span', 'mm-name', short)
-      const shut = place && Way.shut(place.b)
-      const fresh = place && !shut && (key === 'world' ? !place.b.querySelector('.dot').hidden : Roads.news(place.b))
-      b.classList.toggle('mm-shut', !!shut)
-      if (shut) pic.append(place.b.querySelector('.way-lock').cloneNode(true))
-      if (fresh) el(b, 'i', 'mm-news', '!')
-      if (now === key) b.ariaCurrent = 'location'
-      const full = place ? place.name : '도토리 ' + short
-      b.dataset.about = full + ' · ' + (shut ? place.b.ariaDescription : place ? Roads.jobs[key] : key === 'town' ? '건물을 짓고 손님을 맞아요' : '나무를 심고 도토리를 거둬요')
-      b.ariaLabel = b.dataset.about + (fresh ? ' · 새 소식' : '')
+      if (f.shut) pic.append(lock())
+      if (f.fresh) el(b, 'i', 'mm-news', '!')
+      if (here() === key) b.ariaCurrent = 'location'
+      b.dataset.about = f.name + ' · ' + (f.shut ? '잠김 · ' + f.needs : f.job)
+      b.ariaLabel = b.dataset.about + (f.fresh ? ' · 새 소식' : '')
       b.onclick = () => travel(key)
     }
     me = el(board, 'span', 'mm-me')
     me.setAttribute('aria-hidden', 'true')
     me.append(Actors.sprite())
     el(me, 'small', '', '나')
-    const foot = el(panel, 'div', 'mm-foot')
+    const foot = el(page, 'div', 'mm-foot')
     line = el(foot, 'b', '', plain)
     const marks = el(foot, 'span', 'mm-marks')
     el(el(marks, 'span'), 'i', 'mm-news', '!').after('새 소식')
-    const lock = el(marks, 'span')
-    const pad = $('.way-lock')
-    if (pad) lock.append(pad.cloneNode(true), '잠김')
+    el(marks, 'span').append(lock(), '잠김')
     for (const [on, off] of [['pointerover', 'pointerout'], ['focusin', 'focusout']]) {
       board.addEventListener(on, (e) => describe(e.target.closest('button')))
       board.addEventListener(off, () => describe())
     }
   }
-  function show() {
-    moving = false
+  // 마을 한 장: 풍경 위에 이름을 걸고, 아래에 갈 수 있는 곳을 카드로 늘어놓는다.
+  function village(page, [key, bg, spot, note, folk]) {
+    const shut = Way.locked(key)
+    page.classList.add('mm-v-' + key)
+    const scene = el(page, 'div', 'mm-scene')
+    scene.style.background = `url(art/roads/${bg}.webp) ${spot} / cover`
+    const plate = el(scene, 'div', 'mm-plate')
+    el(plate, 'h3', '', landName(key))
+    el(plate, 'small', '', shut ? '아직 잠겨 있어요' : note || Roads.jobs[key])
+    const crowd = el(scene, 'span', 'mm-crowd')
+    crowd.setAttribute('aria-hidden', 'true')
+    const mine = keysOf(key).includes(here())
+    crowd.append(Actors.sprite(folk))
+    if (mine) crowd.append(Actors.sprite())
+    if (shut) {
+      const b = el(page, 'button', 'mm-open green', '여는 조건 보기')
+      b.onclick = () => $(`#roads [data-road="${key}"]`).click()
+    }
+    const cards = el(page, 'div', 'mm-cards')
+    for (const k of keysOf(key)) {
+      const f = facts(k)
+      const b = el(cards, 'button', 'mm-card' + (f.shut ? ' mm-shut' : ''))
+      b.dataset.go = k
+      const pic = el(b, 'span', 'mm-pic')
+      pic.append(f.art())
+      if (f.shut) pic.append(lock())
+      const words = el(b, 'span', 'mm-words')
+      el(words, 'b', '', f.name)
+      el(words, 'small', '', f.shut ? f.needs : f.job)
+      if (f.fresh) el(b, 'i', 'mm-news', '!').ariaLabel = '새 소식'
+      if (here() === k) b.ariaCurrent = 'location'
+      el(b, 'span', 'mm-go', f.shut ? '조건' : here() === k ? '여기' : '가기')
+      b.onclick = () => travel(k)
+    }
+  }
+  function build() {
+    panel.replaceChildren()
+    const head = el(panel, 'div', 'mm-head')
+    head.append(Roads.copy($('#to-map canvas')))
+    const words = el(head, 'div')
+    el(words, 'h2', '', '지도').id = 'minimap-label'
+    el(words, 'small', '', '지금 ' + facts(here()).name)
+    el(head, 'button', 'grove-close', '닫기').onclick = () => panel.close()
+    tabs = el(panel, 'div', 'mm-tabs')
+    tabs.setAttribute('role', 'tablist')
+    tabs.ariaLabel = '마을 고르기'
+    pager = el(panel, 'div', 'mm-pages')
+    const sheets = [['whole', '전체'], ...villages.map((v) => [v[0], landName(v[0]).replace('도토리 ', '').replace(' 마을', '')])]
+    sheets.forEach(([key, name], i) => {
+      const t = el(tabs, 'button', 'mm-tab mm-' + key)
+      t.setAttribute('role', 'tab')
+      t.dataset.tab = key
+      if (i) {
+        const [, bg, spot] = villages[i - 1]
+        el(t, 'i').style.background = `url(art/roads/${bg}.webp) ${spot} / cover`
+        if (Way.locked(key)) t.classList.add('mm-shut')
+        else if (keysOf(key).some((k) => facts(k).fresh)) el(t, 'em', 'mm-news', '!')
+      }
+      el(t, 'span', '', name)
+      t.onclick = () => turn(i)
+      const page = el(pager, 'section', 'mm-page')
+      page.setAttribute('role', 'tabpanel')
+      page.ariaLabel = i ? landName(key) : '전체 지도'
+      if (i) village(page, villages[i - 1])
+      else whole(page)
+    })
+    for (const [cls, step, label] of [['mm-prev', -1, '앞 마을'], ['mm-next', 1, '다음 마을']]) {
+      const b = el(panel, 'button', 'mm-arrow ' + cls, step < 0 ? '‹' : '›')
+      b.ariaLabel = label
+      b.onclick = () => turn(sheet + step)
+    }
+    pager.onscroll = () => {
+      const i = Math.round(pager.scrollLeft / Math.max(1, pager.clientWidth))
+      if (turning != null && i !== turning) return
+      turning = null
+      if (i !== sheet) mark(i)
+    }
+    // 손가락이나 휠로 직접 넘기기 시작하면 가던 곳을 잊는다.
+    pager.onpointerdown = pager.onwheel = () => (turning = null)
+  }
+  // 고른 마을에 표시를 옮기고 보이지 않는 장은 건너뛰게 한다.
+  function mark(i) {
+    sheet = i
+    ;[...tabs.children].forEach((t, k) => {
+      t.setAttribute('aria-selected', String(k === i))
+      t.tabIndex = k === i ? 0 : -1
+    })
+    ;[...pager.children].forEach((p, k) => (p.inert = k !== i))
+    panel.querySelector('.mm-prev').hidden = !i
+    panel.querySelector('.mm-next').hidden = i === villages.length
+    const t = tabs.children[i]
+    tabs.scrollTo({ left: t.offsetLeft - (tabs.clientWidth - t.offsetWidth) / 2, behavior: Paint.still.matches ? 'auto' : 'smooth' })
+  }
+  function turn(i, quick = Paint.still.matches) {
+    if (i < 0 || i > villages.length) return
+    turning = quick ? null : i
+    mark(i)
+    pager.scrollTo({ left: i * pager.clientWidth, behavior: quick ? 'instant' : 'smooth' })
+  }
+  // 마을이나 장소의 이름을 주면 그 마을을 펼치고 장소를 반짝인다.
+  function show(key) {
+    const glow = panel.open && !key ? sheet : 1 + villages.findIndex(([k]) => k === key || (key && keysOf(k).includes(key)))
     build()
     if (!panel.open) panel.showModal()
     paint()
-    // 작은 화면에서는 지금 있는 곳이 보이도록 맞춘다.
-    const scroll = panel.querySelector('.mm-scroll')
-    scroll.scrollTop = me.offsetTop - scroll.clientHeight / 2
-    board.querySelector('[aria-current]')?.focus({ preventScroll: true })
+    turn(glow, true)
+    const card = key && pager.querySelector(`[data-go="${key}"]`)
+    if (card) card.classList.add('mm-glow')
+    ;(card || tabs.children[glow]).focus({ preventScroll: true })
   }
+  panel.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+    if (!step) return
+    e.preventDefault()
+    turn(sheet + step)
+    tabs.children[sheet].focus({ preventScroll: true })
+  })
   panel.addEventListener('close', () => {
     if (panel.open) return
     board = null
@@ -360,7 +458,11 @@ window.Minimap = (() => {
     const { left, top, right, bottom } = panel.getBoundingClientRect()
     if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) panel.close()
   })
-  addEventListener('resize', () => panel.open && paint())
+  addEventListener('resize', () => {
+    if (!panel.open) return
+    paint()
+    turn(sheet, true)
+  })
   addEventListener('way', () => panel.open && show())
-  return { show, spots: Object.keys(spots), travel }
+  return { show, turn, spots: Object.keys(spots), villages: villages.map(([k]) => k), travel }
 })()

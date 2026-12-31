@@ -933,7 +933,7 @@ window.Realm = (() => {
     note('sled', D.sled.best ? '최고 ' + D.sled.best + '개' : '첫 도전')
   }
 
-  // 갈림길이 옮겨 담을 입구 버튼
+  // 지도가 옮겨 담을 입구 버튼
   const door = (id, name, run, info = true) => {
     const b = document.createElement('button')
     b.id = id
@@ -963,7 +963,7 @@ window.Realm = (() => {
       document.querySelector('#raid .raid-nav button:nth-child(3)')?.click()
     }, false),
   }
-  // 입구 버튼은 갈림길로 옮겨지면서 모양이 바뀌므로 글자 칸을 따로 기억한다.
+  // 입구 버튼은 지도로 옮겨지면서 모양이 바뀌므로 글자 칸을 따로 기억한다.
   const notes = Object.fromEntries(Object.entries(doors).map(([k, b]) => [k, b.lastChild]))
   // 예전 저장이나 고친 값이 이상하면 던전만 새로 시작한다.
   if (D.run && (D.run.cells?.length !== cols * rows || !(D.run.hp > 0))) D.run = null

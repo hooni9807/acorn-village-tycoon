@@ -29,9 +29,10 @@ window.Armory = (() => {
   const worn = (i) => Raid.worn(R, gear[i].slot) === i
   const name = (i) => gear[i].name + (R.items[i]?.level ? ' +' + R.items[i].level : '')
   // 재료 이름과 그림은 숲 재료, 토벌 소재, 놀이 재료를 한곳에서 찾는다.
-  const itemName = (k) => parts[k]?.name || Raid.materials[k]?.name || trailItems[k]
+  const itemName = (k) => parts[k]?.name || Raid.materials[k]?.name || Raid.goods[k]?.name || trailItems[k]
   function itemArt(k) {
     if (parts[k]) return GearArt.part(k)
+    if (Raid.goods[k]) return GearArt.good(k)
     if (!Raid.materials[k]) return Art.icon(k)
     const e = document.createElement('span')
     e.className = 'part-art'
@@ -115,7 +116,7 @@ window.Armory = (() => {
     if (g.weapon) return ['공격 ' + Raid.attr(i, level)]
     if (g.slot === 'armor') return ['방어 ' + Raid.attr(i, level), '체력 +' + (20 + level * 8)]
     if (g.slot === 'helm') return ['방어 ' + Raid.attr(i, level), '체력 +' + (10 + level * 4)]
-    return power(g.power)
+    return power(Raid.powers(i, level))
   }
   function commit(msg, i) {
     flash = msg
@@ -139,9 +140,10 @@ window.Armory = (() => {
     const target = panel.querySelector('[data-made="' + i + '"] .equipment')
     if (target) Paint.reward(target, '완성')
   }
-  function forge() {
+  // 고른 장비를 모루에 올린 채로 강화소를 연다.
+  function forge(i) {
     panel.close()
-    $('#to-smith').click()
+    Raid.anvil(i)
   }
   // 놀이의 재료를 얻으러 간다.
   const seek = (c) => {
@@ -223,7 +225,7 @@ window.Armory = (() => {
     el(text, 'small', '', g.weapon ? g.skill + ' · ' + g.tip : g.story || g.skill + ' · ' + g.tip)
     const acts = el(box, 'div', 'ar-acts')
     button(acts, worn(i) ? '' : 'green', worn(i) ? '벗기' : '착용', () => wear(i))
-    if (Raid.forgeable(i)) button(acts, '', '강화', forge)
+    button(acts, '', '강화', () => forge(i))
   }
   function bag(body) {
     const nav = el(body, 'div', 'ar-filters')
@@ -456,7 +458,7 @@ window.Armory = (() => {
   let outfit = ''
   function tick() {
     // 다른 화면에서 장비가 바뀌어도 효과를 바로 다시 센다.
-    const now = JSON.stringify([R.weapon, R.armor, R.wear])
+    const now = JSON.stringify([R.weapon, R.armor, R.wear, Raid.wearing(R).map((i) => R.items[i].level)])
     if (now !== outfit) {
       outfit = now
       count()

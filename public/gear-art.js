@@ -152,6 +152,14 @@ window.GearArt = (() => {
   }
   const item = (i) => tag('g' + i, () => draw(i), 'equipment relic-art')
   const part = (k) => tag('p' + k, () => wrap(lumps[k](...parts[k].colors), '-3 -3 106 106'), 'part-art')
+  // 상점에서 파는 물약과 강화석
+  const flask = (a, b, mark) => p('M38 8H62V30Q88 42 86 66Q84 94 50 94Q16 94 14 66Q12 42 38 30Z', '#eafaff') + p('M17 58Q34 50 50 58Q66 66 84 57Q90 92 50 92Q10 92 17 58Z', a, 2.6) + p('M34 5H66V17H34Z', '#a8663c') + shine('M25 54Q28 44 37 39', 5) + mark(b)
+  const goods = {
+    tonic: () => flask('#f2683c', '#ffe27a', (c) => star(50, 73, 13, c)),
+    dew: () => flask('#4fb8e6', '#eafcff', (c) => p('M50 58Q62 73 60 78Q57 87 50 87Q43 87 40 78Q38 73 50 58Z', c, 2.6)),
+    stone: () => p('M50 4L82 30L74 84L50 96L26 84L18 30Z', '#7d6ae0') + p('M18 30L50 42L82 30M50 42V96', 'none', 2.8) + p('M50 4L18 30L50 42Z', '#b9aeff', 2.8) + p('M50 4L82 30L50 42Z', '#9a8cf2', 2.8) + p('M50 50L64 64H56V80H44V64H36Z', '#ffe27a', 2.6) + shine('M28 38L32 70', 4),
+  }
+  const good = (k) => tag('s' + k, () => wrap(goods[k](), '-3 -3 106 106'), 'part-art')
   const sign = (k) => {
     const e = document.createElement('i')
     e.className = 'type-sign type-' + k
@@ -159,5 +167,5 @@ window.GearArt = (() => {
     e.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${signs[k]}" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg>`
     return e
   }
-  return { item, part, sign, tone }
+  return { item, part, good, sign, tone }
 })()

@@ -37,14 +37,12 @@ def login(page, email=None, wait=True, unlock=True, story=False):
 
 
 def road(page, selector):
-    """갈림길 지도를 열어 장소로 이동하고, 도착한 뒤 원래 지도로 돌아온다."""
-    page.evaluate("""s=>{Roads.enter();const all=[...document.querySelectorAll('.spots')]
-      Roads.show(all.indexOf(document.querySelector(s).closest('.spots')))}""", selector)
-    page.click(selector)
+    """지도를 열어 장소를 누르고, 이동 장면을 넘겨 도착한다."""
+    key = page.evaluate("async s=>{Minimap.show('whole');await Promise.all(document.querySelector('#minimap').getAnimations().map(a=>a.finished));return document.querySelector(s).dataset.road}", selector)
+    page.click(f"[data-spot={key}]")
     if not page.evaluate("Paint.still.matches"):
         page.locator('.journey').click(position=dict(x=20, y=20))
         page.wait_for_selector('.journey', state='detached')
-    page.evaluate("moveTo(view)")
 
 
 # 싸움이 끝났거나, 내가 고를 수 있거나, 쓰러져 있어서 고를 수 없는 때

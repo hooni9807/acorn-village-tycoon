@@ -745,7 +745,7 @@ footer button:last-child {
   }
   .plot span,
   #lots button span {
-    font-size: min(4.6vw, 20px);
+    font-size: clamp(15.3px, 4.6vw, 20px);
   }
 }
 @media (max-height: 600px) and (min-aspect-ratio: 6/5) {
@@ -979,5 +979,85 @@ main:not(.town) #land {
   to {
     opacity: 0;
     transform: translate(-15px, 39dvh);
+  }
+}
+
+/* 소리 설정 */
+.sound-box {
+  position: fixed;
+  inset: calc(var(--top) + 78px) var(--edge) auto auto;
+  width: min(290px, calc(100vw - 24px));
+  margin: 0;
+  padding: 13px 14px 15px;
+  border: 3px solid #7a4a28;
+  border-radius: 20px;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(#fffaf0, #ffeec4);
+  box-shadow: 0 10px 26px #2a140c66;
+}
+.sound-box:popover-open {
+  display: grid;
+  gap: 9px;
+}
+.sound-box b {
+  font-size: 22px;
+  font-weight: 400;
+  color: #14594e;
+}
+.sound-box .sound-line {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 11px 7px 14px;
+  font-size: 20px;
+  color: var(--ink);
+}
+.sound-line i {
+  position: relative;
+  width: 54px;
+  height: 30px;
+  border-radius: 15px;
+  background: #b7a88e;
+}
+.sound-line i::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0005;
+  transition: translate 0.18s;
+}
+.sound-line[aria-checked='true'] i {
+  background: #1f8f70;
+}
+.sound-line[aria-checked='true'] i::after {
+  translate: 24px;
+}
+.sound-range {
+  display: grid;
+  gap: 2px;
+  padding: 0 14px;
+  font-size: 18px;
+}
+.sound-range input {
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  accent-color: #1f8f70;
+}
+.sound-now {
+  padding-inline: 14px;
+  font-size: 17px;
+  color: #6d4a30;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-line i::after {
+    transition: none;
   }
 }

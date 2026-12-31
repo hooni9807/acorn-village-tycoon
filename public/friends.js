@@ -9,6 +9,7 @@ window.Friends = (() => {
     message = '',
     naming = false,
     leaving = '',
+    ideas = [],
     known = []
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
@@ -73,7 +74,7 @@ window.Friends = (() => {
       const { friends } = await import(
         window.villageAccount.preview ? './friends-preview.js' : './realtime.js'
       )
-      api = await friends(receive, profile())
+      api = await friends(receive, profile(), Actors.nick)
     } catch {
       failed = true
     } finally {
@@ -139,29 +140,42 @@ window.Friends = (() => {
   function mine(body) {
     const { me } = state
     const card = el(body, 'section', 'my-code')
+    const face = el(card, 'span', 'pal-face')
+    face.append(Actors.sprite())
     const top = el(card, 'div', 'my-name')
     if (naming) {
       const input = el(top, 'input')
       input.id = 'friend-name'
       input.maxLength = 12
       input.value = me.name
-      input.ariaLabel = '친구에게 보일 이름'
+      input.ariaLabel = '친구에게 보일 닉네임'
+      input.placeholder = '닉네임'
       const done = () => {
         const name = input.value.trim()
         if (!name) return
         run(async () => {
           await api.card({ name })
           naming = false
-        }, '친구에게 보일 이름을 바꿨어요.')
+        }, '이제 친구에게 ‘' + name + '’ 이름으로 보여요.')
       }
       input.onkeydown = (e) => e.key === 'Enter' && !e.isComposing && done()
       button(top, 'green', '저장', done)
-    } else {
-      el(top, 'b', '', me.name)
-      button(top, 'rename', '이름 변경', () => {
-        naming = true
+      const picks = el(card, 'div', 'nick-ideas')
+      for (const idea of ideas) button(picks, '', idea, () => (input.value = idea))
+      button(picks, 'nick-more', '다른 추천', () => {
+        ideas = Actors.ideas(3)
         draw()
-        $('#friend-name').focus()
+      })
+    } else {
+      const words = el(top, 'span')
+      el(words, 'small', '', '내 닉네임')
+      el(words, 'b', '', Actors.nick(me.name))
+      const chosen = Actors.nick(me.name) !== Actors.nick('숲지기 ' + me.code.slice(0, 4))
+      button(top, chosen ? 'rename' : 'rename green', chosen ? '바꾸기' : '닉네임 정하기', () => {
+        naming = true
+        ideas = Actors.ideas(3)
+        draw()
+        $('#friend-name').select()
       })
     }
     el(card, 'small', '', '내 친구 코드')
@@ -335,6 +349,8 @@ window.Friends = (() => {
     if (panel.open && state && labels() !== seen) draw()
     if (!api || !state?.connected || sending) return
     const mineNow = profile()
+    // 이름을 정하지 않은 예전 계정은 코드 대신 읽기 좋은 닉네임으로 바꿔 둔다.
+    if (Actors.nick(state.me.name) !== state.me.name) mineNow.name = Actors.nick(state.me.name)
     if (Object.keys(mineNow).every((k) => mineNow[k] === state.me[k])) return
     sending = true
     api

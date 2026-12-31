@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     b.wait_for_selector(".vi-scene .vi-plot")
     assert "농장" in b.locator("#visit-label").inner_text()
     a.wait_for_function("document.querySelector('#tip').innerText.includes('놀러 왔어요')")
-    assert b.locator(".vi-rest").is_visible() and "쉬는 중" in b.locator(".vi-plate").inner_text()
+    assert b.locator(".vi-rest").is_visible() and "마을 일을" in b.locator(".vi-plate").inner_text()
     assert b.locator(".vi-can").count() == 2
 
     # 물을 주면 손님은 골드를, 주인은 수확을 더 받는다. 같은 나무에는 한 번만 준다.
@@ -103,6 +103,29 @@ with sync_playwright() as pw:
     tool(b, 1)
     assert not b.locator(".vi-goods").count()
     tool(b, 1)
+
+    # 주인이 자기 농장을 가꾸는 중에도 서로의 움직임이 실시간으로 보인다.
+    a.wait_for_selector(".lawn-guest")
+    b.wait_for_function("document.querySelectorAll('.vi-walker').length===2")
+    assert b.locator(".vi-rest").is_hidden()
+    seen = a.evaluate("document.querySelector('.lawn-guest').style.transform")
+    b.focus(".vi-exit")
+    b.keyboard.press("ArrowUp")
+    a.wait_for_function("t=>document.querySelector('.lawn-guest').style.transform!==t", arg=seen)
+    host = "document.querySelector('.vi-walker:not(.vi-me)').style.transform"
+    seen = b.evaluate(host)
+    a.keyboard.press("ArrowLeft")
+    b.wait_for_function("t=>" + host + "!==t", arg=seen)
+    a.evaluate("Actors.act('water',3)")
+    b.wait_for_function("document.querySelector('.vi-walker:not(.vi-me) .actor').dataset.pose==='water'")
+    # 마을로 가면 자리가 비고, 농장으로 돌아오면 다시 보인다.
+    a.click("#to-town")
+    b.wait_for_selector(".vi-rest:visible")
+    assert "마을 일을" in b.locator(".vi-plate").inner_text()
+    a.click("#to-farm")
+    b.wait_for_function("document.querySelectorAll('.vi-walker').length===2")
+    assert a.locator("#to-guest").is_visible()
+    print("농장 화면의 주인과 방문한 손님의 걸음, 물 주기, 자리 비움 확인")
 
     # 주인이 농장으로 나오면 서로 보이고, 걸음과 채팅이 전해진다.
     a.evaluate("Visit.show()")

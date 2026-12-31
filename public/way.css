@@ -52,17 +52,6 @@
 .way-veil {
   display: none;
 }
-#roads .spot.shut :is(.spot-art, .tales-art svg, .spot-pair) {
-  animation: none;
-  filter: saturate(0.18) brightness(0.72);
-}
-#roads .spot.shut .way-veil {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  display: block;
-  pointer-events: none;
-}
 .way-veil .mist {
   position: absolute;
   left: -12%;
@@ -76,62 +65,12 @@
   width: 34%;
   translate: -50% -50%;
 }
-#roads .spot.shut:active .way-lock svg {
-  animation: lock-rattle 0.3s linear;
-}
 @keyframes mist-drift {
   from {
     transform: translateX(-5%);
   }
   to {
     transform: translateX(5%);
-  }
-}
-@keyframes lock-rattle {
-  25%,
-  75% {
-    transform: rotate(-9deg);
-  }
-  50% {
-    transform: rotate(9deg);
-  }
-}
-#roads .spot.shut .spot-sign {
-  z-index: 2;
-  background: linear-gradient(#ece6dd, #cfc3b4);
-  box-shadow:
-    inset 0 2px #faf6ef,
-    0 3px var(--ink);
-}
-#roads .spot.shut .spot-sign > small,
-#roads .spot.shut > .dot,
-#roads .spot.shut:after {
-  display: none;
-}
-.spot-needs {
-  display: none;
-}
-#roads .shut .spot-needs {
-  display: grid;
-  gap: 2px;
-  justify-items: center;
-  margin-top: 2px;
-}
-.spot-sign .spot-needs small {
-  padding: 0 9px 1px;
-  border-radius: 20px;
-  color: #fff4cf;
-  background: #6b3f2c;
-  white-space: nowrap;
-}
-#roads .spot.glow .spot-sign {
-  animation: sign-glow 0.8s ease-in-out 4;
-}
-@keyframes sign-glow {
-  50% {
-    box-shadow:
-      0 0 0 5px #ffe27a,
-      0 0 26px 10px #ffe27acc;
   }
 }
 button.way-shut {
@@ -621,8 +560,7 @@ button.way-shut:after {
   .gate-stage .mist,
   .gate-rays,
   .gate-spark,
-  .opened *,
-  #roads .spot.glow .spot-sign {
+  .opened * {
     animation: none !important;
   }
   .opened .way-medal > .way-lock {
@@ -632,17 +570,6 @@ button.way-shut:after {
 @media (min-aspect-ratio: 6/5) {
   #to-way {
     top: calc(var(--top) + clamp(56px, 8vw, 96px));
-  }
-}
-/* 지도에서는 표시줄만큼 장소를 내려 겹치지 않게 한다. 낮은 화면은 이름표의 조건으로 대신한다. */
-@media (max-aspect-ratio: 6/5) and (min-height: 721px) {
-  main.crossing:has(#to-way:not([hidden])) .junction {
-    top: calc(var(--top) + clamp(186px, 51vw, 232px));
-  }
-}
-@media (min-aspect-ratio: 6/5) and (min-height: 601px) {
-  main.crossing:has(#to-way:not([hidden])) .junction {
-    top: calc(var(--top) + clamp(110px, 13vw, 158px));
   }
 }
 /* 낮은 화면: 내 정보와 도전 사이에 이름과 막대만 남긴다. */
@@ -704,27 +631,6 @@ button.way-shut:after {
     height: 100%;
     border: 0;
     border-right: var(--rim);
-  }
-}
-@media (max-aspect-ratio: 6/5) and (max-height: 600px) {
-  #roads [data-road='album'].shut {
-    translate: -50% -66%;
-  }
-}
-/* 아주 작은 화면에서는 잠긴 이름표끼리 닿지 않게 줄인다. */
-@media (max-width: 345px) {
-  #roads .spot.shut .spot-sign {
-    padding: 2px 5px 3px;
-  }
-  #roads .spot.shut .spot-sign b {
-    font-size: 16px;
-  }
-  .spot-sign .spot-needs small {
-    padding: 0 5px;
-    font-size: 15px;
-  }
-  #roads .shut .spot-needs {
-    gap: 1px;
   }
 }
 

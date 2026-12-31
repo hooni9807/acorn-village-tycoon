@@ -154,7 +154,8 @@ function icon(el, id) {
   ctx.fillRect(1, 9, 6, 8)
   for (let i = 0; i < 7; i++) ctx.fillRect(6 + i, 9 - i, 1, 8 + i * 2)
   for (let i = -4; i <= 4; i++) {
-    if (sound) {
+    // 효과음과 배경음악 가운데 하나라도 켜져 있으면 소리 물결을 그린다.
+    if (sound || S.music?.on) {
       for (let r of [5, 9]) ctx.fillRect(12 + Math.round(Math.sqrt(r * r - i * i)), 12 + i, 2, 2)
     } else for (let sign of [-1, 1]) ctx.fillRect(18 + sign * i, 12 + i, 2, 2)
   }

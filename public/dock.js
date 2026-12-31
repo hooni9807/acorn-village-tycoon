@@ -3,14 +3,6 @@
   const manage = button(dock, 8, '경영', () => business.showModal())
   manage.id = 'to-business'
   dock.insertBefore(manage, $('#to-forest'))
-  const roads = button(dock, 9, '갈림길')
-  roads.id = 'to-roads'
-  roads.firstChild.replaceWith(Paint.prop(1))
-  const news = document.createElement('span')
-  news.className = 'dot'
-  news.hidden = true
-  roads.append(news)
-  dock.insertBefore(roads, manage)
   // 접힌 지도 그림. 다른 아이콘처럼 canvas에 그려 같은 크기 규칙을 쓴다.
   const chart = document.createElement('button')
   chart.id = 'to-map'
@@ -43,8 +35,41 @@
     shape('M80 58Q58 34 60 22Q64 4 80 4Q97 4 100 22Q102 34 80 58Z', '#f0503f')
     shape('M80 15A8 8 0 1 1 79.9 15Z', '#fff', 3.5)
   }
-  chart.append(map, '미니맵')
+  // 아직 살피지 않은 소식의 수. roads.js가 세어 넣는다.
+  const news = document.createElement('span')
+  news.className = 'dot'
+  news.hidden = true
+  chart.append(map, '지도', news)
   dock.insertBefore(chart, manage)
+  // 상점 그림: 줄무늬 차양 아래 물약과 강화석
+  const store = document.createElement('button')
+  store.id = 'to-store'
+  store.onclick = () => window.Store.show()
+  const stall = document.createElement('canvas')
+  stall.width = stall.height = 112
+  {
+    const pen = stall.getContext('2d')
+    const shape = (d, fill, line = 5) => {
+      const p = new Path2D(d)
+      if (fill) {
+        pen.fillStyle = fill
+        pen.fill(p)
+      }
+      pen.lineWidth = line
+      if (line) pen.stroke(p)
+    }
+    pen.strokeStyle = '#4a2e20'
+    pen.lineJoin = pen.lineCap = 'round'
+    shape('M16 42H96V102H16Z', '#ffe3a6')
+    shape('M8 78H104V102H8Z', '#c98147')
+    shape('M38 50H52V58Q62 63 62 72Q61 80 45 80Q29 80 28 72Q28 63 38 58Z', '#f2524a', 4)
+    shape('M78 48L92 59L88 80H68L64 59Z', '#8d7bea', 4)
+    shape('M64 59L78 64L92 59M78 64V80', '', 2.5)
+    shape('M14 12H98L108 38Q100 50 90 40Q80 50 68 40Q56 50 44 40Q32 50 22 40Q12 50 4 38Z', '#fff7e2')
+    shape('M14 12H34L22 40Q12 50 4 38ZM50 12H66L68 40Q56 50 44 40ZM82 12H98L108 38Q100 50 90 40Z', '#e8553f', 3)
+  }
+  store.append(stall, '상점')
+  dock.insertBefore(store, manage)
   const channel = document.createElement('button')
   channel.id = 'to-party'
   channel.innerHTML = '<span class="friends-icon" aria-hidden="true"></span>채널'
@@ -90,13 +115,13 @@
   const badge = document.createElement('span')
   badge.className = 'dot'
   manage.append(badge)
-  const labels = ['마을', '농장', '갈림길', '미니맵', '경영', '채널']
-  // 탐험 버튼은 roads.js가 갈림길 지도로 옮긴다.
+  const labels = ['마을', '농장', '지도', '상점', '경영', '채널']
+  // 탐험 버튼은 roads.js가 지도의 장소로 옮긴다.
   const kept = Array.from(dock.children).filter((b) => b.id !== 'to-forest')
   kept.forEach((b, i) => {
     b.title = labels[i] + ' (' + (i + 1) + ')'
     b.setAttribute('aria-keyshortcuts', String(i + 1))
-    if (i >= 3) b.setAttribute('aria-haspopup', 'dialog')
+    if (i >= 2) b.setAttribute('aria-haspopup', 'dialog')
   })
   window.dockTick = () => {
     const n = orders().filter((o) => o.ok).length + Number(!!S.oven && S.oven <= now() && !window.Skill?.on('oven')) + Number(!!window.Skill?.ready())

@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         click(".gear-picker button:last-child")
         assert "68%" in page.inner_text(".forge-chance")
         snap("chance")
-        click(".ward")
+        click(".forge-aids .ward:last-child")
         assert "하락 0%" in page.inner_text(".odds")
         assert "68%" in page.inner_text(".forge-chance")
         click(".raid-nav button:nth-child(2)")

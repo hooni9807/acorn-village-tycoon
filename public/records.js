@@ -2,6 +2,13 @@
 window.Records = (() => {
   if (window.villageAccount.preview) return { stop() {} }
   const R = S.rest
+  // 아이템목록의 순서. 저장된 번호가 밀리지 않도록 새 재료는 맨 뒤에만 더한다.
+  const bag = [...Object.keys(trailItems), ...Object.keys(Raid.materials), ...Object.keys(Raid.parts), ...Object.keys(Raid.goods)]
+  function hand(key, change) {
+    const own = key in trailItems ? S.forest.items : (S.raid.materials ??= {})
+    own[key] = Math.min(999999, Math.max(0, (own[key] || 0) + change))
+    if (key in trailItems && change > 0) S.forest.found[key] = true
+  }
   // 이름: [최댓값, 읽기, 쓰기]. 이름과 최댓값은 database.rules.json과 같아야 한다.
   const fields = {
     골드: [1e12, () => S.gold, (n) => (S.gold = n)],
@@ -10,6 +17,8 @@ window.Records = (() => {
     칭호목록: [24, () => window.Awards.bits(), (id, on) => window.Awards.grant(id, on)],
     업적목록: [125, () => window.Feats.bits(), (id, on) => window.Feats.grant(id, on)],
     장비목록: [Raid.gear.length, () => Raid.gear.map((_, i) => Number(!!S.raid.items[i])).join(''), (id, on) => Raid.give(S.raid, id - 1, on)],
+    강화목록: [99, () => Raid.gear.map((_, i) => S.raid.items[i]?.level || 0), (i, n) => Raid.setLevel(S.raid, i, n)],
+    아이템목록: [999999, () => bag.map((key) => Raid.stock(S, key)), (i, n, before) => hand(bag[i], n - before)],
     칭호: [24, () => window.Awards.equipped(), (n) => window.Awards.give(n)],
     누적납품: [1e9, () => S.sold, (n) => (S.sold = n)],
     누적수확: [1e12, () => Orchard.stats().harvest || 0, (n) => (Orchard.stats().harvest = n)],
@@ -31,11 +40,14 @@ window.Records = (() => {
   }
   // 목록은 번호 순서대로 달성은 1, 미달성은 0을 적은 글자다.
   const lists = { 칭호목록: 24, 업적목록: 125, 장비목록: Raid.gear.length }
+  // 쉼표로 이은 숫자 목록. 강화목록은 장비 번호, 아이템목록은 bag의 순서다.
+  const counts = { 강화목록: { size: Raid.gear.length, max: 99, name: '강화 단계' }, 아이템목록: { size: bag.length, max: 999999, name: '아이템' } }
+  const spread = (text, size) => Array.from({ length: size }, (_, i) => Number(String(text ?? '').split(',')[i]) || 0)
   const values = () =>
     Object.fromEntries(
       Object.entries(fields).map(([key, [max, read]]) => [
         key,
-        lists[key] ? read() : Math.min(max, Math.max(0, Math.floor(read() || 0))),
+        lists[key] ? read() : counts[key] ? read().map((n) => Math.min(max, Math.max(0, Math.floor(n)))).join() : Math.min(max, Math.max(0, Math.floor(read() || 0))),
       ]),
     )
   const info = () => {
@@ -52,7 +64,7 @@ window.Records = (() => {
   function follow() {
     const { 수정: edit = {}, 확인: seen = {} } = remote
     const changed = []
-    for (const [key, [max, , write]] of Object.entries(fields)) {
+    for (const [key, [max, read, write]] of Object.entries(fields)) {
       if (edit[key] === seen[key] || (key in taken && taken[key] === edit[key])) continue
       taken[key] = edit[key]
       if (lists[key]) {
@@ -66,6 +78,16 @@ window.Records = (() => {
         const name = key.slice(0, 2)
         if (given) changed.push(name + ' ' + given + '개 부여')
         if (moved.length > given) changed.push(name + ' ' + (moved.length - given) + '개 회수')
+        continue
+      }
+      if (counts[key]) {
+        const { size, name } = counts[key]
+        if (!/^\d{1,6}(,\d{1,6})*$/.test(edit[key])) continue
+        // 아이템은 바꾼 만큼만 더하거나 빼서 그사이 모은 재료를 지키고, 강화 단계는 바꾼 장비에만 넣는다.
+        const before = seen[key] === undefined ? read() : spread(seen[key], size)
+        const moves = spread(edit[key], size).flatMap((n, i) => (n === before[i] || n > max ? [] : [[i, n, before[i]]]))
+        for (const [i, n, was] of moves) write(i, n, was)
+        if (moves.length) changed.push(name + ' ' + moves.length + (key === '아이템목록' ? '종 변경' : '개 변경'))
         continue
       }
       const n = typeof edit[key] === 'string' && !edit[key].trim() ? NaN : Number(edit[key])
@@ -108,8 +130,11 @@ window.Records = (() => {
   })
   const timer = setInterval(() => main.inert || sync(), 1000)
   return {
-    limits: Object.fromEntries(Object.entries(fields).flatMap(([key, [max]]) => (lists[key] ? [] : [[key, max]]))),
+    limits: Object.fromEntries(Object.entries(fields).flatMap(([key, [max]]) => (lists[key] || counts[key] ? [] : [[key, max]]))),
     lists,
+    counts,
+    bag,
+    spread,
     stop() {
       clearInterval(timer)
       api?.stop()

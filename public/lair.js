@@ -62,20 +62,29 @@ window.Lair = (() => {
       s = Raid.stats(R)
     return {
       uid: link?.uid || 'me', ...Actors.profile(), level: window.Status.level(), honor: window.Awards.equipped(),
-      gear: R.weapon < 0 ? 199 : R.weapon, kind: g.kind, type: g.element, sub: g.second, perk: gear[R.armor]?.perk || '', atk: Math.max(10, s.attack), def: s.defense, max: s.max,
+      gear: R.weapon < 0 ? 199 : R.weapon, kind: g.kind, type: g.element, sub: g.second, perk: gear[R.armor]?.perk || '', atk: Math.max(10, s.attack), def: s.defense, max: s.max, ward: s.ward,
     }
   }
   const armed = () => S.raid.weapon >= 0
   const code = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, '0')).join('')
+
+  // 전투 가방: 이름, 가진 수, 덜거나 되돌리기, 그림, 설명
+  const bottle = (k, tip) => ({ name: Raid.goods[k].name, have: () => S.raid.materials?.[k] || 0, take: (n) => (S.raid.materials[k] += n), art: () => GearArt.good(k), tip })
+  const pouch = {
+    potion: { name: '산딸기 물약', have: () => S.raid.potions, take: (n) => (S.raid.potions += n), art: () => Raid.badge(8), tip: '체력 절반을 채워요' },
+    tonic: bottle('tonic', '힘을 세 단계까지 끌어올려요'),
+    dew: bottle('dew', '체력 30%와 나쁜 상태를 씻어요'),
+  }
+  const vials = () => Object.values(pouch).reduce((n, v) => n + v.have(), 0)
 
   // ── 동작 보내기 ──────────────────────────
   async function act(move) {
     if (sending || !rule) return
     warning = ''
     sending = true
-    const spent = move.m === 'potion',
+    const spent = pouch[move.m],
       from = link && state() ? turnKey(state()) : ''
-    if (spent) S.raid.potions--
+    spent?.take(-1)
     try {
       if (link) {
         await link.send(move)
@@ -89,7 +98,7 @@ window.Lair = (() => {
       menu = ''
       beep()
     } catch {
-      if (spent) S.raid.potions++
+      spent?.take(1)
       if (move.do !== 'hurry') warning = link ? '친구의 행동과 겹쳤어요. 다시 골라 주세요.' : '지금은 할 수 없는 행동이에요.'
     } finally {
       sending = false
@@ -319,7 +328,7 @@ window.Lair = (() => {
       open = unlocked(boss),
       stats = Raid.stats(S.raid)
     refresh('lobby', () => {
-      header(guild ? '협동 토벌' : '보스 원정', link ? '친구 ' + link.live.length + '명과 함께' : '둘 이상 모여야 이길 수 있어요')
+      header(guild ? '협동 토벌' : '보스 원정', link ? '친구 ' + link.live.length + '명과 함께' : '혼자서도, 친구와도 도전해요')
       const page = el(panel, 'div', 'la-page')
       const scene = el(page, 'section', 'la-show')
       backdrop(scene, boss)
@@ -383,7 +392,7 @@ window.Lair = (() => {
           dispatchEvent(new CustomEvent('raid-party'))
         })
         const solo = button(acts, 'la-solo', '혼자 도전', start, !sending)
-        el(solo, 'small', '', '연습용 · 끝까지 이길 수는 없어요')
+        el(solo, 'small', '', '체력이 많아 오래 걸려요 · 폭주 없음')
       }
       button(acts, '', '장비 창고', () => {
         panel.close()
@@ -464,7 +473,7 @@ window.Lair = (() => {
           : st.solo
           ? '큰 기술이 예고된 턴에는 버티고, 약점 속성으로 때려 보세요. 장비를 강화하면 한결 쉬워요.'
           : !link || Object.keys(st.team).length < 2
-          ? '혼자서는 끝까지 이길 수 없어요. 친구 한 명만 더 있으면 힘이 두 배예요!'
+          ? '혼자서도 이길 수 있어요. 상점에서 물약을 채우고, 장비를 강화해 보세요. 친구와 가면 훨씬 빨라요.'
           : '모두 쓰러졌어요. 큰 기술이 예고된 턴에는 버티세요.')
       if (got) {
         const loot = el(info, 'div', 'la-loot')
@@ -534,6 +543,51 @@ window.Lair = (() => {
   const won2 = (n) => won(n)
   // 수호단 본부로 돌아간다.
   const home = (i, room = 0) => Raid.camp(i, room)
+
+  // ── 쉬기 ─────────────────────────────────
+  // 혼자 하는 전투는 나가도 그대로 남는다. 포기를 고를 때만 사라진다.
+  const lonely = () => !link && D.run?.stage === 'fight'
+  const resumeFight = (veil) => {
+    veil.remove()
+    for (const e of panel.children) e.inert = false
+  }
+  function breather() {
+    const old = panel.querySelector('.la-pause')
+    if (old) return resumeFight(old)
+    const veil = el(panel, 'div', 'la-pause')
+    // 뒤에 있는 전투 단추는 쉬는 동안 눌리지 않는다.
+    for (const e of panel.children) if (e !== veil) e.inert = true
+    const card = el(veil, 'div')
+    card.append(BossArt.sprite(D.run.boss))
+    el(card, 'h3', '', '잠깐 쉴까요?')
+    el(card, 'p', '', '나가도 지금 턴이 그대로 저장돼요. 언제든 이어서 싸울 수 있어요.')
+    button(card, 'green', '계속 싸우기', () => resumeFight(veil)).focus()
+    button(card, '', '저장하고 나가기', () => panel.close())
+    button(card, 'la-giveup', '전투 포기하기', async (e) => {
+      const b = e.currentTarget
+      if (!b.dataset.sure) {
+        b.dataset.sure = 1
+        b.textContent = '정말 포기할까요? 처음부터 다시 싸워요'
+        return
+      }
+      rush = true
+      while (playing) await new Promise((done) => setTimeout(done, 30))
+      if (!lonely()) return
+      const { solo, cave, boss: i } = D.run
+      D.run = null
+      leaving = true
+      save()
+      if (!solo) return paint()
+      panel.close()
+      if (!cave) home(i - first)
+    })
+  }
+  // 뒤로 가기나 Esc로 싸우던 전투가 닫히지 않게 한다.
+  panel.addEventListener('cancel', (e) => {
+    if (e.target !== panel || !lonely()) return
+    e.preventDefault()
+    breather()
+  })
 
   // ── 전투 화면 ────────────────────────────
   const ails = { venom: ['독', '#9a5fd0'], burn: ['화상', '#ff7a3d'], para: ['저림', '#e0b400'], sleep: ['잠듦', '#7d8bd8'], conf: ['혼란', '#c264d6'], bomb: ['꿈 폭탄', '#f0588f'] }
@@ -624,27 +678,7 @@ window.Lair = (() => {
     weak.ariaLabel = '약점은 ' + weakness(b.type).map((k) => elements[k][0]).join('과 ')
     ui.foeState = el(box, 'div', 'la-ails')
     const tools = el(field, 'div', 'la-tools')
-    ui.quit = button(tools, '', link ? '접기' : '물러나기', () => {
-      if (link) return panel.close()
-      if (!ui.quit.dataset.sure) {
-        ui.quit.dataset.sure = 1
-        ui.quit.textContent = '정말요?'
-        return
-      }
-      if (!playing) {
-        const { solo, cave, boss: i } = D.run
-        D.run = null
-        if (solo) {
-          save()
-          panel.close()
-          if (!cave) home(i - first)
-          return
-        }
-        leaving = true
-        save()
-        paint()
-      }
-    })
+    ui.quit = button(tools, 'la-exit', link ? '접기' : '쉬기', () => (link ? panel.close() : breather()))
     ui.skip = button(tools, 'la-skip', '건너뛰기', () => (rush = true))
     ui.skip.hidden = true
     // 팀 상태와 명령
@@ -755,7 +789,25 @@ window.Lair = (() => {
   // 창을 접어 두었거나 다른 탭에 있을 때도 내 차례를 알린다.
   const plainTitle = document.title
   let called = ''
+  // 혼자 싸우던 전투가 남아 있으면 마을 화면에서 돌아가는 단추를 보여 준다.
+  function remind(st) {
+    const left = st?.stage === 'fight' && !panel.open && !main.inert && !document.querySelector('dialog[open], .journey')
+    const chip = $('#turn-call')
+    if (!left) return chip?.remove()
+    if (chip) return
+    const b = button(document.body, 'waiting', null, () => {
+      b.remove()
+      if (D.run?.solo) resume()
+      else show()
+    })
+    b.id = 'turn-call'
+    b.append(BossArt.sprite(st.boss))
+    const t = el(b, 'span')
+    el(t, 'b', '', (bosses[st.boss]?.short || '보스') + ' 전투 이어 하기')
+    el(t, 'small', '', st.round + '턴 · 보스 체력 ' + Math.max(1, Math.round((100 * st.hp) / st.max)) + '%')
+  }
   function call(st) {
+    if (!link) return remind(st)
     const mine = myTurn(st)
     document.title = mine && document.hidden ? '내 차례! · 보스전' : plainTitle
     const chip = $('#turn-call')
@@ -826,7 +878,7 @@ window.Lair = (() => {
     if (turnOf(st)) turnTo(st.turn, !playing)
     countdown(st)
     const list = []
-    const calm = rule.fury(st.boss) - st.round
+    const calm = rule.alone(st) ? 99 : rule.fury(st.boss) - st.round // 혼자면 폭주하지 않는다.
     if (calm <= 0) list.push(['폭주', '#c4203c'])
     else if (calm <= 3) list.push(['폭주까지 ' + calm + '턴', '#a8432e'])
     if (rule.ratio(st) < 0.34 && st.hp > 0) list.push(['분노', '#d23f3f'])
@@ -859,7 +911,7 @@ window.Lair = (() => {
     const left = Math.ceil((rule.wait - (clock() - st.since)) / 1000)
     const turn = turnOf(st)
     const wait = !mine || p.hp <= 0 || !!st.picks[k] || (turn && (turn !== k || sent === turnKey(st)))
-    const key = JSON.stringify([turnKey(st), sent, turn, st.round, st.picks, menu, sending, warning, p?.hp > 0, S.raid.potions, wait && link && !turn ? Math.max(0, left) : 0, link?.live])
+    const key = JSON.stringify([turnKey(st), sent, turn, st.round, st.picks, menu, sending, warning, p?.hp > 0, vials(), wait && link && !turn ? Math.max(0, left) : 0, link?.live])
     if (key === ticking && ui.command.childElementCount) return
     ticking = key
     const refocus = keepFocus(ui.command)
@@ -914,12 +966,16 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       })
       back()
     } else if (menu === 'bag') {
-      const uses = Math.min(2 - (p.used || 0), S.raid.potions)
-      const b = button(ui.command, 'la-item', null, () => choose('potion'), uses > 0 && !st.ban && !sending)
-      b.append(Raid.badge(8))
-      const t = el(b, 'span')
-      el(t, 'b', '', '산딸기 물약')
-      el(t, 'small', '', st.ban ? '이번 턴에는 덩굴이 물약을 묶었어요' : '체력 절반을 채워요 · 이번 전투에서 ' + Math.max(0, uses) + '개 더')
+      const uses = Math.max(0, rule.flasks(st) - (p.used || 0))
+      el(ui.command, 'p', 'la-ask', st.ban ? '이번 턴에는 덩굴이 물약을 묶었어요' : uses ? '이번 전투에서 ' + uses + '병 더 쓸 수 있어요' : '이번 전투에서 쓸 물약을 다 썼어요')
+      const shelf = el(ui.command, 'div', 'la-pouch')
+      for (const [m, v] of Object.entries(pouch)) {
+        const b = button(shelf, 'la-item', null, () => choose(m), uses > 0 && v.have() > 0 && !st.ban && !sending)
+        b.append(v.art())
+        const t = el(b, 'span')
+        el(t, 'b', '', v.name + ' × ' + v.have())
+        el(t, 'small', '', v.tip)
+      }
       back()
     } else if (menu === 'cheer') {
       el(ui.command, 'p', 'la-ask', '누구를 응원할까요? 힘이 솟고 나쁜 상태가 사라져요. 쓰러진 친구는 일어나요!')
@@ -942,7 +998,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       }
       make('m-fight', '싸우기', gear[p.gear]?.name || '맨손', go('fight'))
       make('m-guard', '버티기', p.held ? '연달아 하면 절반만 막아요' : '받는 피해 75% 감소', () => choose('guard'))
-      make('m-bag', '가방', '물약 ' + S.raid.potions + '개', go('bag'))
+      make('m-bag', '가방', '물약 ' + vials() + '병', go('bag'))
       make('m-cheer', '응원', link ? '친구에게 힘을 줘요' : '스스로 기운을 북돋아요', link ? go('cheer') : () => choose('cheer', k))
     }
     refocus()
@@ -1642,11 +1698,12 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       return rest(420)
     }
     if (e.t === 'potion') {
-      const flask = Raid.badge(8)
+      const vial = pouch[e.brew || 'potion'],
+        flask = vial.art()
       flask.classList.add('la-flask')
       u.body.append(flask)
       move(u.body, [{ transform: 'none' }, { transform: 'rotate(-14deg)' }, { transform: 'none' }], 620)
-      speak(subject(name) + ' 산딸기 물약을 마셨어요!')
+      speak(subject(name) + ' ' + vial.name + (has(vial.name) ? '을' : '를') + ' 마셨어요!')
       await rest(430)
       flask.remove()
       return healed(e)
@@ -1823,7 +1880,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     // 기다리는 시간과 친구의 선택을 1초마다 새로 보여 준다.
     if (now() < next) return
     next = now() + 900
-    if (link) call(state())
+    call(state())
     if (!panel.open || playing) return
     if (link && ['gather', 'fight'].includes(shared?.stage)) update()
   }

@@ -63,7 +63,8 @@ with sync_playwright() as pw:
     js("for(let i=1;i<=125;i++)Feats.grant(i,true);Raid.acquire(Object.assign(S,{gold:1e6}),1,'buy')")
     after = js("[Orchard.duration(Orchard.seeds[0]),Orchard.risk(Orchard.seeds[0]),bakeTime(),Rest.second()]")
     assert after[0] == round(42 * 0.96, 2) and after[1] < before[1] and after[2] < before[2] and after[3] > before[3]
-    assert js("Raid.stats(S.raid)") == dict(max=112, attack=27, defense=0)
+    stats = js("Raid.stats(S.raid)")
+    assert (stats["max"], stats["attack"], stats["defense"]) == (112, 27, 0) and stats["ward"] == js("Math.min(60,boost('guard'))") > 0, stats
     assert js("Feats.owned().every(([k,n])=>n<=(['attack','hp'].includes(k)?16.01:8.01))"), js("Feats.owned()")
     js("for(let i=1;i<=125;i++)Feats.grant(i,false);render()")
     assert js("Feats.has(1)&&!Feats.has(5)")

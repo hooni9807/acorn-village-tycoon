@@ -1,7 +1,7 @@
-"""보스 원정: 혼자 하는 연습, 두 명의 원정, 전투 장면과 보상을 확인한다. 시연 서버와 에뮬레이터 어디서나 돌아간다."""
+"""보스 원정: 혼자 하는 원정, 두 명의 원정, 전투 장면과 보상을 확인한다. 시연 서버와 에뮬레이터 어디서나 돌아간다."""
 import os, shutil
 from playwright.sync_api import sync_playwright
-from session import READY, login, seat
+from session import READY, login, ready, seat
 
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 shots = os.getenv("CAPTURE")
@@ -23,37 +23,58 @@ with sync_playwright() as pw:
         page.evaluate("Lair.ready")
         return page
 
-    # 혼자서는 능력치가 아무리 높아도 이기지 못하고, 그래도 피해에 따라 골드는 받는다.
+    # 혼자서도 갖춘 만큼 끝까지 싸워 이길 수 있다.
     solo = player(390, 844)
-    solo.evaluate("Lair.show(0)")
-    assert "둘 이상" in solo.locator(".la-head").inner_text()
+    solo.evaluate("S.raid.materials.tonic=1;S.raid.materials.dew=1;Lair.show(0)")
+    assert "혼자서도" in solo.locator(".la-head").inner_text()
     assert solo.evaluate("Lair.unlocked(1)") is False
     gold = solo.evaluate("S.gold")
-    solo.evaluate("window.realStats=Raid.stats;Raid.stats=R=>({...realStats(R),attack:9999,defense:9999,max:9999});0")
+    solo.evaluate("window.realStats=Raid.stats;Raid.stats=R=>({...realStats(R),attack:42,defense:60,max:420});0")
     solo.click(".la-solo")
     solo.wait_for_selector(".la-menu")
     solo.click(".m-fight")
     assert solo.locator(".la-moves button").count() == 4
     solo.click(".la-back")
     solo.click(".m-bag")
-    solo.click(".la-item")
+    # 가방에는 세 가지 물약이 모두 있고, 쓰면 하나씩 줄어든다.
+    assert solo.locator(".la-pouch button:enabled").count() == 3
+    solo.locator(".la-pouch button").nth(1).click()
     solo.wait_for_function("Lair.state().round===2")
-    assert solo.evaluate("S.raid.potions") == 3
-    # 닫았다 열어도 그 자리에서 이어진다.
-    solo.keyboard.press("Escape")
-    solo.evaluate("Lair.show()")
+    assert solo.evaluate("[S.raid.potions,S.raid.materials.tonic,S.raid.materials.dew].join()") == "4,0,1"
+    # 뒤로 가기나 Esc를 잘못 눌러도 전투가 닫히지 않고 쉴지 먼저 묻는다.
     solo.wait_for_selector(".la-menu")
-    for n in range(2, 25):
+    solo.keyboard.press("Escape")
+    solo.wait_for_selector(".la-pause")
+    assert solo.locator("#lair[open]").count()
+    solo.get_by_role("button", name="계속 싸우기").click()
+    assert not solo.locator(".la-pause").count()
+    # 한 번 눌러서는 포기하지 않는다. 저장하고 나가면 마을에 이어 하기 단추가 뜬다.
+    solo.click(".la-exit")
+    solo.click(".la-giveup")
+    assert solo.evaluate("Lair.state().stage") != "over"
+    solo.get_by_role("button", name="저장하고 나가기").click()
+    assert not solo.locator("#lair[open]").count()
+    solo.evaluate("render()")
+    solo.wait_for_selector("#turn-call.waiting")
+    solo.reload()
+    ready(solo)
+    solo.evaluate("window.realStats=Raid.stats;Raid.stats=R=>({...realStats(R),attack:42,defense:60,max:420});Lair.ready")
+    solo.click("#turn-call.waiting")
+    solo.wait_for_selector(".la-menu")
+    assert solo.evaluate("Lair.state().round") == 2
+    for n in range(80):
+        solo.wait_for_function("Lair.state().stage==='over'||(!Lair.busy()&&document.querySelector('.la-menu'))")
         if solo.evaluate("Lair.state().stage") == "over":
-            break
-        if solo.locator(".la-wait").count():
             break
         solo.click(".m-fight")
         solo.locator(".la-moves button:enabled").first.click()
-        solo.wait_for_function(f"Lair.state().stage==='over'||Lair.state().round==={n + 1}")
+        solo.wait_for_timeout(30)
     solo.wait_for_selector(".la-rank")
-    assert solo.evaluate("Lair.state().end") == "down" and solo.evaluate("S.lair.wins[0]") == 0
+    assert solo.evaluate("Lair.state().round") > 12, "폭주하던 12턴을 넘겨도 끝까지 싸운다"
+    assert solo.evaluate("Lair.state().end") == "win" and solo.evaluate("S.lair.wins[0]") == 1
     assert solo.evaluate("S.gold") > gold and solo.evaluate("S.lair.paid.length") == 1
+    solo.evaluate("render()")
+    assert not solo.locator("#turn-call").count()
     solo.close()
 
     # 두 명: 방을 만들어 원정을 열면 친구 화면에도 뜨고, 이기면 둘 다 재료를 받는다.
@@ -143,5 +164,5 @@ with sync_playwright() as pw:
         p.keyboard.press("Escape")
         assert not p.locator("#lair[open]").count()
     assert not errors, errors
-    print("혼자 도전의 한계, 두 명 원정, 차례로 고르기와 내 차례 알림, 공동 승리 보상과 다음 보스 해금 확인")
+    print("혼자 끝까지 이기기, 쉬기와 이어 하기, 물약 세 가지, 두 명 원정, 차례로 고르기와 내 차례 알림, 공동 승리 보상과 다음 보스 해금 확인")
     browser.close()

@@ -1,4 +1,4 @@
-// 보스 원정의 턴제 규칙: 혼자서는 이길 수 없고, 둘부터 이길 수 있으며, 저장 한도와 데이터베이스 규칙을 넘지 않는다.
+// 보스 원정의 턴제 규칙: 혼자서는 오래 걸리고 어렵지만 이길 수 있고, 둘부터 넉넉하며, 저장 한도와 데이터베이스 규칙을 넘지 않는다.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import * as B from '../public/boss.mjs'
@@ -11,7 +11,7 @@ function best(st, k) {
     cheered = Object.values(st.picks).some((x) => x.m === 'cheer')
   const need = others.find((x) => st.team[x].bomb > 0 || st.team[x].hp <= 0)
   if (need && !cheered) return { m: 'cheer', t: need }
-  if (p.hp < p.max * 0.4 && !st.ban && (p.used || 0) < 2) return { m: 'potion' }
+  if (p.hp < p.max * 0.4 && !st.ban && (p.used || 0) < B.flasks(st)) return { m: 'potion' }
   if (st.plan.some((s) => B.plot(st, s).pow > 75 && (s.to === 'all' || s.to === k))) return { m: 'guard' }
   let top
   B.moves(p).forEach((m, i) => {
@@ -43,8 +43,8 @@ function game(boss, n, power, seed, own) {
     assert.ok(B.pack(st).data.length < B.limit)
     assert.ok(Object.values(st.team).every((p) => p.hp >= 0 && p.hp <= p.max && Number.isInteger(p.hp)))
   }
-  assert.ok(st.round < 60, '전투가 끝나지 않음')
-  assert.ok(most <= 0.18, '한 턴의 피해가 데이터베이스 한도를 넘음: ' + most)
+  assert.ok(st.round < 160, '전투가 끝나지 않음')
+  assert.ok(most <= 0.18 || n < 2, '한 턴의 피해가 데이터베이스 한도를 넘음: ' + most)
   return st.end === 'win'
 }
 const rate = (boss, n, power, count = 120) => {
@@ -53,13 +53,15 @@ const rate = (boss, n, power, count = 120) => {
   return wins / count
 }
 B.bosses.slice(0, B.guardian).forEach((b, i) => {
-  assert.equal(rate(i, 1, 1), 0)
-  assert.equal(rate(i, 1, 1000), 0, b.name + ': 혼자 이길 수 있음')
+  // 혼자면 둘보다 어렵지만, 강한 장비를 갖추면 끝까지 이긴다.
+  const solo = rate(i, 1, 1.4),
+    ace = rate(i, 1, 3)
+  assert.ok(ace > 0.6, b.name + ': 강해져도 혼자 이기기 어려움 ' + ace)
   const two = rate(i, 2, 1.4),
     three = rate(i, 3, 1.4),
     six = rate(i, 6, 1.2)
-  assert.ok(two > 0.4 && three > 0.6 && six > 0.5, [b.name, two, three, six].join(' '))
-  console.log(b.name, '혼자 0% · 둘', Math.round(two * 100) + '% · 셋', Math.round(three * 100) + '% · 여섯', Math.round(six * 100) + '%')
+  assert.ok(two > 0.4 && three > 0.6 && six > 0.5 && solo < two, [b.name, solo, two, three, six].join(' '))
+  console.log(b.name, '혼자', Math.round(solo * 100) + '%, 강한 장비', Math.round(ace * 100) + '% · 둘', Math.round(two * 100) + '% · 셋', Math.round(three * 100) + '% · 여섯', Math.round(six * 100) + '%')
 })
 // 토벌의 수호자: 여럿이면 둘부터 넉넉히 이기고, 혼자서도 한 판에 이길 수 있다.
 const Raid = createRequire(import.meta.url)('../public/raid-core.js')
@@ -112,12 +114,20 @@ stale({ do: 'pick', round: 1, m: 'guard' }, me)
 st = B.reduce(st, { do: 'enter', id: 'q', card }, friend)
 assert.equal(st.stage, 'fight')
 stale({ do: 'pick', round: 2, m: 'guard' }, me)
-// 끝없이 버티기만 해도 폭주 때문에 전투는 끝난다.
+// 혼자면 아무리 오래 끌어도 폭주로 끝나지 않고, 기술을 다 써도 다시 때릴 수 있다. 물약은 네 병까지 쓴다.
 for (const boss of [0, 6]) {
   const one = { seat: '0', uid: 'me', size: 1, live: ['0'], now: 0 }
-  let long = B.reduce(null, { do: 'open', boss, id: 'z', seed: 3, card: { ...card, perk: 'wall', atk: 1, def: 99999, max: 99999 }, solo: boss && { max: 500, power: 1 } }, one)
-  while (long.stage === 'fight') long = B.reduce(long, { do: 'pick', round: long.round, m: 'guard' }, one)
-  assert.ok(long.end === 'down' && long.round >= B.fury(boss) && long.round < 60)
+  let long = B.reduce(null, { do: 'open', boss, id: 'z', seed: 3, card: { ...card, perk: 'wall', atk: 1, def: 99999, max: 99999, ward: 60 }, solo: boss && { max: 50000, power: 1 } }, one)
+  const go = (m) => (long = B.reduce(long, { do: 'pick', round: long.round, m }, one))
+  for (let i = 0; i < 40; i++) go('guard')
+  assert.ok(long.stage === 'fight' && long.round === 41 && !long.log.some((e) => e.t === 'fury'))
+  for (const m of ['potion', 'tonic', 'dew', 'potion']) {
+    while (long.ban) go('guard')
+    go(m)
+  }
+  assert.throws(() => go('potion'), /STALE/)
+  for (let i = 0; i < 70; i++) go(long.team[0].pp.findIndex((n) => n > 0))
+  assert.equal(long.stage, 'fight')
 }
 stale({ do: 'pick', round: 1, m: 'guard' }, { ...me, uid: 'c' })
 // 여럿이면 나, 친구, 보스 순서로 돌아간다.

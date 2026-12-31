@@ -46,7 +46,9 @@ with sync_playwright() as pw:
     until(lambda: (console(edit) or {}).get("골드") == 120)
     page.evaluate("S.gold=333;save()")
     until(lambda: console(edit)["골드"] == 333)
-    until(lambda: console(f"players/{uid}/정보")["닉네임"].startswith("숲지기"))
+    until(lambda: console(f"players/{uid}/정보")["닉네임"] == page.evaluate("Friends.me().name"))
+    # 처음 이름은 코드가 아니라 읽기 좋은 닉네임이다.
+    assert not page.evaluate("Friends.me().name").startswith("숲지기") and " " in page.evaluate("Friends.me().name")
 
     # 켜 둔 게임이 바로 따라오고 저장까지 된다.
     console(edit + "/골드", "PUT", 5000)
