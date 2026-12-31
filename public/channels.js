@@ -134,7 +134,9 @@ function camp(root, hunt) {
       : st.stage === 'gather'
         ? '원정대를 모으고 있어요. 함께 싸워 볼까요?'
         : st.stage === 'fight'
-          ? st.round + '턴째 싸우고 있어요.'
+          ? st.turn === seat && st.team[seat]?.uid === uid
+            ? '지금 내 차례예요! 친구들이 기다려요.'
+            : st.round + '턴째 싸우고 있어요.'
           : st.end === 'win'
             ? name + '에게 이겼어요!'
             : name + '에게 졌어요. 다시 도전해 봐요!',

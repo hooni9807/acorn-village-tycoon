@@ -1,7 +1,7 @@
 """보스 원정: 혼자 하는 연습, 두 명의 원정, 전투 장면과 보상을 확인한다. 시연 서버와 에뮬레이터 어디서나 돌아간다."""
 import os, shutil
 from playwright.sync_api import sync_playwright
-from session import login
+from session import READY, login, seat
 
 url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
 shots = os.getenv("CAPTURE")
@@ -80,22 +80,41 @@ with sync_playwright() as pw:
     b.wait_for_selector("#lair[open] .la-crew")
     b.click(".la-acts .la-big:enabled")
     for p in (a, b):
-        p.wait_for_selector(".la-menu", timeout=30000)
+        p.wait_for_selector(".la-turns li.now", timeout=30000)
         assert p.locator(".la-hero").count() == 2 and p.locator(".la-hero .name-tag").count() == 2
     if shots:
         a.screenshot(path=f"{shots}/lair-two.png")
         b.screenshot(path=f"{shots}/lair-wide.png")
-    # 한 명만 고르면 기다린다.
+    # 자리 순서대로 한 사람씩 고르고, 누구 차례인지 얼굴 줄과 명령 칸, 캐릭터에 함께 보인다.
+    now = "document.querySelector('.la-turns li.now b').textContent"
+    a.wait_for_selector(".la-menu")
+    b.wait_for_selector(".la-queue")
+    assert a.evaluate(now) == "내 차례" and a.locator("#lair").get_attribute("data-turn") == "me"
+    assert b.evaluate(now) == "토리 1 차례" and b.locator("#lair").get_attribute("data-turn") == "pal"
+    assert not b.locator(".la-menu").count() and "바로 다음이 내 차례" in b.locator(".la-queue").inner_text()
+    assert b.locator(".la-hero.now .la-flag").inner_text() == "고르는 중"
+    a.wait_for_function("/^(1\\d|20)초$/.test(document.querySelector('.la-turns li.now em').textContent)")
     a.click(".m-guard")
-    a.wait_for_selector(".la-wait")
-    assert a.evaluate("Lair.state().round") == 1
+    a.wait_for_selector(".la-queue")
+    assert a.evaluate("[Lair.state().round,Lair.state().turn].join()") == "1,1"
+    assert a.locator(".la-turns li.done").count() == 1 and a.locator(".la-hero.guarding").count() == 1
+    # 창을 접어 두면 내 차례를 알리는 단추가 뜨고, 누르면 전투로 돌아온다.
+    a.wait_for_function("Lair.state().turn==='1'")
+    b.wait_for_selector(".la-menu")
+    b.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+    b.click("#turn-call")
     b.click(".m-cheer")
+    assert not b.locator("#turn-call").count()
     b.click(".la-aim button")
-    b.wait_for_function("Lair.state().round===2")
+    # 모두 마치면 보스가 때리고 다시 첫 사람의 차례가 된다.
+    b.wait_for_function("Lair.state().round===2&&Lair.state().turn==='0'")
+    assert b.evaluate("Lair.state().log.map(e=>e.who).slice(0,3).join()") == "0,1,b"
+    for p in (a, b):
+        seat(p)
     for n in range(2, 25):
         done = False
         for p in (a, b):
-            p.wait_for_function(f"Lair.state().stage==='over'||(Lair.state().round>={n}&&!Lair.busy()&&document.querySelector('.la-menu,.la-wait'))", timeout=40000)
+            p.wait_for_function(READY, timeout=60000)
             if p.evaluate("Lair.state().stage") == "over":
                 done = True
                 break
@@ -124,5 +143,5 @@ with sync_playwright() as pw:
         p.keyboard.press("Escape")
         assert not p.locator("#lair[open]").count()
     assert not errors, errors
-    print("혼자 도전의 한계, 두 명 원정, 행동 동시 선택, 공동 승리 보상과 다음 보스 해금 확인")
+    print("혼자 도전의 한계, 두 명 원정, 차례로 고르기와 내 차례 알림, 공동 승리 보상과 다음 보스 해금 확인")
     browser.close()

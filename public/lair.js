@@ -16,10 +16,12 @@ window.Lair = (() => {
     boss = Math.min(5, D.wins.findIndex((n) => !n) < 0 ? 5 : D.wins.findIndex((n) => !n)),
     menu = '',
     sending = false,
+    sent = '', // 고른 행동이 전투에 실리기 전까지 다시 고르지 않게 한다.
     warning = '',
     drawn = '', // 지금 그려 둔 화면
     played = '', // 마지막으로 장면을 보여 준 턴
     playing = false,
+    gathered = '', // 원정대 모으기 화면에 그려 둔 내용
     rush = false,
     leaving = false,
     hushed = '', // 이미 본 전투는 닫은 뒤 친구가 움직여도 다시 열지 않는다.
@@ -50,7 +52,8 @@ window.Lair = (() => {
   const state = () => (link ? shared : D.run)
   const seat = () => (link ? link.seat : '0')
   const unlocked = (i) => (i === 0 || i === first ? true : i > first ? S.raid.progress[i - first - 1].wins > 0 || D.guard[i - first - 1] > 0 : D.wins[i - 1] > 0)
-  const has = (word) => ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? 1 : 0)
+  // 받침이 있는지. 숫자는 읽는 소리로 가린다.
+  const has = (word) => (/\d$/.test(word) ? +'013678'.includes(word.at(-1)) : (word.charCodeAt(word.length - 1) - 0xac00) % 28 ? 1 : 0)
   const subject = (word) => word + (has(word) ? '이' : '가')
   // 전투에 들고 가는 카드. 싸우는 동안에는 이때의 능력치를 쓴다.
   function card() {
@@ -70,10 +73,14 @@ window.Lair = (() => {
     if (sending || !rule) return
     warning = ''
     sending = true
-    const spent = move.m === 'potion'
+    const spent = move.m === 'potion',
+      from = link && state() ? turnKey(state()) : ''
     if (spent) S.raid.potions--
     try {
-      if (link) await link.send(move)
+      if (link) {
+        await link.send(move)
+        if (move.do === 'pick') sent = from
+      }
       else {
         D.run = rule.reduce(D.run, move, { seat: '0', uid: 'me', size: 1, live: ['0'], now: Date.now() })
         if (D.run.cave) window.Realm.bruise(D.run.team[0].hp)
@@ -83,7 +90,7 @@ window.Lair = (() => {
       beep()
     } catch {
       if (spent) S.raid.potions++
-      warning = link ? '친구의 행동과 겹쳤어요. 다시 골라 주세요.' : '지금은 할 수 없는 행동이에요.'
+      if (move.do !== 'hurry') warning = link ? '친구의 행동과 겹쳤어요. 다시 골라 주세요.' : '지금은 할 수 없는 행동이에요.'
     } finally {
       sending = false
       save()
@@ -225,8 +232,14 @@ window.Lair = (() => {
   }
 
   // ── 화면 고르기 ──────────────────────────
-  const turnKey = (st) => st.id + ':' + (st.stage === 'over' ? st.round : st.round - 1)
+  // 장면은 일어난 순서대로 번호가 붙는다. 어디까지 보았는지 그 번호로 기억한다.
+  const turnKey = (st) => st.id + ':' + (st.beat || 0)
+  const several = (st) => Object.keys(st.team).length > 1
+  // 지금 움직일 자리. 혼자 싸울 때는 차례가 따로 없다.
+  const turnOf = (st) => (st?.stage === 'fight' && several(st) ? st.turn : '')
+  const myTurn = (st) => !!turnOf(st) && st.turn === seat() && st.team[st.turn].uid === link?.uid
   function update() {
+    call(state())
     if (!panel.open || !rule || playing) return
     paint()
   }
@@ -386,6 +399,11 @@ window.Lair = (() => {
     const b = bosses[st.boss],
       inside = Object.keys(st.team),
       me = st.team[seat()]?.uid === link?.uid
+    // 바뀐 것이 있을 때만 다시 그린다. 누르는 도중에 단추가 새것으로 바뀌면 눌리지 않는다.
+    const waited = clock() - st.since
+    const sig = JSON.stringify([st.id, inside, link.live, link.live.map((k) => [link.people?.[k]?.icon, link.people?.[k]?.wear]), me, armed(), sending, warning, waited > 6400, waited > rule.wait + 400])
+    if (drawn === 'gather' && sig === gathered) return
+    gathered = sig
     refresh('gather', () => {
       header(b.name, '원정대 모으는 중')
       const page = el(panel, 'div', 'la-page')
@@ -412,10 +430,10 @@ window.Lair = (() => {
           window.Armory.show('craft')
         }, !sending)
       else {
-        const ready = inside.length > 1 && clock() - st.since > 6400
+        const ready = inside.length > 1 && waited > 6400
         button(acts, 'green la-big', inside.length < 2 ? '친구를 기다리고 있어요' : '모인 친구와 시작', () => act({ do: 'begin' }), ready && !sending)
       }
-      if (clock() - st.since > rule.wait + 400) button(acts, '', '다시 열기', start, !sending && armed())
+      if (waited > rule.wait + 400) button(acts, '', '다시 열기', start, !sending && armed())
     })
   }
   function ending(st) {
@@ -523,9 +541,11 @@ window.Lair = (() => {
     if (drawn !== 'fight:' + st.id) build(st)
     const key = turnKey(st)
     if (key !== played) {
-      const intro = st.stage === 'fight' && st.round === 1
+      const seen = played.startsWith(st.id + ':') ? +played.split(':').at(-1) : 0
+      const intro = !played.startsWith(st.id + ':') && st.stage === 'fight' && st.round === 1
       played = key
-      return perform(st, intro)
+      const count = Math.min(st.log.length, (st.beat || 0) - seen)
+      return perform(st, intro, count ? st.log.slice(-count) : [])
     }
     if (st.stage === 'over') {
       drawn = ''
@@ -533,6 +553,27 @@ window.Lair = (() => {
     }
     sync(st)
     command(st)
+    if (!turnOf(st)) return
+    keepGoing(st)
+    // 장면이 끝나고 고를 때가 되면 누구 차례인지 알린다.
+    const now = turnKey(st) + st.turn
+    if (ui.told === now) return
+    ui.told = now
+    announce(st.turn, st)
+  }
+  // 차례를 놓쳤거나 나간 친구를 넘긴다. 여러 기기가 한꺼번에 보내지 않게 조금씩 어긋나게 한다.
+  let retry = 0
+  function keepGoing(st) {
+    const k = seat(),
+      p = st.team[k]
+    if (sending || p?.uid !== link?.uid || now() < retry) return
+    const over = clock() - st.due
+    const send = (move) => {
+      retry = now() + 1500 // 겹쳐서 거절당해도 곧바로 다시 보내지 않는다.
+      act({ ...move, round: st.round })
+    }
+    if (st.turn === k && p.sleep) send({ do: 'pick', m: 'guard' })
+    else if (over > (st.turn === k ? 5000 : 500 + 700 * k) || !link.live.includes(st.turn)) send({ do: 'hurry', turn: st.turn })
   }
   function build(st) {
     drawn = 'fight:' + st.id
@@ -561,7 +602,9 @@ window.Lair = (() => {
       const shield = el(body, 'span', 'la-shield')
       const tags = el(h, 'span', 'la-ails')
       Actors.tag(h, p)
-      ui.heroes[k] = { h, body, actor, arm, shield, tags, kind: p.kind }
+      const mark = several(st) && el(h, 'span', 'la-flag')
+      if (mark) mark.ariaHidden = 'true'
+      ui.heroes[k] = { h, body, actor, arm, shield, tags, mark, kind: p.kind }
     }
     ui.canvas = el(ui.cam, 'canvas')
     ui.canvas.ariaHidden = 'true'
@@ -606,6 +649,7 @@ window.Lair = (() => {
     ui.skip.hidden = true
     // 팀 상태와 명령
     const deck = (ui.deck = el(panel, 'div', 'la-deck'))
+    if (several(st)) line(deck, st)
     const lives = el(deck, 'div', 'la-lives size-' + Object.keys(st.team).length)
     for (const [k, p] of Object.entries(st.team)) {
       const row = el(lives, 'button', 'la-life' + (k === seat() ? ' me' : ''))
@@ -624,6 +668,116 @@ window.Lair = (() => {
     ui.words.role = 'status'
     ui.command = el(deck, 'div', 'la-command')
   }
+  // ── 차례 ────────────────────────────────
+  // 무대와 명령 사이에 얼굴을 늘어놓는다. 왼쪽부터 움직이고 맨 끝이 보스다.
+  function line(deck, st) {
+    ui.turns = el(deck, 'ol', 'la-turns size-' + Object.keys(st.team).length)
+    ui.turns.ariaLabel = '움직이는 순서'
+    ui.tokens = {}
+    const put = (id, art, name) => {
+      const li = el(ui.turns, 'li', id === 'b' ? 'foe' : id === seat() ? 'me' : '')
+      const face = el(li, 'span', 'la-face')
+      face.append(art)
+      const text = el(li, 'b', '', name)
+      const left = el(li, 'em')
+      ui.tokens[id] = { li, left, text }
+    }
+    for (const [k, p] of Object.entries(st.team)) put(k, Actors.sprite(p), (k === seat() ? '내' : who(k, st)) + ' 차례')
+    put('b', BossArt.sprite(st.boss), '보스 차례')
+  }
+  // 차례가 누구에게 있는지 얼굴 줄, 캐릭터, 명령 칸에 함께 나타낸다.
+  function turnTo(id, choosing) {
+    if (!ui.turns) return
+    ui.now = id
+    const order = Object.keys(ui.tokens),
+      at = order.indexOf(id)
+    order.forEach((k, i) => {
+      const { li } = ui.tokens[k],
+        u = ui.heroes[k]
+      li.className = [k === 'b' ? 'foe' : k === seat() ? 'me' : '', i === at ? 'now' : i < at ? 'done' : '', u && u.hp <= 0 ? 'down' : ''].join(' ')
+      if (i === at) li.ariaCurrent = 'step'
+      else li.removeAttribute('aria-current')
+      if (!u) return
+      u.h.classList.toggle('now', i === at)
+      u.row.classList.toggle('now', i === at)
+      u.mark.textContent = !choosing || i !== at ? '' : k === seat() ? '내 차례!' : '고르는 중'
+    })
+    ui.foe.classList.toggle('now', id === 'b')
+    panel.dataset.turn = id === 'b' ? 'foe' : id === seat() ? 'me' : 'pal'
+  }
+  // 남은 시간을 얼굴 줄에 적는다.
+  function countdown(st) {
+    for (const [k, t] of Object.entries(ui.tokens || {})) {
+      const left = k === turnOf(st) && !playing ? Math.max(0, Math.ceil((st.due - clock()) / 1000)) : null
+      const text = left == null || left > 20 ? '' : left + '초'
+      if (t.left.textContent !== text) t.left.textContent = text
+      t.li.classList.toggle('hurry', left != null && left <= 5)
+    }
+  }
+  // 차례가 바뀌는 순간 띠가 지나간다. 내 차례는 더 크게, 소리와 진동까지 더한다.
+  function announce(id, st) {
+    if (!ui.turns) return
+    ui.field.querySelector('.la-cue')?.remove()
+    const me = id === seat() && myTurn(st),
+      foe = id === 'b'
+    const cue = el(ui.field, 'div', 'la-cue ' + (foe ? 'foe' : me ? 'me' : 'pal'))
+    cue.ariaHidden = 'true'
+    const face = el(cue, 'span', 'la-face')
+    face.append(foe ? BossArt.sprite(st.boss) : Actors.sprite(st.team[id]))
+    const words = el(cue, 'span')
+    el(words, 'b', '', me ? '내 차례!' : foe ? '보스 차례' : (id === seat() ? '내' : who(id, st)) + ' 차례')
+    if (me || foe) el(words, 'small', '', me ? '어떻게 움직일까요?' : '우리를 노리고 있어요')
+    setTimeout(() => cue.remove(), me ? 1500 : 950)
+    if (me) {
+      chime()
+      if (sound) navigator.vibrate?.([50, 50, 90])
+    } else if (foe) noise(420, 260, 0.2)
+  }
+  function chime() {
+    if (!sound) return
+    try {
+      ac ??= new AudioContext()
+      ;[659, 880, 1175].forEach((hz, i) => {
+        const o = ac.createOscillator(),
+          g = ac.createGain(),
+          t = ac.currentTime + i * 0.1
+        o.type = 'triangle'
+        o.frequency.value = hz
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(0.11, t + 0.015)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3)
+        o.connect(g).connect(ac.destination)
+        o.start(t)
+        o.stop(t + 0.32)
+      })
+    } catch {}
+  }
+  // 창을 접어 두었거나 다른 탭에 있을 때도 내 차례를 알린다.
+  const plainTitle = document.title
+  let called = ''
+  function call(st) {
+    const mine = myTurn(st)
+    document.title = mine && document.hidden ? '내 차례! · 보스전' : plainTitle
+    const chip = $('#turn-call')
+    if (!mine || panel.open) return chip?.remove()
+    const key = turnKey(st)
+    if (called === key || $('#party').open) return
+    called = key
+    chip?.remove()
+    const b = button([...document.querySelectorAll('dialog[open]')].at(-1) || document.body, '', null, () => {
+      b.remove()
+      document.querySelectorAll('dialog[open]').forEach((d) => d.close())
+      show()
+    })
+    b.id = 'turn-call'
+    b.append(Actors.sprite(st.team[seat()]))
+    const t = el(b, 'span')
+    el(t, 'b', '', '보스전, 내 차례예요!')
+    el(t, 'small', '', '눌러서 전투로 돌아가기')
+    chime()
+  }
+  document.addEventListener('visibilitychange', () => call(state()))
+
   // 체력과 상태를 지금 값으로 맞춘다.
   function setFoe(hp, st) {
     const part = hp / st.max
@@ -636,7 +790,8 @@ window.Lair = (() => {
   function setHero(k, hp) {
     const u = ui.heroes[k]
     u.hp = hp
-    u.num.textContent = hp + ' / ' + u.max
+    u.num.textContent = hp
+    el(u.num, 'span', '', ' / ' + u.max)
     u.fill.style.width = u.late.style.width = (100 * hp) / u.max + '%'
     u.fill.parentNode.dataset.low = hp / u.max < 0.3
     u.h.classList.toggle('down', hp <= 0)
@@ -663,7 +818,13 @@ window.Lair = (() => {
       if (p.hp <= 0) list.push([(p.rest || 0) + 1 + '턴 뒤 일어나요', '#7a6a72'])
       chips(ui.heroes[k].tags, list)
       ui.heroes[k].row.classList.toggle('done', !!st.picks[k] && p.hp > 0)
+      // 여럿이 싸울 때는 버티는 자세가 보스 차례까지 이어진다.
+      if (!several(st)) continue
+      ui.heroes[k].guard = p.guard > 0
+      ui.heroes[k].h.classList.toggle('guarding', p.guard > 0)
     }
+    if (turnOf(st)) turnTo(st.turn, !playing)
+    countdown(st)
     const list = []
     const calm = rule.fury(st.boss) - st.round
     if (calm <= 0) list.push(['폭주', '#c4203c'])
@@ -685,7 +846,9 @@ window.Lair = (() => {
       const to = step.to === 'all' ? '모두에게' : who(step.to, st) + '에게'
       return { a, text: to + ' ' + a.name, big: a.pow >= 76 || step.i === 'doom' }
     })
-    if (st.doom) list[0].text = '종말의 별 · 이번 턴에 ' + comma(st.doom) + ' 피해를 모아 깨세요!'
+    const rest = Math.max(0, st.doom - ((st.from ?? st.hp) - st.hp))
+    if (st.doom && !rest) list[0].text = '종말의 별 · 깨뜨릴 힘을 다 모았어요!'
+    else if (st.doom) list[0].text = '종말의 별 · 이번 턴에 ' + comma(rest) + ' 피해를 모아 깨세요!'
     return list
   }
   let ticking = ''
@@ -694,15 +857,16 @@ window.Lair = (() => {
       p = st.team[k],
       mine = p && (!link || p.uid === link.uid)
     const left = Math.ceil((rule.wait - (clock() - st.since)) / 1000)
-    const wait = !mine || p.hp <= 0 || !!st.picks[k]
-    const key = JSON.stringify([st.id, st.round, st.picks, menu, sending, warning, p?.hp > 0, S.raid.potions, wait && link ? Math.max(0, left) : 0, link?.live])
+    const turn = turnOf(st)
+    const wait = !mine || p.hp <= 0 || !!st.picks[k] || (turn && (turn !== k || sent === turnKey(st)))
+    const key = JSON.stringify([turnKey(st), sent, turn, st.round, st.picks, menu, sending, warning, p?.hp > 0, S.raid.potions, wait && link && !turn ? Math.max(0, left) : 0, link?.live])
     if (key === ticking && ui.command.childElementCount) return
     ticking = key
     const refocus = keepFocus(ui.command)
     ui.command.replaceChildren()
     ui.words.replaceChildren()
     const plan = el(ui.words, 'p', 'la-plan')
-    el(plan, 'small', '', '보스의 다음 행동')
+    el(plan, 'small', '', turn ? '보스 차례가 오면' : '보스의 다음 행동')
     for (const { a, text, big } of forecast(st)) {
       const row = el(plan, 'span', big ? 'big' : '')
       row.append(badge(a.type))
@@ -710,6 +874,16 @@ window.Lair = (() => {
     }
     if (!st.plan.length) el(plan, 'span', '', '숨을 고르고 있어요')
     if (warning) el(ui.words, 'p', 'la-warn', warning)
+    if (wait && turn) {
+      const box = el(ui.command, 'div', 'la-queue')
+      const face = el(box, 'span', 'la-face')
+      face.append(Actors.sprite(st.team[turn]))
+      const t = el(box, 'span')
+      el(t, 'b', '', turn === k ? '골랐어요!' : who(turn, st) + ' 차례예요')
+      const ahead = Object.keys(st.team).filter((x) => st.team[x].hp > 0 && +x >= +turn && +x < +k).length
+      el(t, 'small', '', !mine ? '친구들의 전투를 구경하고 있어요' : turn === k ? '곧 움직여요' : p.hp <= 0 ? '숨을 고르며 친구를 응원해요' : +turn > +k ? '모두 마치면 보스가 움직여요' : ahead > 1 ? ahead + '명 뒤에 내 차례가 와요' : '바로 다음이 내 차례예요')
+      return
+    }
     if (wait) {
       const late = link ? rule.waiting(st, link.live) : []
       const box = el(ui.command, 'div', 'la-wait')
@@ -1464,7 +1638,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       u.h.classList.add('guarding')
       add('dome', at.x, at.y, { size: 56 * unit(), life: 620 })
       clang()
-      speak(subject(name) + ' 방패를 들고 버텨요!')
+      speak(subject(name) + (e.away ? ' 자리를 비워 버티고 있어요' : ' 방패를 들고 버텨요!'))
       return rest(420)
     }
     if (e.t === 'potion') {
@@ -1529,17 +1703,23 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     await rest(1300)
     card.remove()
   }
-  async function perform(st, intro) {
+  const acts = ['move', 'guard', 'potion', 'cheer', 'sleep', 'para', 'conf', 'banned', 'slow', 'saved']
+  async function perform(st, intro, log) {
     playing = true
     rush = still()
     ui.boss = st.boss
     menu = ''
     ticking = ''
     // 사람이 많을수록 한 장면을 조금 빠르게 넘긴다.
-    pace = Math.min(1.8, 1 + Math.max(0, st.log.length - 4) * 0.09)
+    pace = Math.min(1.8, 1 + Math.max(0, log.length - 4) * 0.09)
     const mine = ui
     if (intro || ui.shown == null) {
       sync(intro ? st : { ...st, hp: ui.shown ?? st.hp })
+      // 등장 장면을 보는 사이 친구가 먼저 때렸다면 처음 체력부터 보여 준다.
+      if (intro && log.length) {
+        setFoe(st.max, st)
+        for (const k in st.team) setHero(k, st.team[k].max)
+      }
     }
     ui.command.replaceChildren()
     ui.deck.classList.toggle('acting', !rush)
@@ -1549,9 +1729,22 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     try {
       if (intro) {
         if (!rush) await entrance(st)
-      } else if (!rush)
-        for (const e of st.log) {
+      }
+      if (!rush)
+        for (const e of log) {
           if (rush || !panel.open) break
+          // 누가 움직일 차례인지 먼저 보여 준다. 방금 고른 사람은 이미 알고 있다.
+          if (ui.turns && acts.includes(e.t)) {
+            if (ui.now !== e.who) {
+              turnTo(e.who)
+              announce(e.who, { ...st, stage: 'over' })
+              await rest(e.who === 'b' ? 760 : 460)
+            }
+            if (e.who !== 'b') {
+              ui.heroes[e.who].guard = false
+              ui.heroes[e.who].h.classList.remove('guarding')
+            }
+          }
           const calm = ui.shown / st.max >= 0.34
           await scene(e, st)
           if (calm && ui.shown > 0 && ui.shown / st.max < 0.34) await wrath(st)
@@ -1590,16 +1783,16 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         ui.skip.hidden = true
         ui.deck.classList.remove('acting')
       }
-      const fell = still() && !intro && st.log.length ? recap(st) : ''
+      const fell = still() && !intro && log.length ? recap(st, log) : ''
       update()
       if (fell && drawn.startsWith('fight:')) el(ui.words, 'small', 'la-recap', fell)
     }
   }
   // 움직임을 줄인 화면에서는 지난 턴을 글로 요약한다.
-  function recap(st) {
-    const hit = st.log.filter((e) => e.dmg).reduce((n, e) => n + e.dmg, 0),
-      hurt = st.log.filter((e) => e.who === 'b').flatMap((e) => e.hurt || []).reduce((n, [, v]) => n + v, 0)
-    return '지난 턴 · 준 피해 ' + comma(hit) + ' · 받은 피해 ' + comma(hurt)
+  function recap(st, log) {
+    const hit = log.filter((e) => e.dmg).reduce((n, e) => n + e.dmg, 0),
+      hurt = log.filter((e) => e.who === 'b').flatMap((e) => e.hurt || []).reduce((n, [, v]) => n + v, 0)
+    return (several(st) ? '방금' : '지난 턴') + ' · 준 피해 ' + comma(hit) + ' · 받은 피해 ' + comma(hurt)
   }
 
   panel.addEventListener('close', () => {
@@ -1628,8 +1821,10 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
   let next = 0
   function tick() {
     // 기다리는 시간과 친구의 선택을 1초마다 새로 보여 준다.
-    if (!panel.open || playing || now() < next) return
+    if (now() < next) return
     next = now() + 900
+    if (link) call(state())
+    if (!panel.open || playing) return
     if (link && ['gather', 'fight'].includes(shared?.stage)) update()
   }
   return { bosses, show, connect, duel, cave, resume, drop, mine, tick, wins: () => D.wins.reduce((a, b) => a + b, 0), kinds: () => D.wins.filter(Boolean).length, unlocked, state, ready: loading, busy: () => playing, skip: () => (rush = true) }

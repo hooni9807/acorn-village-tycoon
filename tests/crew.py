@@ -39,27 +39,20 @@ with sync_playwright() as pw:
         p.wait_for_selector("#lair[open] .la-crew")
         p.click(".la-acts .la-big:enabled")
     for p in team:
-        p.wait_for_selector(".la-menu,.la-wait")
+        p.wait_for_selector(".la-menu,.la-queue")
         assert p.evaluate("Object.keys(Lair.state().team).length===4&&Lair.state().boss===6&&!Lair.state().solo")
         assert p.locator(".la-hero").count() == 4
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
     if shots: host.screenshot(path=shots + "/crew-battle.png")
     fight(team[:3], 2)
-    # 고르지 않는 친구는 시간이 지나면 건너뛴다. 두 명이 나가도 전투는 이어진다.
+    # 고르지 않는 네 번째 친구는 시간이 지나면 건너뛴다. 두 명이 나가도 전투는 이어진다.
     for p in rest:
         p.evaluate("document.querySelector('#lair').close()")
         p.click("#party .exit")
         p.wait_for_selector(".new-room")
-    host.wait_for_function("Lair.state().round>=2", timeout=45000)
-    n = host.evaluate("Lair.state().round")
-    for k in range(n, n + 18):
-        for p in (host, second):
-            p.wait_for_function(f"Lair.state().stage==='over'||(Lair.state().round>={k}&&!Lair.busy()&&document.querySelector('.la-menu,.la-wait'))", timeout=45000)
-        if host.evaluate("Lair.state().stage") == "over": break
-        for p in (host, second):
-            if p.locator(".la-menu").count():
-                p.click(".m-fight")
-                p.locator(".la-moves button:enabled").first.click()
+    host.wait_for_function("Lair.state().round>=2", timeout=60000)
+    assert host.evaluate("Lair.state().team[3].idle") == 1
+    fight((host, second))
     for p, gold in ((host, before[0]), (second, before[1])):
         p.wait_for_function("S.teamWins===1&&S.lair.guard[0]===1")
         assert p.evaluate("S.gold") == gold + 80 and p.evaluate("S.raid.shards") >= 1

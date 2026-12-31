@@ -98,7 +98,7 @@ with sync_playwright() as pw:
     b.wait_for_selector("#lair[open] .la-crew")
     b.click(".la-acts .la-big:enabled")
     for p in (a, b):
-        p.wait_for_selector(".la-menu")
+        p.wait_for_selector(".la-menu,.la-queue")
         assert p.evaluate("document.querySelector('#chat').parentNode.id") == "lair"
     b.click(".ch-knob")
     write(b, "약점을 노려요")
