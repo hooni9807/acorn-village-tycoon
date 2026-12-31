@@ -230,7 +230,7 @@ window.Port = (() => {
       el(info, 'small', '', route.item + ' × ' + qty + ' · ' + duration + '초')
       if (locked) el(info, 'small', 'need', routes[i - 1].title + ' 첫 귀항 필요')
       else if (busy() >= state.ships) el(info, 'small', 'need', '배가 모두 출항했어요')
-      else if (pack && S.cookies < 2) el(info, 'small', 'need', '쿠키가 부족해요')
+      else if (pack && S.cookies < 2) window.Finder.chips(info, { title: route.title + ' 항해', verb: '출항하러', want: { cookies: 2 }, back: ['port', 0] })
       btn(
         row,
         (unlocked ? '출항' : '개척') + '\n' + money(cost),
@@ -296,7 +296,7 @@ window.Port = (() => {
       el(card, 'strong', '', name)
       el(card, 'small', '', skill)
       if (!pet) {
-        el(card, 'small', 'need', routes[island].item + ' ' + state.cargo[island] + '/' + qty)
+        window.Finder.chips(card, { title: name + ' 초대', verb: '초대하러', want: { ['cargo' + island]: qty }, back: ['port', 1] })
         btn(
           card,
           '초대 ' + money(cost),
@@ -314,7 +314,8 @@ window.Port = (() => {
       } else {
         const stock = S.forest.items[food] || 0
         const fed = pet.fed === day()
-        el(card, 'small', 'love', '♥ ' + pet.love + ' · ' + window.trailItems[food] + ' ' + stock + '개')
+        el(card, 'small', 'love', '♥ ' + pet.love + (stock || fed ? ' · ' + window.trailItems[food] + ' ' + stock + '개' : ''))
+        if (!stock && !fed) window.Finder.chips(card, { title: name + '의 먹이', verb: '먹이 주러', want: { [food]: 1 }, back: ['port', 1] })
         btn(
           card,
           fed ? '오늘 돌봄 완료' : '먹이 1개 주기',
@@ -619,6 +620,11 @@ window.Port = (() => {
       tick()
     },
     paint,
+    show(i) {
+      if (pane.open) return
+      launch.click()
+      changeTab(i)
+    },
     perk: () => animals[state.companion]?.slice(0, 2),
   }
 })()

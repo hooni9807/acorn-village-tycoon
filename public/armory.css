@@ -531,7 +531,7 @@
 .ar-need:empty {
   display: none;
 }
-.ar-need > span {
+.ar-need > span:not(.fd-chips) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -873,4 +873,33 @@ main #to-vault {
   #vault .ar-stage .name-tag {
     display: none;
   }
+}
+
+/* 재료 줄의 바로 가기 */
+.ar-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+.ar-parts .ar-leave {
+  justify-content: center;
+  min-width: 60px;
+  padding: 4px 10px 8px;
+  color: #fff;
+  background: #2f8a5f;
+  box-shadow: inset 0 -4px #1c6244, 0 3px var(--ink);
+}
+.ar-goods button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 3px 11px 6px 6px;
+  font-size: 18px;
+}
+.ar-need .fd-chips {
+  margin: 0;
+}
+.ar-parts button small {
+  white-space: normal;
 }

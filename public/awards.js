@@ -36,6 +36,11 @@ window.Awards = (() => {
     [23, '꿈결의 구원자', '마지막 보스 원정 승리', 1, () => S.lair?.wins[5]],
     [24, '별무리 원정대장', '보스 원정 여섯 보스 승리', 6, () => S.lair?.wins.filter(Boolean).length],
   ]
+  // 칭호마다 조건을 채우러 가는 곳. badges와 순서가 같다.
+  const ways = [
+    'farm', 'farm', 'farm', 'farm', 'farm', 'farm', 'farm', 'farm', 'orders', 'town', 'mail', 'port',
+    'visit', 'channel', 'channel', 'raid', 'vault', 'vault', 'vault', 'vault', 'lair0', 'lair1', 'lair5', 'lair',
+  ]
   // 칭호 효과는 업적보다 훨씬 크지만 대표로 단 하나만 적용된다.
   const powers = [
     { nut: 6 },
@@ -213,7 +218,13 @@ window.Awards = (() => {
         id === current ? '사용 중' : n === goal ? '달기' : '잠김',
         () => wear(id),
       )
-      b.disabled = n < goal || current === id
+      b.disabled = current === id
+      // 아직 얻지 못한 칭호는 조건을 채우러 데려간다.
+      if (n < goal) {
+        b.textContent = '하러 가기'
+        b.ariaLabel = title(id) + ' 조건 채우러 가기'
+        b.onclick = () => window.Finder.visit(ways[id - 1])
+      }
       b.dataset.title = id
     }
   }
@@ -346,5 +357,5 @@ window.Awards = (() => {
   }
   const bits = () => badges.map((b) => (earned(b) ? 1 : 0)).join('')
   tick()
-  return { tick, equipped, title, titles: badges.map((b) => b[1]), effects, effectText, grant, bits, give, shop: () => open(true) }
+  return { ways, tick, equipped, title, titles: badges.map((b) => b[1]), effects, effectText, grant, bits, give, shop: () => open(true) }
 })()

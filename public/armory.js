@@ -143,12 +143,12 @@ window.Armory = (() => {
     panel.close()
     $('#to-smith').click()
   }
-  function travel(c) {
-    panel.close()
-    if (c.go === 'channel') return $('#to-party').click()
-    if (c.go === 'farm') return moveTo(false)
-    if (c.go === 'lair') return document.querySelector('[data-road="lair"]').click()
-    Roads.jump(Roads.junctions.findIndex((j) => j.spots[c.go]), c.go)
+  // 놀이의 재료를 얻으러 간다.
+  const seek = (c) => {
+    const k = c.part?.[0]
+    if (!k) return window.Finder.visit('lair')
+    const goal = c.ids.filter((i) => !R.items[i]).map((i) => gear[i].recipe[k] || 0)
+    window.Finder.fetch(k, { title: c.set + ' 세트', verb: '제작하러', want: { [k]: Math.max(Raid.stock(S, k) + 1, ...goal) }, back: ['craft', contents.indexOf(c)] })
   }
 
   function mirror(body) {
@@ -263,6 +263,7 @@ window.Armory = (() => {
     // 빈칸도 함께 보여 창고처럼 느껴지게 한다.
     for (let n = list.length; n < 12 || n % 4; n++) el(shelf, 'i', 'ar-blank')
   }
+  const job = (i) => ({ title: gear[i].name, verb: '제작하러', want: gear[i].recipe, back: ['craft', contents.findIndex((c) => c.ids.includes(i))], gear: i })
   const ready = (i) => !R.items[i] && Raid.canCraft(S, i) && S.gold >= Raid.craftCost(i)
   function craft(body) {
     const nav = el(body, 'div', 'ar-places')
@@ -292,7 +293,7 @@ window.Armory = (() => {
     el(words, 'b', '', c.name + ' · ' + c.set + ' 세트')
     el(words, 'small', '', c.part ? c.how + ' ' + c.part[1] + '을 얻어요'.replace(/^을/, josa(c.part[1])) : '원정에서 이긴 보스마다 다른 재료를 줘요')
     if (c.part) el(words, 'span', 'ar-held', '보유 ' + Raid.stock(S, c.part[0]))
-    button(head, 'ar-go', '가기', () => travel(c))
+    button(head, 'ar-go', '가기', () => seek(c))
     const steps = el(body, 'ul', 'ar-steps')
     c.steps.forEach((n, k) => {
       const li = el(steps, 'li', on >= n ? 'on' : '')
@@ -316,30 +317,30 @@ window.Armory = (() => {
       el(text, 'small', '', g.story)
       const need = el(card, 'div', 'ar-need')
       if (!have)
-        for (const [k, n] of Object.entries(g.recipe)) {
-          const own = Raid.stock(S, k)
-          const chip = el(need, 'span', own >= n ? 'ok' : '')
-          chip.append(itemArt(k))
-          el(chip, 'b', '', comma(Math.min(own, 999)) + '/' + n)
-          chip.title = itemName(k)
-          chip.ariaLabel = itemName(k) + ' ' + own + '개, ' + n + '개 필요'
-        }
+        window.Finder.chips(need, job(i))
       const acts = el(card, 'div', 'ar-acts')
       if (have) button(acts, worn(i) ? '' : 'green', worn(i) ? '착용 중' : '착용', () => wear(i), !worn(i))
       else {
         const fee = Raid.craftCost(i)
+        const short = window.Finder.lacking(g.recipe)
         button(acts, ready(i) ? 'green' : '', '제작 ' + won(fee), () => make(i), ready(i))
+        // 모자란 재료 가운데 지금 갈 수 있는 곳부터 데려간다.
+        const first = short.find((k) => !window.Finder.best(k).shut?.()) || short[0]
+        if (first) button(acts, 'green ar-seek', '재료 얻으러', () => window.Finder.fetch(first, job(i))).ariaLabel = g.name + ' 재료 얻으러 가기'
+        else if (S.gold < fee) button(acts, 'green ar-seek', '골드 벌러', () => window.Finder.ask('coin', { ...job(i), want: { coin: fee } }))
         if (free) button(acts, 'ar-free', '운영자 바로 제작', () => make(i, true))
       }
     }
   }
   const josa = (word) => ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? '을' : '를')
   function stock(body) {
-    el(body, 'p', 'ar-note', '놀이마다 재료가 달라요. 누르면 그 재료로 만드는 장비를 보여 줘요.')
+    el(body, 'p', 'ar-note', '놀이마다 재료가 달라요. 누르면 장비를 보여 주고, 가기를 누르면 바로 떠나요.')
     const grid = el(body, 'div', 'ar-parts')
-    const row = (k, from, how, go) => {
+    const row = (k, from, how, go, leave) => {
       const n = Raid.stock(S, k)
-      const b = button(grid, n ? '' : 'none', null, go)
+      const line = el(grid, 'div', 'ar-part')
+      const b = button(line, n ? '' : 'none', null, go)
+      button(line, 'ar-leave', '가기', leave).ariaLabel = itemName(k) + ' 얻으러 가기'
       b.append(itemArt(k))
       const t = el(b, 'span')
       el(t, 'b', '', itemName(k))
@@ -352,18 +353,19 @@ window.Armory = (() => {
       page = 'craft'
       paint()
     }
-    contents.forEach((c, k) => c.part && row(c.part[0], c.name, c.how, open(k)))
-    Raid.trophies.forEach(([k], i) => row(k, window.Lair.bosses[i]?.short || '보스 원정', '원정에서 이기면', open(contents.length - 1)))
+    contents.forEach((c, k) => c.part && row(c.part[0], c.name, c.how, open(k), () => seek(c)))
+    Raid.trophies.forEach(([k], i) => row(k, window.Lair.bosses[i]?.short || '보스 원정', '원정에서 이기면', open(contents.length - 1), () => window.Finder.visit('lair' + i)))
     el(body, 'h3', 'ar-sub', '함께 쓰는 재료')
     const more = el(body, 'div', 'ar-goods')
     const used = [...new Set(gear.flatMap((g) => (g.crafted ? Object.keys(g.recipe) : [])))].filter((k) => !parts[k])
     for (const k of [...used, ...Object.keys(Raid.materials)]) {
-      const chip = el(more, 'span')
+      const chip = button(more, '', null, () => window.Finder.ask(k, { title: '함께 쓰는 재료', verb: '창고로', want: { [k]: Raid.stock(S, k) + 5 }, back: ['craft', group] }))
       chip.append(itemArt(k))
+      chip.ariaLabel = itemName(k) + ' ' + Raid.stock(S, k) + '개 · 얻는 곳 보기'
       el(chip, 'span', '', itemName(k))
       el(chip, 'b', '', comma(Raid.stock(S, k)))
     }
-    el(body, 'small', 'ar-note', '낚시, 채굴, 채집, 텃밭에서 얻고 이동 상인에게도 살 수 있어요.')
+    el(body, 'small', 'ar-note', '재료를 누르면 얻는 곳을 알려 줘요.')
   }
   const key = () => [S.gold, JSON.stringify(R.materials), JSON.stringify(R.items), JSON.stringify(S.forest.items), !!window.Admin?.on?.(), window.Awards.equipped(), window.Status.level()].join()
   function paint() {
@@ -407,9 +409,10 @@ window.Armory = (() => {
     refocus()
   }
   const chest = `<svg viewBox="0 0 64 60" aria-hidden="true" stroke="#4a2316" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 28Q6 8 24 8H40Q58 8 58 28V52Q58 56 54 56H10Q6 56 6 52Z" fill="#c9793a"/><path d="M6 28Q6 8 24 8H40Q58 8 58 28Z" fill="#e59a4c"/><path d="M6 28H58M17 10V55M47 10V55" fill="none"/><path d="M13 27V54M51 27V54" stroke="#8e4d24" stroke-width="2"/><path d="M25 23H39V38Q32 44 25 38Z" fill="#ffd24a"/><circle cx="32" cy="30" r="3" fill="#4a2316" stroke="none"/><path d="M14 19Q18 13 26 13" fill="none" stroke="#fff" stroke-opacity=".6"/></svg>`
-  function show(at) {
+  function show(at, set) {
     if (panel.open) return
     if (at) page = at
+    if (contents[set]) group = set
     flash = ''
     count()
     paint()

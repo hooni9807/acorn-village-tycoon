@@ -79,6 +79,12 @@
     index = i
     open(null, room)
   }
+  // 길찾기에서 보던 장비로 돌아온다.
+  Raid.room = (room, { design: d = design, tab: t = tab } = {}) => {
+    design = d
+    tab = t
+    open(null, room)
+  }
   function open(_, room = 0) {
     if ($('dialog[open]')) return
     area = room
@@ -119,6 +125,7 @@
     const refocus = keepFocus(panel)
     panel.replaceChildren()
     funds = []
+    panel.dataset.room = area
     lastGold = null
     const bar = add(panel, 'div', 'raid-head')
     add(bar, 'h2', '', '수호단 본부')
@@ -278,14 +285,7 @@
       add(col, 'small', '', g.skill + ' · ' + g.tip)
       if (owned) add(col, 'small', 'gear-chance', successLabel(owned))
       if (!owned && !g.special)
-        add(
-          col,
-          'small',
-          'ingredients',
-          Object.entries(g.recipe)
-            .map(([k, n]) => trailItems[k] + ' ' + (S.forest.items[k] || 0) + '/' + n)
-            .join(' · '),
-        )
+        window.Finder.chips(col, { title: g.name, verb: '제작하러', want: g.recipe, back: ['gear', i], gear: i })
       const options = add(col, 'div', 'options')
       if (owned) {
         btn(
@@ -501,8 +501,19 @@
       row.append(material ? emblem(key) : Art.icon(key))
       const text = add(row, 'div', '')
       add(text, 'span', '', material ? material.name : trailItems[key])
-      add(text, 'small', '', material ? '던전·토벌 · ' + material.chance + '%' : '수정 던전 · 확정')
+      // 가까운 곳 하나를 추천하고, 다른 곳도 고를 수 있다.
+      const places = window.Finder.sources(key),
+        near = window.Finder.best(key)
+      add(text, 'small', '', near.name + (near.tag ? ' · ' + near.tag : '') + (places.length > 1 ? ' · 외 ' + (places.length - 1) + '곳' : ''))
       add(row, 'span', 'quantity', held + ' / ' + n)
+      if (!item && held < n) {
+        const job = { title: g.name, verb: '제작하러', want: g.recipe, back: ['relic', i], gear: i }
+        const go = add(row, 'div', 'fd-fetch')
+        const b = btn(go, near.shut?.() ? '여는 조건 보기' : '얻으러 가기', () => window.Finder.fetch(key, job), 'green')
+        b.insertAdjacentHTML('afterbegin', window.Finder.flag)
+        b.ariaLabel = (material ? material.name : trailItems[key]) + ' ' + b.textContent
+        if (places.length > 1) btn(go, '다른 곳', () => window.Finder.ask(key, job)).ariaLabel = (material ? material.name : trailItems[key]) + ' 얻는 다른 곳'
+      }
       const progress = add(row, 'div', 'recipe-track')
       add(progress, 'i').style.width = Math.min(100, (held / n) * 100) + '%'
     }
@@ -541,11 +552,12 @@
         'small',
         'craft-help',
         !ready
-          ? '수정 던전에서 소재와 달수정을 모으세요.'
+          ? '얻으러 가기를 누르면 바로 데려다줘요.'
           : S.gold < fee
             ? '제작에 필요한 골드가 부족해요.'
             : '제작 시 위 소재와 골드를 사용해요.',
       )
+      if (ready && S.gold < fee) window.Finder.chips(body, { title: g.name, verb: '제작하러', want: { coin: fee }, back: ['relic', i], gear: i })
     }
     const supply = add(body, 'div', 'material-stock')
     add(supply, 'span', '', '소재함')
@@ -585,16 +597,7 @@
           20,
           Raid.enough(S.forest.items, { berry: 2, herb: 1 }),
         )
-        add(
-          col,
-          'small',
-          'ingredients',
-          '산딸기 ' +
-            (S.forest.items.berry || 0) +
-            '/2 · 솔잎 ' +
-            (S.forest.items.herb || 0) +
-            '/1',
-        )
+        window.Finder.chips(col, { title: '산딸기 물약', verb: '만들러', want: { berry: 2, herb: 1 }, back: ['supply'] })
       }
     }
     add(body, 'h3', 'summary', '수호단 기록')

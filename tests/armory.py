@@ -32,7 +32,7 @@ with sync_playwright() as pw:
 
     # 재료가 모자라면 만들 수 없고, 만들면 재료와 골드가 정확히 줄어든다.
     js("S.raid.materials={};S.gold=9e4;Object.keys(trailItems).forEach(k=>S.forest.items[k]=0);Armory.show('craft')")
-    assert page.locator(".ar-card .ar-acts button:enabled").count() == 0
+    assert page.locator(".ar-card .ar-acts button:enabled:not(.ar-seek)").count() == 0
     assert page.locator(".ar-free").count() == 0
     js("for(const k of Object.keys(Raid.parts))S.raid.materials[k]=200;Object.keys(trailItems).forEach(k=>S.forest.items[k]=200);Object.keys(Raid.materials).forEach(k=>S.raid.materials[k]=200);document.querySelector('#vault').close();0")
     page.wait_for_timeout(100)
