@@ -58,10 +58,12 @@
   }
   const can = (recipe) => Object.entries(recipe).every(([k, n]) => get(k) >= n)
   const payItems = (recipe) => Object.entries(recipe).forEach(([k, n]) => gain(k, -n))
-  const ingredients = (recipe) =>
-    Object.entries(recipe)
-      .map(([k, n]) => names[k] + '\u00a0' + get(k) + '/' + n)
-      .join(' · ')
+  // 모자란 재료를 누르면 얻는 곳으로 데려간다.
+  const ingredients = (recipe, title, verb, note = '') => {
+    const box = node('span', 'recipe-line', note)
+    window.Finder.chips(box, { title, verb, want: recipe, back: ['trail', screen] })
+    return box
+  }
   const pick = (list) => list[Math.floor(Math.random() * list.length)]
   const areas = [
     '숲길 지도',
@@ -243,7 +245,7 @@
   function row(parent, id, label, sub, verb, fn, ok = true) {
     let line = text(parent, '', 'div', 'line')
     line.append(Art.icon(id))
-    text(line, label, 'div').append(node('small', '', sub))
+    text(line, label, 'div').append(sub instanceof Node ? sub : node('small', '', sub))
     return action(line, verb, fn, 'green', ok)
   }
   function draw() {
@@ -354,6 +356,7 @@
       },
       'cta',
     )
+    play.dataset.get = 'fish trout moon pearl'
     if (cast) {
       function tick(t) {
         if (!cast) return
@@ -482,6 +485,7 @@
         },
         'gather',
       )
+      b.dataset.get = k + ' sap'
       b.append(Art.icon(k), ['통나무길', '열매 덤불', '소나무숲'][i], node('small', '', names[k]))
     })
     text(p, '', 'p', 'trail').style.marginTop = '14px'
@@ -507,6 +511,7 @@
             result(names[bed.k] + ' +' + bed.qty + lucky(bed.k))
           },
         )
+        b.dataset.get = bed.k + ' wheat'
         b.dataset.ready = bed.end
         b.dataset.verb = '수확'
         b.dataset.grown = bed.qty
@@ -531,6 +536,7 @@
             },
             season() === j || season() === 3 ? 'green' : '',
           )
+          b.dataset.get = k
           b.style.paddingInline = '6px'
         })
       }
@@ -547,7 +553,7 @@
         p,
         i + 4,
         name,
-        t === 0 ? '입양하고 먹이를 주세요' : t === -1 ? '솔잎 1개 필요' : names[k] + ' 준비 중',
+        t === 0 ? '입양하고 먹이를 주세요' : t === -1 ? ingredients({ herb: 1 }, name + '의 먹이', '먹이 주러') : names[k] + ' 준비 중',
         !t ? cost + '골드' : t === -1 ? '먹이 주기' : '받기',
         () => {
           if (t === 0) {
@@ -572,6 +578,7 @@
         },
         !t ? S.gold >= cost : t === -1 ? get('herb') > 0 : true,
       )
+      btn.dataset.get = k + ' wheat'
       if (t === 0) btn.dataset.cost = cost
       if (t > 0) {
         btn.dataset.ready = t
@@ -591,7 +598,7 @@
         p,
         k,
         names[k],
-        ingredients(r),
+        ingredients(r, names[k], '요리하러'),
         '요리',
         () => {
           payItems(r)
@@ -612,7 +619,7 @@
         p,
         id,
         title + ' ' + (n + 1) + '단계',
-        n === 2 ? '강화 완료' : ingredients(r),
+        n === 2 ? '강화 완료' : ingredients(r, title, '강화하러'),
         n === 2 ? '최고 단계' : '강화',
         () => {
           payItems(r)
@@ -655,7 +662,8 @@
       let line = text(p, '', 'div', 'line')
       line.append(Art.icon(i + 1))
       const info = text(line, name, 'div')
-      info.append(node('small', '', '♥ ' + F.bond[i] + ' · ' + names[k] + ' ' + get(k) + '개'))
+      info.append(node('small', '', '♥ ' + F.bond[i] + (get(k) ? ' · ' + names[k] + ' ' + get(k) + '개' : '')))
+      if (!get(k) && F.gifts[i] !== day()) info.append(ingredients({ [k]: 1 }, name + '의 선물', '선물하러'))
       action(
         line,
         '대화',
@@ -700,7 +708,7 @@
         p,
         ['wood', 'gem', 'star'][i],
         name,
-        (done ? '' : ingredients(r) + ' · ') + benefit,
+        done ? benefit : ingredients(r, name, '복원하러', benefit),
         done ? '완료' : '복원',
         () => {
           payItems(r)
@@ -723,7 +731,7 @@
       p,
       'star',
       ['새싹 소풍', '여울 장터', '보름달 잔치', '눈꽃 축제'][season()],
-      ingredients(r),
+      F.festival === period ? '다음 계절에 또 만나요' : ingredients(r, '계절 축제', '출품하러'),
       F.festival === period ? '참여 완료' : '출품',
       () => {
         if (period !== Math.floor((day() - 1) / 4) + 1) return draw()
@@ -758,7 +766,7 @@
       p,
       0,
       name,
-      ingredients(needs),
+      F.delivery === today ? '고마워요! 내일 새 부탁이 와요' : ingredients(needs, name, '전하러'),
       F.delivery === today ? '완료' : reward + '골드',
       () => {
         if (today !== day()) return draw()

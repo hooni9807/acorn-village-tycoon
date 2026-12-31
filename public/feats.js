@@ -160,6 +160,14 @@ window.Feats = (() => {
     parent.append(e)
     return e
   }
+  // 분야마다 기록을 쌓으러 가는 곳. families와 순서가 같다.
+  const goals = [
+    'farm', 'farm', 'farm', 'farm', 'rest',
+    'orders', 'town', 'neighbors', 'oven', 'goals',
+    'pond', 'pit', 'moss', 'garden', 'kitchen',
+    'port', 'raid', 'smith', 'raid', 'channel',
+    'vault', 'vault', 'vault', 'lair', 'raid',
+  ]
   let tab = 0
   const chosen = {}
   const chips = (parent, list) => {
@@ -234,6 +242,9 @@ window.Feats = (() => {
         bar.max = x.goal
         bar.value = Math.min(x.goal, f.value())
         bar.ariaLabel = x.name + ' 진행도'
+        const where = goals[tab * 5 + k],
+          b = el(detail, 'button', 'green fd-visit', window.Finder.places[where].name + ' 가기')
+        b.onclick = () => window.Finder.visit(where)
       }
     })
   }

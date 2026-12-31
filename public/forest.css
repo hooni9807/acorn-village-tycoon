@@ -433,3 +433,10 @@ body:has(#forest[open]) .fire {
     padding-inline: 5px;
   }
 }
+/* 요리와 복원에 드는 재료 */
+.recipe-line {
+  display: block;
+  margin-top: 4px;
+  color: var(--quiet);
+  font-size: 18px;
+}

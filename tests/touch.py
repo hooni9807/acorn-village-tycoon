@@ -33,7 +33,7 @@ def names(sheet, bare):
                 found |= set(re.findall(r"\.([a-zA-Z][\w-]*)", part))
     return found
 
-own = {"roads.css", "realm.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css", "armory.css", "lair.css", "skirmish.css"}
+own = {"roads.css", "realm.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css", "armory.css", "lair.css", "skirmish.css", "finder.css"}
 others = set().union(*(names(s, False) for s in css if s not in own))
 clash = set().union(*(names(s, True) for s in own)) & others
 assert not clash, clash
@@ -49,7 +49,8 @@ AUDIT = """async()=>{
     const r=e.getBoundingClientRect(), button=e.matches('button,input,select,a')
     const spots=button?[[.5,.5],[.2,.5],[.8,.5],[.5,.25],[.5,.75]]:[[.5,.5]]
     for(const [a,b] of spots){
-      const hit=document.elementFromPoint(r.left+r.width*a,r.top+r.height*b)
+      // 끌어서 치울 수 있는 채팅 단추는 가린 것으로 보지 않는다.
+      const hit=document.elementsFromPoint(r.left+r.width*a,r.top+r.height*b).find(e=>!e.closest('#chat'))
       const ok=hit&&(e===hit||e.contains(hit)||(!button&&hit.contains(e)))
       if(!ok){out.push((e.innerText||e.ariaLabel||e.className).slice(0,18)+' ← '+(hit?hit.tagName+'.'+hit.className:'밖'));break}
     }}
@@ -93,6 +94,7 @@ with sync_playwright() as pw:
     screens += [(f"장비 {k}", kit + f"Armory.show('{k}')") for k in ("bag", "craft", "stock")]
     screens += [("협동 토벌", kit + "S.lair.run=null;Lair.show(6,true)"), ("수호자 전투", kit + "S.lair.run=null;S.gold=99999;S.raid.progress.forEach(p=>p.wins=1);Raid.equip(S.raid,Raid.gear.findIndex(g=>g.crafted&&g.weapon));Lair.duel(4)"), ("보스 원정", kit + "S.lair.run=null;Lair.show(0)"), ("원정 전투", kit + "S.lair.run||(Lair.show(0),document.querySelector('.la-solo').click(),document.querySelector('#lair').close());Lair.show()"),
                 ("원정 기술", "Lair.show();document.querySelector('.m-fight').click()"), ("원정 가방", "Lair.show();document.querySelector('.m-bag').click()")]
+    screens += [("재료 찾기", "Finder.ask('gem',{title:'해오름 검',verb:'제작하러',want:{gem:99,ember:3},back:['relic',7]})")]
     screens += [("옷과 모자", "Actors.dress();document.querySelector('.closet-tabs button:last-child').click()")]
     screens += [("dungeon 1층", "Realm.run()||Realm.descend();Realm.show('dungeon')")]
     sizes = ((360, 640), (412, 780), (844, 390), (1366, 768))

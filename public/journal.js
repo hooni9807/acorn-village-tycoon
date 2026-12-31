@@ -82,7 +82,7 @@ window.Journal = (() => {
   goals.id = 'to-goals'
   const album = button($('.quests'), 15, '꾸미기', () => open(1))
   album.id = 'to-album'
-  const source = { nuts: 'farm', cookies: 'oven', wood: 3, berry: 3, ore: 2, gem: 2, gold: 2, corn: 4 }
+  const source = ['nuts', 'cookies', 'wood', 'berry', 'ore', 'gem', 'gold', 'corn']
   const names = { ...window.trailItems, nuts: '도토리', cookies: '쿠키' }
   const stock = (k) => (k === 'nuts' || k === 'cookies' ? S : F.items)
   const owned = (k) => stock(k)[k] || 0
@@ -218,7 +218,7 @@ window.Journal = (() => {
           const b = action(
             grid,
             '',
-            () => (amount ? donate(i, k) : go(source[k])),
+            () => (amount ? donate(i, k) : window.Finder.fetch(k, { title: name, verb: '기부하러', want: Object.fromEntries(Object.keys(need).map((x) => [x, due(i, x)]).filter(([, left]) => left)), back: ['decor'] })),
             amount ? 'green' : '',
           )
           b.disabled = !rest
@@ -233,7 +233,7 @@ window.Journal = (() => {
     lastState = signature()
   }
   function signature() {
-    return current ? Object.keys(source).map(owned).join('/') + A.decor.join() : JSON.stringify(A.jobs)
+    return current ? source.map(owned).join('/') + A.decor.join() : JSON.stringify(A.jobs)
   }
   function tick() {
     balloon.hidden = A.giftDay === day() || swap >= 0
@@ -268,5 +268,7 @@ window.Journal = (() => {
   }
   tick()
   save()
-  return { track, tick, offer }
+  // 오늘 이동 상인이 파는 재료. 이미 샀으면 비어 있다.
+  const today = () => (A.tradeDay === day() ? '' : goods[(day() - 1) % goods.length][0])
+  return { track, tick, offer, today }
 })()

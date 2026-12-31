@@ -502,6 +502,7 @@ const Actors = (() => {
         <div class="unlock-goal"><b></b><span></span></div>
         <div class="unlock-track"><i></i></div>
         <small role="status"></small>
+        <button class="fd-visit"></button>
       </div>
       <button class="back" hidden>취소</button><button class="green apply"></button></div></div>`
     panel.querySelector('.cancel').onclick = () => panel.close()
@@ -672,6 +673,10 @@ const Actors = (() => {
       panel.querySelector('.unlock small').textContent = asking
         ? won(cost) + '를 쓰면 ' + won(Math.max(0, -lack)) + '가 남아요. 지금 해금할까요?'
         : '업적을 달성하면 무료예요. ' + won(cost) + '로 바로 열 수도 있어요.'
+      const go = panel.querySelector('.unlock .fd-visit'),
+        where = window.Awards.ways[locks[i][0] - 1]
+      go.textContent = window.Finder.places[where].name + ' 가서 달성하기'
+      go.onclick = () => window.Finder.visit(where)
       apply.disabled = lack > 0
       apply.textContent =
         lack > 0 ? won(lack) + ' 부족' : asking ? '해금하기' : won(cost) + '로 해금'

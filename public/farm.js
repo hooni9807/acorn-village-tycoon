@@ -412,7 +412,7 @@ for (const type of ['pointerup', 'pointercancel'])
 function drawBook(html, actions) {
   // 누르는 도중에 버튼을 새로 그리면 클릭이 사라진다.
   if (book.dataset.html === html || pressing) return
-  const focus = [...book.querySelectorAll('button')].indexOf(document.activeElement)
+  const focus = [...book.querySelectorAll('button:not(.fd-chip)')].indexOf(document.activeElement)
   book.dataset.html = html
   book.innerHTML = html
   book.querySelector('h2').prepend(Paint.item([5, 6, 7, 8, 10, 4, 13, 14, 12][page]))
@@ -435,6 +435,16 @@ function drawBook(html, actions) {
     b.onclick = actions[i] || (() => book.close())
     if (i === focus) b.focus({ preventScroll: true })
   })
+  // 모자란 도토리와 쿠키는 바로 얻으러 갈 수 있다.
+  const lines = [...book.querySelectorAll('.row small')]
+  if (page === 0)
+    orders().forEach(({ a, b, ok }, i) => {
+      if (ok) return
+      const box = document.createElement('div')
+      window.Finder?.chips(box, { title: ['다람쥐 상점', '토끼 카페', '곰 아저씨 여관'][i] + ' 주문', verb: '납품하러', want: { ...(a && { nuts: a }), ...(b && { cookies: b }) }, back: ['book', 0] })
+      if (box.firstChild) lines[i].replaceWith(box.firstChild)
+    })
+  if (page === 1 && !S.oven && S.nuts < 3) window.Finder?.chips(lines[0].parentNode, { title: '도토리 쿠키', verb: '구우러', want: { nuts: 3 }, back: ['book', 1] })
 }
 function render() {
   stats.forEach((e, i) => {
@@ -538,6 +548,7 @@ function render() {
   window.Lair?.tick()
   window.Way?.tick()
   window.Roads?.tick()
+  window.Finder?.tick()
 }
 scene()
 render()

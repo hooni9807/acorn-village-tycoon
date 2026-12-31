@@ -90,7 +90,7 @@ with sync_playwright() as pw:
     click('#to-business')
     click('#titles')
     check('awards')
-    assert p.is_disabled('[data-title="3"]')
+    assert p.inner_text('[data-title="3"]') == '하러 가기'
     click('[data-title="1"]')
     assert js('Awards.equipped()===1')
     p.set_viewport_size({'width':320,'height':568})

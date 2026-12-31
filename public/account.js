@@ -60,6 +60,7 @@ const scripts = [
   'minimap',
   'skill',
   'way',
+  'finder',
   'records',
   'admin',
 ]
