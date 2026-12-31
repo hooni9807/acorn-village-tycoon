@@ -36,7 +36,8 @@ with sync_playwright() as pw:
         a.evaluate("S.cast=[9]")
         a.click("#my-actor")
         assert a.locator("#wardrobe .avatar").count() == 10
-        a.locator(".avatar").nth(9).click()
+        a.click("[data-cast='9']")
+        a.click(".closet-tabs button:last-child")
         a.locator(".swatch").nth(4).click()
         a.locator(".trim").nth(3).click()
         a.locator(".trim").nth(5).click()
@@ -91,15 +92,15 @@ with sync_playwright() as pw:
         # 테스트 브라우저에서만 희귀 보상 전부/없음 양쪽을 재현한다.
         a.evaluate("() => { const roll=Raid.dungeonLoot; Raid.dungeonLoot=r=>roll(r,()=>0) }")
         b.evaluate("() => { const roll=Raid.dungeonLoot; Raid.dungeonLoot=r=>roll(r,()=>0.99) }")
-        for i in range(5):
-            for p,j in [(a,0),(b,2) if i<4 else (c,1)]:
+        for i in range(4):
+            for p,j in [(a,0),(b,2) if i<3 else (c,1)]:
                 p.locator(".vein:enabled").nth(j).click()
             for p in (a,b):
                 p.wait_for_function("n=>document.querySelector('.mine-card progress').value===n",arg=(i+1)*2)
             if i==1:
                 capture(a,"mine")
                 capture(b,"mine-wide")
-            if i==3:
+            if i==2:
                 assert all(balance(p)==[120,0,False] for p in (a,b,observer))
         for p in (a,b,c,observer):
             p.wait_for_selector(".mine-card.won")
@@ -113,7 +114,7 @@ with sync_playwright() as pw:
         assert '새벽검' in a.locator('.mine-extra').inner_text()
         assert balance(observer)==[120,0,False]
         assert observer.locator(".mine-reward").is_hidden()
-        a.click(".mode-tree")
+        a.click(".mode-hunt")
         a.click(".mode-dungeon")
         a.click("#party .exit")
         a.wait_for_selector(".enter:disabled")
@@ -137,7 +138,7 @@ with sync_playwright() as pw:
         c.click(".ready-up")
         b.click(".start-room:enabled")
         for p in (a,b,c):
-            p.wait_for_selector(".team-arena")
+            p.wait_for_selector(".boss-camp")
             p.click("#party .exit")
             p.wait_for_selector(".new-room")
         a.click(".collapse")

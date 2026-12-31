@@ -11,6 +11,40 @@
   news.hidden = true
   roads.append(news)
   dock.insertBefore(roads, manage)
+  // 접힌 지도 그림. 다른 아이콘처럼 canvas에 그려 같은 크기 규칙을 쓴다.
+  const chart = document.createElement('button')
+  chart.id = 'to-map'
+  chart.onclick = () => window.Minimap.show()
+  const map = document.createElement('canvas')
+  map.width = map.height = 112
+  {
+    const pen = map.getContext('2d')
+    const shape = (d, fill, line = 5) => {
+      const p = new Path2D(d)
+      if (fill) {
+        pen.fillStyle = fill
+        pen.fill(p)
+      }
+      pen.lineWidth = line
+      if (line) pen.stroke(p)
+    }
+    pen.strokeStyle = '#4a2e20'
+    pen.lineJoin = pen.lineCap = 'round'
+    shape('M8 28L38 16V88L8 100Z', '#bfe58a')
+    shape('M38 16L72 28V100L38 88Z', '#8fd0e8')
+    shape('M72 28L104 16V88L72 100Z', '#ffd98c')
+    shape('M8 66Q24 56 38 64V88L8 100Z', '#7fbf58', 0)
+    shape('M72 72Q90 62 104 70V88L72 100Z', '#f0a35f', 0)
+    pen.setLineDash([9, 9])
+    pen.strokeStyle = '#c1442f'
+    shape('M20 82Q38 58 52 72T74 58', '', 5.5)
+    pen.setLineDash([])
+    pen.strokeStyle = '#4a2e20'
+    shape('M80 58Q58 34 60 22Q64 4 80 4Q97 4 100 22Q102 34 80 58Z', '#f0503f')
+    shape('M80 15A8 8 0 1 1 79.9 15Z', '#fff', 3.5)
+  }
+  chart.append(map, '미니맵')
+  dock.insertBefore(chart, manage)
   const channel = document.createElement('button')
   channel.id = 'to-party'
   channel.innerHTML = '<span class="friends-icon" aria-hidden="true"></span>채널'
@@ -56,7 +90,7 @@
   const badge = document.createElement('span')
   badge.className = 'dot'
   manage.append(badge)
-  const labels = ['마을', '농장', '갈림길', '경영', '채널']
+  const labels = ['마을', '농장', '갈림길', '미니맵', '경영', '채널']
   // 탐험 버튼은 roads.js가 갈림길 지도로 옮긴다.
   const kept = Array.from(dock.children).filter((b) => b.id !== 'to-forest')
   kept.forEach((b, i) => {
@@ -65,7 +99,7 @@
     if (i >= 3) b.setAttribute('aria-haspopup', 'dialog')
   })
   window.dockTick = () => {
-    const n = orders().filter((o) => o.ok).length + Number(!!S.oven && S.oven <= now())
+    const n = orders().filter((o) => o.ok).length + Number(!!S.oven && S.oven <= now() && !window.Skill?.on('oven')) + Number(!!window.Skill?.ready())
     badge.hidden = !n
     badge.textContent = n
     manage.ariaLabel = n ? '경영 · 처리할 일 ' + n + '건' : '경영'

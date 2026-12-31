@@ -1,0 +1,713 @@
+/* 모험의 길: 잠긴 장소, 다음 목표 표시, 길 지도, 새 길이 열리는 장면 */
+.way-medal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--medal, 84px);
+  aspect-ratio: 1;
+}
+.way-medal > i {
+  position: absolute;
+  inset: 0;
+  border: 4px solid #fff3c9;
+  border-radius: 50%;
+  outline: 3px solid var(--ink);
+  background: center 70% / cover;
+  box-shadow: inset 0 -8px 16px #1b173366;
+}
+.way-medal > .medal-art {
+  position: relative;
+  display: block;
+  width: 72%;
+  max-width: none;
+  filter: drop-shadow(0 3px 2px #1a122a88);
+}
+.way-medal > .medal-art svg {
+  display: block;
+  width: 100%;
+}
+.way-medal.dim > i {
+  filter: saturate(0.25) brightness(0.72);
+}
+.way-medal.dim > .medal-art {
+  filter: saturate(0.2) brightness(0.74);
+}
+.way-lock {
+  position: absolute;
+  display: grid;
+  filter: drop-shadow(0 3px 2px #1a122a99);
+}
+.way-lock svg {
+  display: block;
+  width: 100%;
+}
+.way-medal > .way-lock {
+  right: -6%;
+  bottom: -6%;
+  width: 40%;
+}
+
+/* 갈림길의 잠긴 장소 */
+.way-veil {
+  display: none;
+}
+#roads .spot.shut :is(.spot-art, .tales-art svg, .spot-pair) {
+  animation: none;
+  filter: saturate(0.18) brightness(0.72);
+}
+#roads .spot.shut .way-veil {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+.way-veil .mist {
+  position: absolute;
+  left: -12%;
+  bottom: 27%;
+  width: 124%;
+  animation: mist-drift 6s ease-in-out infinite alternate;
+}
+.way-veil .way-lock {
+  left: 50%;
+  top: 34%;
+  width: 34%;
+  translate: -50% -50%;
+}
+#roads .spot.shut:active .way-lock svg {
+  animation: lock-rattle 0.3s linear;
+}
+@keyframes mist-drift {
+  from {
+    transform: translateX(-5%);
+  }
+  to {
+    transform: translateX(5%);
+  }
+}
+@keyframes lock-rattle {
+  25%,
+  75% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+#roads .spot.shut .spot-sign {
+  z-index: 2;
+  background: linear-gradient(#ece6dd, #cfc3b4);
+  box-shadow:
+    inset 0 2px #faf6ef,
+    0 3px var(--ink);
+}
+#roads .spot.shut .spot-sign > small,
+#roads .spot.shut > .dot,
+#roads .spot.shut:after {
+  display: none;
+}
+.spot-needs {
+  display: none;
+}
+#roads .shut .spot-needs {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  margin-top: 2px;
+}
+.spot-sign .spot-needs small {
+  padding: 0 9px 1px;
+  border-radius: 20px;
+  color: #fff4cf;
+  background: #6b3f2c;
+  white-space: nowrap;
+}
+#roads .spot.glow .spot-sign {
+  animation: sign-glow 0.8s ease-in-out 4;
+}
+@keyframes sign-glow {
+  50% {
+    box-shadow:
+      0 0 0 5px #ffe27a,
+      0 0 26px 10px #ffe27acc;
+  }
+}
+button.way-shut {
+  filter: grayscale(0.75);
+  opacity: 0.86;
+}
+button.way-shut:after {
+  content: '잠김';
+  margin-left: 6px;
+  padding: 0 8px 1px;
+  border-radius: 20px;
+  font-size: 16px;
+  color: #fff4cf;
+  background: #6b3f2c;
+}
+
+/* 다음 목표 */
+#to-way {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(var(--top) + clamp(136px, 36vw, 152px));
+  translate: -50%;
+  display: grid;
+  grid-template: auto auto / auto 1fr;
+  align-items: center;
+  column-gap: 9px;
+  row-gap: 3px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--edge));
+  min-height: 44px;
+  padding: 4px 16px 6px 5px;
+  border-radius: 28px;
+  text-align: left;
+  --medal: 40px;
+}
+#to-way[hidden] {
+  display: none;
+}
+#to-way .way-medal {
+  grid-row: 1 / 3;
+}
+#to-way .way-medal > i {
+  border-width: 2px;
+  outline-width: 2px;
+}
+.track-words {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  white-space: nowrap;
+}
+.track-words b {
+  font-weight: 400;
+  font-size: 19px;
+  line-height: 1.1;
+}
+.track-words small {
+  font-size: 16px;
+  color: #12594c;
+}
+#to-way progress {
+  width: 100%;
+  height: 8px;
+}
+
+/* 길 지도 */
+#way,
+#gate {
+  width: min(94vw, 480px);
+  max-width: 94vw;
+  max-height: 92dvh;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+#way::backdrop,
+#gate::backdrop {
+  background: #1b1733a8;
+}
+.way-close {
+  color: var(--ink);
+  min-height: 42px;
+  min-width: 46px;
+}
+.way-head {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px 13px;
+  border-bottom: var(--rim);
+  color: #fff8dc;
+  background: linear-gradient(#2a7a68, #14594e);
+}
+.way-head > div {
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
+.way-head h2 {
+  justify-content: flex-start;
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+  text-shadow: 0 2px #123a34;
+}
+.way-head small {
+  display: block;
+  color: #d8f1d6;
+}
+.way-face {
+  flex: none;
+  width: 62px;
+}
+.way-face .actor,
+.way-me .actor {
+  width: 100%;
+}
+.way-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.way-level b {
+  flex: none;
+  font-weight: 400;
+  font-size: 19px;
+  color: #ffe27a;
+}
+.way-level progress {
+  flex: 1;
+  min-width: 0;
+  height: 11px;
+}
+.way-path {
+  position: relative;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 10px 14px 26px;
+  list-style: none;
+  background:
+    linear-gradient(#dff3a8cc, #fff3cbd9 46%, #e9dcf4d9),
+    url(art/roads/grass.webp) 0 0 / 220px;
+}
+.way-chapter {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-self: center;
+  margin: 12px 0 14px;
+  padding: 3px 18px 5px 5px;
+  border: 3px solid var(--ink);
+  border-radius: 30px;
+  font-size: 20px;
+  color: #fff4cf;
+  background: #7a3f24;
+  box-shadow: 0 3px var(--ink);
+}
+.way-chapter b {
+  padding: 1px 12px 2px;
+  border-radius: 20px;
+  font-weight: 400;
+  color: var(--ink);
+  background: #ffd45e;
+}
+.way-step {
+  margin-bottom: 14px;
+  --medal: clamp(70px, 21vw, 92px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 6px;
+}
+.way-step.right {
+  flex-direction: row-reverse;
+}
+.way-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.way-step > * {
+  position: relative;
+  z-index: 1;
+}
+.way-done {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  color: #fff;
+  background: #3f9a3c;
+}
+.way-done svg {
+  width: 20px;
+}
+.way-me {
+  position: absolute;
+  z-index: 3;
+  width: 52px;
+  left: calc(6px + var(--medal) - 26px);
+  top: calc(50% - var(--medal) / 2 - 24px);
+  filter: drop-shadow(0 3px 2px #1a122a66);
+  pointer-events: none;
+}
+.right .way-me {
+  left: auto;
+  right: calc(6px + var(--medal) - 26px);
+}
+.way-card {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  padding: 9px 13px 11px;
+  border: 3px solid var(--ink);
+  border-radius: 15px;
+  background: linear-gradient(#fffdf0, #ffeec2);
+  box-shadow: 0 3px var(--ink);
+  text-align: left;
+  word-break: keep-all;
+}
+.way-card > button {
+  justify-self: start;
+  min-height: 42px;
+}
+.way-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.way-name b {
+  font-weight: 400;
+  font-size: 23px;
+  line-height: 1.1;
+}
+.way-name small {
+  flex: none;
+  padding: 1px 10px 2px;
+  border-radius: 20px;
+  color: #17543a;
+  background: #cdeeb1;
+}
+.way-step.now .way-card {
+  background: linear-gradient(#fffbe2, #ffdf8c);
+  box-shadow:
+    0 3px var(--ink),
+    0 0 0 6px #ffd45e99;
+}
+.way-step.now .way-name small {
+  color: #fff8e2;
+  background: #c2461f;
+}
+.way-step.far .way-card {
+  background: linear-gradient(#efe9df, #ddd2c3);
+}
+.way-step.far .way-name small {
+  color: #fff4cf;
+  background: #7a5a48;
+}
+.way-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.way-chips span {
+  padding: 1px 11px 2px;
+  border-radius: 20px;
+  font-size: 17px;
+  color: #fff4cf;
+  background: #6b3f2c;
+}
+.way-chips .done {
+  color: #17543a;
+  background: #cdeeb1;
+}
+.way-needs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.way-needs li > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.way-needs i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  color: #fff;
+  background: #fffaea;
+}
+.way-needs .done i {
+  background: #3f9a3c;
+}
+.way-needs i svg {
+  width: 14px;
+}
+.way-needs b {
+  flex: 1;
+  font-weight: 400;
+  font-size: 20px;
+}
+.way-needs .done span {
+  color: #2d7a2b;
+}
+.way-needs progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 4px 0 2px;
+}
+
+/* 잠긴 길 안내와 새 길이 열리는 장면 */
+#gate {
+  width: min(92vw, 400px);
+  text-align: center;
+}
+.gate-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(130px, 27dvh, 220px);
+  overflow: hidden;
+  border-bottom: var(--rim);
+  background: center 70% / cover;
+  --medal: clamp(92px, 19dvh, 146px);
+}
+.gate-stage > .mist {
+  position: absolute;
+  left: -20%;
+  bottom: -14%;
+  width: 90%;
+  animation: mist-drift 5s ease-in-out infinite alternate;
+}
+.gate-stage > .mist + .mist {
+  left: auto;
+  right: -24%;
+  animation-direction: alternate-reverse;
+}
+.gate-stage .way-medal {
+  z-index: 1;
+}
+.gate-body {
+  display: grid;
+  gap: 9px;
+  padding: 13px 18px 18px;
+  word-break: keep-all;
+}
+.gate-body h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.gate-body p {
+  margin: 0;
+  font-size: 19px;
+}
+.gate-gives {
+  display: grid;
+  padding: 6px 12px 8px;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  font-size: 19px;
+  background: #fffaea;
+}
+.gate-actions {
+  display: flex;
+  gap: 10px;
+}
+.gate-actions button {
+  flex: 1;
+  min-height: 48px;
+}
+#gate > .way-close {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+}
+.gate-kicker {
+  justify-self: center;
+  padding: 2px 16px 3px;
+  border-radius: 20px;
+  font-size: 19px;
+  color: #fff8e2;
+  background: #c2461f;
+}
+.gate-rays {
+  position: absolute;
+  width: 200%;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#ffe89a99 0 9deg, #ffe89a00 9deg 22.5deg);
+  -webkit-mask: radial-gradient(#000 12%, #0000 58%);
+  mask: radial-gradient(#000 12%, #0000 58%);
+  animation: rays 26s linear infinite;
+}
+@keyframes rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.opened .way-medal {
+  animation: medal-in 0.9s cubic-bezier(0.2, 1.5, 0.5, 1) both;
+}
+.opened .way-medal > :is(i, .medal-art) {
+  animation: wake 0.4s 0.6s both;
+}
+@keyframes medal-in {
+  from {
+    transform: scale(0.5);
+  }
+}
+@keyframes wake {
+  from {
+    filter: grayscale(1) brightness(0.4);
+  }
+}
+.opened .way-medal > .way-lock {
+  inset: 50% auto auto 50%;
+  width: 46%;
+  translate: -50% -50%;
+  animation: lock-off 0.55s 0.6s ease-in forwards;
+}
+.opened .shackle {
+  transform-origin: 43px 34px;
+  animation: unlatch 0.25s 0.42s both;
+}
+@keyframes unlatch {
+  to {
+    transform: translateY(-7px) rotate(24deg);
+  }
+}
+@keyframes lock-off {
+  30% {
+    transform: translateY(-16px) rotate(-8deg);
+  }
+  to {
+    transform: translateY(150px) rotate(38deg);
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.gate-spark {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c);
+  opacity: 0;
+  animation: spark 0.95s ease-out;
+}
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: rotate(0) scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(220deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .way-veil .mist,
+  .gate-stage .mist,
+  .gate-rays,
+  .gate-spark,
+  .opened *,
+  #roads .spot.glow .spot-sign {
+    animation: none !important;
+  }
+  .opened .way-medal > .way-lock {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 6/5) {
+  #to-way {
+    top: calc(var(--top) + clamp(56px, 8vw, 96px));
+  }
+}
+/* 지도에서는 표시줄만큼 장소를 내려 겹치지 않게 한다. 낮은 화면은 이름표의 조건으로 대신한다. */
+@media (max-aspect-ratio: 6/5) and (min-height: 721px) {
+  main.crossing:has(#to-way:not([hidden])) .junction {
+    top: calc(var(--top) + clamp(186px, 51vw, 232px));
+  }
+}
+@media (min-aspect-ratio: 6/5) and (min-height: 601px) {
+  main.crossing:has(#to-way:not([hidden])) .junction {
+    top: calc(var(--top) + clamp(110px, 13vw, 158px));
+  }
+}
+/* 낮은 화면: 내 정보와 도전 사이에 이름과 막대만 남긴다. */
+@media (max-height: 720px) and (max-aspect-ratio: 6/5) {
+  #to-way {
+    top: calc(var(--top) + clamp(88px, 23vw, 106px));
+    left: 55%;
+    column-gap: 6px;
+    max-width: calc(100vw - 232px);
+    padding: 3px 9px 6px 4px;
+    --medal: 30px;
+  }
+  .track-words b {
+    font-size: 16px;
+  }
+  .track-words :is(b span, small) {
+    display: none;
+  }
+}
+@media (max-height: 720px) and (max-width: 350px) {
+  #to-way {
+    max-width: 84px;
+    padding-left: 9px;
+  }
+  #to-way .way-medal {
+    display: none;
+  }
+  #to-way .track-words,
+  #to-way progress {
+    grid-column: 1 / 3;
+  }
+  .track-words b {
+    font-size: 14px;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 6/5) {
+  #to-way {
+    top: calc(var(--top) + 38px);
+    left: 50%;
+    min-height: 34px;
+    padding: 2px 12px 4px 4px;
+    --medal: 26px;
+  }
+  .track-words b {
+    font-size: 16px;
+  }
+  .track-words small {
+    font-size: 14px;
+  }
+  #to-way progress {
+    height: 5px;
+  }
+  #gate[open] {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    width: min(94vw, 640px);
+  }
+  .gate-stage {
+    height: 100%;
+    border: 0;
+    border-right: var(--rim);
+  }
+}
+@media (max-aspect-ratio: 6/5) and (max-height: 600px) {
+  #roads [data-road='album'].shut {
+    translate: -50% -66%;
+  }
+}

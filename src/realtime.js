@@ -1,7 +1,9 @@
 import { roster } from '../public/party.mjs'
 import { dungeonResult } from '../public/dungeon.mjs'
 import { advance } from '../public/festival.mjs'
-import { strike } from '../public/team.mjs'
+import { crew } from '../public/team.mjs'
+import { reduce, pack, unpack } from '../public/boss.mjs'
+import { members } from '../public/party.mjs'
 import { initializeApp } from 'firebase/app'
 import {
   getAuth,
@@ -22,6 +24,9 @@ import {
   push,
   update,
   runTransaction,
+  query,
+  orderByChild,
+  limitToLast,
   serverTimestamp,
   connectDatabaseEmulator,
 } from 'firebase/database'
@@ -291,6 +296,125 @@ export async function friends(notify, seed) {
     },
   }
 }
+// 친구 농장 방문. 주인이 문을 연 농장만 읽을 수 있고, 주인이 접속하지 않아도 놀러 갈 수 있다.
+export async function farms(notify) {
+  const uid = auth?.currentUser?.uid
+  if (!uid) throw Error('LOGIN_REQUIRED')
+  const at = (path) => ref(db, path)
+  const state = { uid, own: {}, open: {}, connected: false, offset: 0 }
+  const publish = () => notify(state)
+  let trip = null
+  onValue(at('.info/serverTimeOffset'), (snap) => {
+    state.offset = snap.val() || 0
+  })
+  onValue(at('.info/connected'), async (snap) => {
+    state.connected = !!snap.val()
+    publish()
+    // 끊긴 사이 서버가 지운 내 자리를 다시 만든다.
+    if (state.connected && trip?.me) {
+      const last = trip
+      await onDisconnect(last.seat).remove().catch(() => {})
+      await set(last.seat, { ...last.me, at: serverTimestamp() }).catch(() => last === trip && last.lost())
+    }
+  })
+  for (const key of ['guests', 'water', 'gifts', 'book'])
+    onValue(at('farms/' + uid + '/' + key), (snap) => {
+      state.own[key] = snap.val() || {}
+      state.own.ready = true
+      publish()
+    })
+  let list
+  const online = () => {
+    if (!state.connected) throw Error('OFFLINE')
+  }
+  const visiting = () => {
+    online()
+    if (!trip) throw Error('CLOSED')
+    return 'farms/' + trip.host + '/'
+  }
+  async function leave() {
+    const last = trip
+    if (!last) return
+    trip = null
+    last.off?.()
+    if (!state.connected) return
+    await remove(last.seat).catch(() => {})
+    await onDisconnect(last.seat).cancel()
+  }
+  return {
+    // 문을 모두에게 연 농장만 목록에 올리고, 문을 닫으면 함께 지운다.
+    async home(home) {
+      online()
+      const { name, icon, wear, level, gate } = home
+      await update(at('/'), {
+        ['farms/' + uid + '/home']: { ...home, at: serverTimestamp() },
+        ['openFarms/' + uid]: gate === 2 ? { name, icon, wear, level, at: serverTimestamp() } : null,
+      })
+    },
+    browse(on) {
+      if (!on) {
+        list?.()
+        list = null
+      } else
+        list ??= onValue(query(at('openFarms'), orderByChild('at'), limitToLast(21)), (snap) => {
+          state.open = snap.val() || {}
+          publish()
+        })
+    },
+    // 문이 닫혔거나 아직 농장을 올리지 않은 친구는 null이다.
+    peek: (peer) =>
+      get(at('farms/' + peer + '/home'))
+        .then((snap) => snap.val())
+        .catch(() => null),
+    async enter(host, me, receive, lost) {
+      online()
+      await leave()
+      const farm = (await get(at('farms/' + host)).catch(() => null))?.val()
+      if (!farm?.home || (host !== uid && !farm.home.gate)) throw Error('CLOSED')
+      const crowd = Object.entries(farm.guests || {}).filter(
+        ([id, g]) => id !== uid && id !== host && Date.now() + state.offset - g.at < 90000,
+      )
+      if (host !== uid && crowd.length >= 7) throw Error('FULL')
+      const seat = at('farms/' + host + '/guests/' + uid)
+      const mine = (trip = { host, seat, me, lost })
+      await onDisconnect(seat).remove()
+      await set(seat, { ...me, at: serverTimestamp() })
+      if (trip !== mine) throw Error('CLOSED')
+      mine.off = onValue(at('farms/' + host), (snap) => trip === mine && receive(snap.val() || {}), () => trip === mine && lost())
+    },
+    async move(me) {
+      if (!trip || !state.connected) return
+      trip.me = me
+      await set(trip.seat, { ...me, at: serverTimestamp() })
+    },
+    leave,
+    water: async (plot, id) => set(at(visiting() + 'water/' + plot + '/' + uid), id),
+    gift: async (gift) => set(at(visiting() + 'gifts/' + uid), { ...gift, at: serverTimestamp() }),
+    note: async (note) => set(at(visiting() + 'book/' + uid), { ...note, at: serverTimestamp() }),
+    // 두 기기에서 함께 눌러도 선물은 한 번만 받는다.
+    async claim(guest) {
+      online()
+      let gift = null
+      const result = await runTransaction(
+        at('farms/' + uid + '/gifts/' + guest),
+        (prev) => {
+          gift = prev
+          return null
+        },
+        { applyLocally: false },
+      )
+      return result.committed ? gift : null
+    },
+    async kick(guest) {
+      online()
+      await remove(at('farms/' + uid + '/guests/' + guest))
+    },
+    async erase(guest) {
+      online()
+      await remove(at('farms/' + uid + '/book/' + guest))
+    },
+  }
+}
 export async function connect(notify, network) {
   const uid = auth?.currentUser?.uid
   if (!uid) throw Error('LOGIN_REQUIRED')
@@ -454,27 +578,25 @@ export async function connect(notify, network) {
         { applyLocally: false },
       )
     },
-    async help(peer, plot, rev, crop) {
+    // 보스 원정. 같은 순간에 여럿이 골라도 트랜잭션이 하나씩 이어 붙인다.
+    async boss(action) {
       if (!active || !connected) throw Error('OFFLINE')
       const { room, seat } = active
-      const path = ref(db, 'acornRooms/' + room + '/work/' + peer)
+      const { started } = state[room] || {}
       const result = await runTransaction(
-        path,
-        (prev) =>
-          prev?.rev === rev ? undefined : { rev, plot, crop, uid, seat, at: serverTimestamp() },
-        { applyLocally: false },
-      )
-      if (!result.committed) throw Error('STALE')
-    },
-    async hunt(n, peer, move) {
-      if (!active || !connected) throw Error('OFFLINE')
-      const { room, seat } = active
-      const path = ref(db, 'acornRooms/' + room + '/hunt')
-      const result = await runTransaction(
-        path,
+        ref(db, 'acornRooms/' + room + '/boss'),
         (prev) => {
-          if ((prev?.n || 0) !== n || prev?.uid === uid) return
-          return { ...strike(prev, move), uid, seat, peer, at: serverTimestamp() }
+          const now = Date.now() + offset
+          const live = members(state[room], now)
+            .map(([k]) => k)
+            .filter((k) => started?.[k])
+          let next
+          try {
+            next = reduce(unpack(prev), action, { seat, uid, size: crew(started), live, now })
+          } catch {
+            return
+          }
+          return { ...pack(next), n: (prev?.n || 0) + 1, uid, seat, at: serverTimestamp() }
         },
         { applyLocally: false },
       )
@@ -496,20 +618,6 @@ export async function connect(notify, network) {
             Date.now() + offset,
             serverTimestamp(),
           )
-        },
-        { applyLocally: false },
-      )
-      if (!result.committed) throw Error('STALE')
-    },
-    async play(n, peer) {
-      if (!active || !connected) throw Error('OFFLINE')
-      const { room, seat } = active
-      const path = ref(db, 'acornRooms/' + room + '/tree')
-      const result = await runTransaction(
-        path,
-        (previous) => {
-          if ((previous?.n || 0) !== n || previous?.uid === uid) return
-          return { n: n + 1, uid, seat, peer, at: serverTimestamp() }
         },
         { applyLocally: false },
       )

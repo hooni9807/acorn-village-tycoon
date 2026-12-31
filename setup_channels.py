@@ -35,6 +35,7 @@ def check_rules(rules):
     expected = json.loads(Path("database.rules.json").read_text())["rules"]
     # 0da96de 및 그 이전 세 버전의 게임 전용 규칙 전체를 비교한다.
     known = {
+        "6d8d22e38277f8b0d812870abc09a60d8c2a3de852d57b2a6b4549d90387bd45",  # 인원별 협동 보너스 추가 전
         "38f021f5490793f82ed1f6d3512b3e4b4ff299293b93879f6319e250436f6383",  # 업적 추가 전
         "9416c46ded43fecf8f61219b81505fa0483bc1f376d8f284e9b553f635077001",  # 운영자 화면 추가 전
         "edde429bc2f1901409f3a093a023bb76323e9ac973d2d7b9382a7b68caad0900",  # 콘솔 수정 칸 추가 전
@@ -46,6 +47,7 @@ def check_rules(rules):
         "146a17e092733a656ab7786634c680a48fa532288c82903116a9ae58bb318f22",
         "a442d98aae591c251f629648a905921b018aa3909e4db5b307b8aa77fd668efc",
         "5d7bcbbb16dbe251621dc858f4c01b31f3f8d8e3c263dd2008eb502eec9b9107",
+        "1048452a043bb9fc53108f4dc4a90c514ab3b7c8b84c4f9e794c8226a4c9e90a",  # 한 판에 끝내는 보스전으로 바꾸기 전
     }
     encoded = json.dumps(rules, sort_keys=True, separators=(",", ":")).encode()
     if rules == expected or hashlib.sha256(encoded).hexdigest() in known or (isinstance(rules, dict) and

@@ -1,0 +1,65 @@
+/* 작은 전투판의 타격 효과 */
+.sk-bit {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  font-style: normal;
+}
+.sk-spark {
+  border-radius: 40%;
+}
+.sk-ring {
+  border: 4px solid #fff;
+  border-radius: 50%;
+}
+.sk-slash svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.sk-shield {
+  aspect-ratio: 5 / 6;
+  background: radial-gradient(circle at 50% 42%, #ffd24a 0 17%, #8a4b22 18% 23%, #6fb8d8 24% 62%, #d9f3ff 63% 70%, #3a6f96 71%);
+  border: 3px solid #3a2130;
+  border-radius: 44% 44% 50% 50% / 22% 22% 74% 74%;
+}
+.sk-arm .equipment {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.sk-orb {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: radial-gradient(#fff 25%, currentColor 60%);
+  box-shadow: 0 0 12px 4px currentColor;
+}
+.sk-arrow {
+  width: 30px;
+  height: 5px;
+  background: linear-gradient(90deg, transparent, currentColor 50%, #fff);
+  border-radius: 3px;
+}
+.sk-number {
+  z-index: 8;
+  color: #fff;
+  font-size: 29px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 3px #3a1520, 2px 0 #3a1520, -2px 0 #3a1520, 0 -2px #3a1520;
+}
+.sk-number.hurt {
+  color: #ff9478;
+}
+.sk-number.block {
+  color: #bdf6ff;
+}
+/* 칭호까지 적히는 이름 카드는 세로로 쌓아 글자가 겹치지 않게 한다. */
+#party .member:has(.member-title) {
+  display: flex;
+}
+#party .member:has(.member-title) > .actor {
+  width: 36px;
+}

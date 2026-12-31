@@ -1,0 +1,1298 @@
+/* 보스 원정: 보스 고르기, 원정대 모으기, 턴제 전투 장면 */
+#lair {
+  padding: 0;
+  width: min(96vw, 1040px);
+  max-width: 96vw;
+  height: min(95dvh, 880px);
+  max-height: 95dvh;
+  overflow: hidden;
+  background: #2a1d33;
+}
+#lair[open] {
+  display: flex;
+  flex-direction: column;
+}
+#lair::backdrop {
+  background: #120a18d6;
+}
+.la-loading {
+  margin: auto;
+  color: #ffe9c4;
+}
+.la-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px 10px;
+  color: #fff4dc;
+  background: linear-gradient(#7d2f3d, #4f1c2e);
+  border-bottom: var(--rim);
+}
+.la-head > div {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.la-head h2 {
+  justify-content: flex-start;
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.05;
+  text-shadow: 0 2px #2b0e18;
+}
+.la-head small {
+  color: #ffd3c4;
+  font-size: 17px;
+}
+#lair .la-head .grove-close {
+  color: var(--ink);
+}
+.la-page {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fbeccb;
+}
+/* 보스마다 다른 땅 */
+.la-land {
+  --aura: #ff9a3c;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #35223f center 62% / cover;
+}
+.la-land:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 66% 40%, color-mix(in srgb, var(--aura) 48%, transparent), transparent 58%),
+    linear-gradient(#1a0f2699, transparent 45%, #1a0f26b0);
+}
+.la-land > i {
+  position: absolute;
+  bottom: -12px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--aura);
+  box-shadow: 0 0 9px 2px var(--aura);
+  animation: la-ember 6s linear infinite;
+}
+@keyframes la-ember {
+  from {
+    transform: none;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(34px, -420px) scale(0.3);
+    opacity: 0;
+  }
+}
+.land-0 { background-image: url(art/roads/raid.webp); }
+.land-1 { background-image: url(art/roads/port.webp); }
+.land-2 { background-image: url(art/roads/tales.webp); }
+.land-3 { background-image: url(art/roads/trail.webp); }
+.land-4 { background-image: url(art/roads/raid.webp); background-position: center 30%; }
+.land-5 { background-image: url(art/roads/tales.webp); background-position: 30% 40%; }
+.land-2:before { background: radial-gradient(circle at 66% 38%, #ff526699, transparent 50%), linear-gradient(#2d0c24b0, #3a0f2b80 60%, #1a0818c0); }
+.land-3:before { background: radial-gradient(ellipse at 66% 40%, #ff8fb84d, transparent 55%), linear-gradient(#1d2a1c99, #40204080 60%, #1c1424b0); }
+.land-4:before { background: radial-gradient(ellipse at 66% 40%, #ff9a3c80, transparent 55%), linear-gradient(#17123ab8, #2a1c4a80 55%, #160f2cc4); }
+
+.la-show {
+  position: relative;
+  height: clamp(220px, 40dvh, 360px);
+  overflow: hidden;
+  border-bottom: var(--rim);
+}
+.la-beast {
+  display: block;
+  aspect-ratio: 416 / 378;
+  filter: drop-shadow(0 7px 5px #14081a80);
+}
+.la-beast svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.la-beast :is(g[class], g[data-part]) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.la-beast [data-part] {
+  transition: opacity 0.5s;
+}
+.la-beast .gone {
+  opacity: 0;
+}
+.la-show > .la-beast {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  height: auto;
+  width: min(98%, calc(clamp(220px, 40dvh, 360px) * 1.04));
+  translate: -50% 0;
+}
+.shade.la-beast,
+.shade .la-beast {
+  filter: brightness(0.12) opacity(0.75);
+}
+.la-beast .ember {
+  animation: la-pulse 1.7s ease-in-out infinite alternate;
+}
+.la-beast .flame {
+  transform-origin: 50% 100%;
+  animation: la-flame 0.7s ease-in-out infinite alternate;
+}
+.la-beast .flap {
+  animation: la-flap 0.9s ease-in-out infinite alternate;
+}
+.la-beast .late {
+  animation-delay: -0.5s;
+}
+.la-beast .orb {
+  animation: la-orb 2s ease-in-out infinite alternate;
+}
+.la-beast .eye {
+  animation: la-blink 4.6s infinite;
+}
+@keyframes la-pulse {
+  to {
+    opacity: 0.4;
+  }
+}
+@keyframes la-flame {
+  from {
+    transform: scale(1.02, 0.94);
+  }
+  to {
+    transform: scale(0.97, 1.07);
+  }
+}
+@keyframes la-flap {
+  to {
+    transform: scaleX(0.9) translateY(-5px);
+  }
+}
+@keyframes la-orb {
+  to {
+    transform: translateY(-7px) scale(1.06);
+  }
+}
+@keyframes la-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+.la-title {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  padding: 7px 16px 9px;
+  text-align: left;
+  color: #fff6dd;
+  background: #2b1427d9;
+  border: 2px solid #ffd98c;
+  border-radius: 15px;
+}
+.la-title small {
+  color: #ffce94;
+  font-size: 17px;
+}
+.la-title h3 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.05;
+}
+.la-won {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 13px 5px;
+  color: #4a2a10;
+  background: #ffd766;
+  border: 2px solid #4a2a10;
+  border-radius: 13px;
+  font-size: 19px;
+}
+.la-list {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+  padding: 11px 14px 4px;
+}
+.la-list button {
+  --aura: #ccc;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px 3px 7px;
+  background: linear-gradient(color-mix(in srgb, var(--aura) 42%, #fff6df), #fff3d8);
+}
+.la-list .la-beast {
+  width: min(84px, 100%);
+}
+.la-list button > span:last-child {
+  font-size: 18px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.la-list [aria-pressed='true'] {
+  outline: 4px solid #d2473f;
+  outline-offset: -1px;
+}
+.la-info {
+  display: grid;
+  gap: 11px;
+  padding: 11px 16px 20px;
+  text-align: left;
+}
+.la-info p {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+.la-tip {
+  padding: 9px 14px 11px;
+  background: #fff9e8;
+  border: 2px solid #dcb57f;
+  border-radius: 14px;
+}
+.la-need {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.la-need > div {
+  display: grid;
+  align-content: center;
+  padding: 7px 13px 9px;
+  background: #ffe1d2;
+  border: 2px solid #d9835e;
+  border-radius: 14px;
+  line-height: 1.15;
+}
+.la-need > .ok {
+  background: #e6f6d3;
+  border-color: #86b661;
+}
+.la-need > .la-gift {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 9px;
+  background: #fff0c4;
+  border-color: #dba63e;
+}
+.la-gift span:last-child {
+  display: grid;
+}
+.la-need b {
+  font-size: 22px;
+}
+.la-weak {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 6px;
+}
+.la-weak > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 6px;
+  background: #f4dfb6;
+  border-radius: 12px;
+  font-size: 19px;
+}
+.la-weak small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.la-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.la-acts button {
+  flex: 1 1 150px;
+  min-height: 52px;
+}
+.la-acts .la-big {
+  flex-basis: 250px;
+  font-size: 25px;
+}
+.la-solo {
+  display: grid;
+  line-height: 1.05;
+}
+.la-solo small {
+  font-size: 16px;
+}
+#lair .la-warn {
+  color: #a92d28;
+}
+.la-crew,
+.la-rank {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px 0;
+  list-style: none;
+  text-align: left;
+}
+.la-rank {
+  padding: 0;
+}
+.la-crew > div,
+.la-rank li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 6px;
+  background: #ecdcc0;
+  border: 2px dashed #b99a75;
+  border-radius: 14px;
+}
+.la-crew .in,
+.la-rank li {
+  background: #fff8e2;
+  border: 2px solid #7fae5b;
+}
+.la-crew .actor,
+.la-rank .actor {
+  flex: none;
+  width: 46px;
+}
+.la-crew div > span:last-child,
+.la-rank li > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.la-rank progress {
+  width: 100%;
+  height: 11px;
+}
+.la-rank em {
+  font-style: normal;
+  font-size: 20px;
+}
+.la-loot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.la-loot > span {
+  flex: 1 1 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 7px 14px 9px;
+  background: linear-gradient(#fff4c4, #ffdf88);
+  border: 3px solid #c78a2b;
+  border-radius: 16px;
+  font-size: 21px;
+}
+.la-loot canvas,
+.la-loot .pic,
+.la-loot .equipment {
+  width: 34px;
+}
+.la-show.lose .la-beast {
+  filter: saturate(0.6) brightness(0.8);
+}
+.la-podium {
+  position: absolute;
+  inset: auto 0 12%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.la-podium .actor {
+  width: min(17%, 116px);
+}
+.la-cheer {
+  position: absolute;
+  inset: 9% 0 auto;
+  margin: 0;
+  color: #ffe99a;
+  font-size: 42px;
+  text-align: center;
+  text-shadow: 0 3px #5a1f1c, 0 0 18px #ffb13d;
+}
+
+/* 전투 화면 */
+.la-field {
+  container-type: size;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.la-field:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #0d0518;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.la-dark:after {
+  opacity: 0.58;
+}
+.la-cam {
+  position: absolute;
+  inset: 0;
+}
+.la-cam canvas {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.la-pad {
+  position: absolute;
+  left: 40%;
+  right: 1%;
+  bottom: 27%;
+  height: 17%;
+  border-radius: 50%;
+  background: radial-gradient(#1a0c1f8f, #1a0c1f00 70%);
+}
+.la-foe {
+  position: absolute;
+  z-index: 2;
+  right: 3%;
+  bottom: 31%;
+  height: min(56%, 60vw);
+  aspect-ratio: 416 / 378;
+}
+.la-foe > .la-beast {
+  height: 100%;
+  transform-origin: 50% 95%;
+}
+.la-foe.la-fall > .la-beast {
+  animation: la-fall 1s ease-in both;
+}
+@keyframes la-fall {
+  40% {
+    filter: brightness(3);
+  }
+  to {
+    transform: translateY(28%) scale(0.86);
+    filter: brightness(4);
+    opacity: 0;
+  }
+}
+/* 분노한 보스는 뒤에서 기운이 타오른다. */
+.la-wrath {
+  position: absolute;
+  inset: -30% -22% -10%;
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+.la-wrath:before,
+.la-wrath:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  animation: la-blaze 0.9s ease-in-out infinite alternate;
+}
+.la-wrath:before {
+  background: radial-gradient(closest-side, #fff0a8, #ff9a2e 38%, #ff3d25c7 62%, transparent);
+}
+.la-wrath:after {
+  background: repeating-conic-gradient(from 6deg, #ffe27a00 0 9deg, #ffe27a 15deg, #ffe27a00 22deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, #000 45%, transparent);
+  mask: radial-gradient(closest-side, #000 45%, transparent);
+  animation: la-spin 14s linear infinite;
+}
+@keyframes la-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.la-foe.angry .la-wrath {
+  opacity: 0.85;
+}
+.la-foe.angry .monster {
+  animation-duration: 0.7s;
+}
+.la-foe.angry > .la-beast {
+  filter: drop-shadow(0 0 9px #ff4a36) saturate(1.25);
+}
+@keyframes la-blaze {
+  from {
+    transform: scale(0.94) rotate(-3deg);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.06) rotate(3deg);
+  }
+}
+.la-team {
+  position: absolute;
+  z-index: 4;
+  left: 5%;
+  bottom: 6%;
+  width: 62%;
+  height: 34%;
+  display: flex;
+  align-items: flex-end;
+}
+.la-hero {
+  position: relative;
+  flex: 0 1 auto;
+  width: min(33%, 132px);
+  aspect-ratio: 1;
+}
+.la-team.size-1 .la-hero {
+  width: min(54%, 168px);
+}
+.la-team.size-2 .la-hero {
+  width: min(44%, 150px);
+}
+.la-team:is(.size-3, .size-4) .la-hero {
+  width: min(29%, 118px);
+}
+.la-team:is(.size-5, .size-6) .la-hero {
+  width: min(24%, 104px);
+  margin-right: -5%;
+}
+.la-hero:nth-child(even) {
+  bottom: 24%;
+}
+.la-hero:before {
+  content: '';
+  position: absolute;
+  inset: 88% 14% -2%;
+  border-radius: 50%;
+  background: #1a0c1f80;
+}
+.la-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 94%;
+}
+.la-body > .actor {
+  width: 100%;
+}
+.la-hero.down .la-body {
+  rotate: -82deg;
+  translate: -8% 16%;
+  filter: grayscale(0.85);
+}
+.la-arm {
+  position: absolute;
+  left: 54%;
+  bottom: 20%;
+  width: 68%;
+  transform-origin: 14% 86%;
+  filter: drop-shadow(0 2px 0 #2d142099);
+}
+.la-arm > .equipment {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.la-arm.arm-bow {
+  rotate: 0deg;
+  left: 50%;
+  transform-origin: 50%;
+}
+.la-shield {
+  position: absolute;
+  left: 58%;
+  bottom: 10%;
+  width: 46%;
+  aspect-ratio: 5 / 6;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 40%, #ffd24a 0 17%, #8a4b22 18% 23%, #6fb8d8 24% 62%, #d9f3ff 63% 70%, #3a6f96 71%);
+  border: 3px solid #3a2130;
+  border-radius: 44% 44% 50% 50% / 22% 22% 74% 74%;
+  transition: opacity 0.12s;
+}
+.guarding .la-shield {
+  opacity: 1;
+}
+.guarding .la-arm {
+  opacity: 0;
+}
+.la-flask {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 40%;
+}
+.la-hero .name-tag {
+  bottom: 96%;
+}
+.la-ails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.la-hero > .la-ails {
+  position: absolute;
+  inset: 98% -14% auto;
+  justify-content: center;
+}
+.la-ails span {
+  --tone: #888;
+  padding: 0 7px 1px;
+  color: #fff;
+  background: var(--tone);
+  border: 1.5px solid #fff8;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow: 0 1px #0006;
+}
+.la-foebox {
+  position: absolute;
+  z-index: 5;
+  top: 10px;
+  left: 10px;
+  width: min(62%, 390px);
+  padding: 6px 12px 9px;
+  text-align: left;
+  background: #fff6e0f2;
+  border: 3px solid #3a2130;
+  border-radius: 16px 16px 16px 5px;
+  box-shadow: 0 4px #3a213070;
+}
+.la-foebox > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.la-foebox b {
+  min-width: 0;
+  font-size: 20px;
+  line-height: 1.1;
+  word-break: keep-all;
+}
+.la-foebox small {
+  flex: none;
+  font-size: 16px;
+}
+.la-bar {
+  position: relative;
+  display: block;
+  height: 13px;
+  overflow: hidden;
+  background: #4a3340;
+  border: 2px solid #3a2130;
+  border-radius: 8px;
+}
+.la-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(#a6ea6d, #4fae3e);
+}
+.la-bar .late {
+  background: #ffe9a0;
+}
+.la-bar.foe i:not(.late) {
+  background: linear-gradient(#ffb45e, #e25a32);
+}
+.la-bar[data-low='true'] i:not(.late) {
+  background: linear-gradient(#ff8d7a, #cf2e35);
+}
+.la-trait {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 17px;
+  line-height: 1;
+}
+.la-trait .type-sign {
+  width: 23px;
+  height: 23px;
+}
+.la-trait small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.la-foebox .la-ails:not(:empty) {
+  margin-top: 6px;
+}
+.la-tools {
+  position: absolute;
+  z-index: 8;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  gap: 7px;
+  justify-items: end;
+}
+.la-tools button {
+  min-height: 40px;
+  padding: 3px 12px 5px;
+  font-size: 18px;
+}
+.la-tools [hidden] {
+  display: none;
+}
+.la-tools .la-skip {
+  color: #fff6d9;
+  background: #2b1427d9;
+  border-color: #ffd98c;
+  box-shadow: none;
+}
+.la-band {
+  --type: #ff7a3d;
+  position: absolute;
+  z-index: 9;
+  inset: 34% -4% auto;
+  height: clamp(86px, 25%, 128px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline: 9%;
+  color: #fff;
+  background:
+    repeating-linear-gradient(100deg, #ffffff24 0 9px, transparent 9px 44px),
+    linear-gradient(90deg, color-mix(in srgb, var(--type) 84%, #20102a), #20102ae0);
+  background-size: 200% 100%, auto;
+  border-block: 4px solid #fff3cf;
+  rotate: -3deg;
+  overflow: hidden;
+  animation: la-band 0.24s cubic-bezier(0.2, 1.2, 0.4, 1), la-speed 0.5s linear infinite;
+}
+.la-band.foe {
+  flex-direction: row-reverse;
+  rotate: 3deg;
+}
+.la-band.out {
+  opacity: 0;
+  translate: 30% 0;
+  transition: 0.14s;
+}
+.la-band .actor,
+.la-band .la-beast {
+  flex: none;
+  height: 126%;
+  width: auto;
+  aspect-ratio: 1;
+  animation: la-face 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.la-band div {
+  text-align: left;
+  display: grid;
+}
+.la-band small {
+  color: #ffe9b8;
+  font-size: 19px;
+}
+.la-band b {
+  font-size: clamp(30px, 8vw, 46px);
+  line-height: 1;
+  text-shadow: 0 3px #20102a;
+  word-break: keep-all;
+}
+@keyframes la-band {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes la-speed {
+  to {
+    background-position: -160px 0, 0;
+  }
+}
+@keyframes la-face {
+  from {
+    transform: translateX(-90px) scale(1.3);
+    opacity: 0;
+  }
+}
+.la-vs {
+  position: absolute;
+  z-index: 9;
+  inset: 40% 0 auto;
+  display: grid;
+  padding: 10px 14px 15px;
+  color: #ffe99a;
+  text-align: center;
+  background: linear-gradient(90deg, transparent, #2b0c1de6 22% 78%, transparent);
+  animation: la-band 0.3s ease-out;
+}
+.la-vs small {
+  color: #ffc9a8;
+  font-size: 20px;
+}
+.la-vs b {
+  font-size: clamp(28px, 7.4vw, 46px);
+  line-height: 1.05;
+  text-shadow: 0 3px #5a1f1c;
+  word-break: keep-all;
+}
+.la-deck {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding: 9px 11px 12px;
+  background: linear-gradient(#5b3c50, #37222f);
+  border-top: var(--rim);
+}
+.la-lives {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+}
+.la-lives:is(.size-4, .size-5, .size-6) {
+  grid-template-columns: repeat(3, 1fr);
+}
+.la-lives .la-life {
+  display: grid;
+  justify-content: stretch;
+  justify-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 8px 6px;
+  text-align: left;
+  background: #f3e3c6;
+  border: 2px solid #3a2130;
+  border-radius: 12px;
+  box-shadow: none;
+  font-size: 17px;
+}
+.la-lives .me {
+  background: #fff3c4;
+  border-color: #ffcf4d;
+}
+.la-life > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.la-life small {
+  margin-left: auto;
+  font-size: 16px;
+}
+.la-life .type-sign {
+  width: 19px;
+  height: 19px;
+}
+.la-life .type-sign svg {
+  width: 10px;
+}
+.la-life .la-bar {
+  height: 11px;
+}
+.la-life.down {
+  filter: grayscale(0.9) brightness(0.85);
+}
+.la-life.done b:after {
+  content: ' ✓';
+  color: #1c7a4b;
+}
+.la-words {
+  display: grid;
+  align-content: center;
+  min-height: 70px;
+  padding: 7px 14px 9px;
+  text-align: left;
+  background: #fffaf0;
+  border: 3px solid #3a2130;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 3px #e6c99a;
+}
+.la-words p {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+.la-words .la-say {
+  font-size: 23px;
+}
+.la-say.good {
+  color: #1c7a4b;
+}
+.la-say.bad {
+  color: #a92d28;
+}
+.la-plan {
+  display: grid;
+  gap: 3px;
+}
+.la-plan > small {
+  font-size: 17px;
+  line-height: 1;
+}
+.la-plan > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.la-plan .big {
+  color: #b3282c;
+}
+.la-plan .type-sign {
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+.la-command {
+  position: relative;
+  display: grid;
+  gap: 7px;
+  align-content: center;
+  min-height: 136px;
+}
+/* 장면이 흐르는 동안에는 명령을 접어 무대를 넓힌다. */
+.la-deck.acting .la-command {
+  display: none;
+}
+.la-menu,
+.la-moves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.la-menu button {
+  --type: #b99a75;
+  display: grid;
+  align-content: center;
+  min-height: 62px;
+  padding: 5px 10px 8px;
+  color: #fff;
+  background: linear-gradient(color-mix(in srgb, var(--type) 84%, #fff), var(--type));
+  box-shadow: inset 0 -4px color-mix(in srgb, var(--type) 66%, #000), 0 3px #1c0f18;
+  line-height: 1.05;
+}
+.la-menu b {
+  font-size: 25px;
+  text-shadow: 0 2px #0005;
+}
+.la-menu small {
+  overflow: hidden;
+  color: #fffbe8;
+  font-size: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.la-menu .m-fight { --type: #c9412f; }
+.la-menu .m-guard { --type: #2f76a8; }
+.la-menu .m-bag { --type: #a9701c; }
+.la-menu .m-cheer { --type: #35834f; }
+.la-aim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.la-aim button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 2px 10px 4px;
+  font-size: 18px;
+}
+.la-aim [aria-pressed='true'] {
+  color: #fff;
+  background: #b83a36;
+  box-shadow: inset 0 -4px #7f2026, 0 3px #1c0f18;
+}
+.la-moves button {
+  --type: #888;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 4px 9px 7px;
+  text-align: left;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--type) 40%, #fff8e6), #fff8e6 75%);
+  border-color: color-mix(in srgb, var(--type) 60%, #3a2130);
+  line-height: 1.05;
+}
+.la-moves button > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.la-moves b {
+  padding-right: 36px;
+  font-size: 20px;
+  word-break: keep-all;
+}
+.la-moves small {
+  white-space: normal;
+  font-size: 16px;
+  word-break: keep-all;
+}
+.la-moves .type-sign {
+  flex: none;
+}
+.la-moves .good {
+  color: #1c7a4b;
+}
+.la-moves .bad {
+  color: #a92d28;
+}
+.la-moves em {
+  position: absolute;
+  top: 5px;
+  right: 9px;
+  font-style: normal;
+  font-size: 15px;
+  opacity: 0.75;
+}
+.la-command .la-back {
+  justify-self: stretch;
+  min-height: 34px;
+  padding: 0 15px 3px;
+  font-size: 18px;
+}
+.la-command .la-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 66px;
+  text-align: left;
+}
+.la-item .equipment {
+  width: 46px;
+}
+.la-item > span:last-child {
+  display: grid;
+}
+.la-ask {
+  margin: 0;
+  color: #ffe9c4;
+  font-size: 19px;
+  line-height: 1.15;
+  text-align: left;
+  word-break: keep-all;
+}
+.la-wait {
+  display: grid;
+  gap: 5px;
+  color: #ffe9c4;
+  text-align: center;
+}
+.la-wait b {
+  font-size: 25px;
+}
+.la-wait small {
+  color: #e8cfae;
+  font-size: 19px;
+}
+
+@media (min-width: 761px) and (min-height: 560px) {
+  .la-deck.acting .la-command {
+    display: grid;
+  }
+  .la-deck {
+    grid-template: 'lives command' auto 'words command' 1fr / 1fr 1fr;
+  }
+  .la-lives { grid-area: lives; }
+  .la-words { grid-area: words; }
+  .la-command { grid-area: command; }
+  .la-foe {
+    right: 7%;
+    bottom: 25%;
+    height: 68%;
+  }
+  .la-pad {
+    left: 50%;
+    bottom: 18%;
+  }
+  .la-team {
+    width: 50%;
+    height: 42%;
+  }
+  .la-info {
+    padding-inline: 24px;
+  }
+}
+@media (max-width: 420px) {
+  .la-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .la-list .la-beast {
+    width: 66px;
+  }
+  .la-foebox b {
+    font-size: 18px;
+  }
+}
+/* 가로로 눕힌 휴대폰: 장면 옆에 명령을 둔다. */
+@media (max-height: 559px) and (min-aspect-ratio: 6/5) {
+  #lair:has(.la-field)[open] {
+    flex-direction: row;
+  }
+  .la-deck {
+    width: 48%;
+    align-content: start;
+    overflow: auto;
+    border-top: 0;
+    border-left: var(--rim);
+  }
+  .la-field {
+    height: 100%;
+  }
+  .la-foe {
+    bottom: 27%;
+    height: 50%;
+  }
+  .la-words {
+    min-height: 56px;
+  }
+  .la-command {
+    min-height: 0;
+    align-content: start;
+  }
+  .la-menu button {
+    min-height: 52px;
+  }
+}
+@media (max-height: 640px) and (max-aspect-ratio: 6/5) {
+  .la-words {
+    min-height: 58px;
+  }
+  .la-menu button {
+    min-height: 50px;
+  }
+  .la-moves button {
+    min-height: 50px;
+  }
+  .la-command {
+    min-height: 112px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-land > i,
+  .la-beast g,
+  .la-wrath:before,
+  .la-wrath:after {
+    animation: none !important;
+  }
+}
+/* 좁은 화면의 싸우기 */
+@media (max-width: 480px), (max-height: 559px) {
+  .la-moves b {
+    font-size: 18px;
+  }
+  .la-moves small {
+    font-size: 15px;
+  }
+}
+@container (max-height: 290px) {
+  .la-foe {
+    bottom: 10%;
+    height: 62%;
+  }
+  .la-team {
+    bottom: 2%;
+  }
+  .la-team .name-tag {
+    display: none;
+  }
+}
+/* 토벌의 수호자: 도트 그림 보스 */
+.la-land {
+  isolation: isolate;
+}
+.la-show.solo .la-podium .actor {
+  width: min(36%, 170px);
+}
+.la-scenery {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  min-width: 100%;
+  aspect-ratio: 2;
+  translate: -50% 0;
+  background: url(art/arenas.png) center top / 100% 300%;
+  image-rendering: pixelated;
+}
+:is(.land-7, .land-9) > .la-scenery {
+  background-position: center;
+}
+.land-8 > .la-scenery {
+  filter: hue-rotate(-43deg) saturate(1.24);
+}
+.land-9 > .la-scenery {
+  filter: hue-rotate(57deg) brightness(0.76);
+}
+.land-10 > .la-scenery {
+  background-position: bottom;
+}
+.la-land:is(.land-6, .land-7, .land-8, .land-9, .land-10):before {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at 66% 45%, color-mix(in srgb, var(--aura) 34%, transparent), transparent 55%),
+    linear-gradient(#1a0f2670, transparent 45%, #1a0f2680);
+}
+.la-list.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+.la-beast.guardian {
+  position: relative;
+}
+.la-foe > .la-beast.guardian {
+  height: 112%;
+  margin-top: -9%;
+}
+.la-beast.guardian .monster {
+  height: 100%;
+  width: auto;
+  margin: 0 auto;
+  transform-origin: 50% 96%;
+  image-rendering: auto;
+  animation: la-breathe 2.2s ease-in-out infinite alternate;
+}
+.beast-8.guardian .monster {
+  animation: la-hover 0.9s ease-in-out infinite alternate;
+}
+@keyframes la-breathe {
+  to {
+    transform: scale(1.025, 0.965);
+  }
+}
+@keyframes la-hover {
+  to {
+    transform: translateY(-5%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .la-beast.guardian .monster {
+    animation: none;
+  }
+}

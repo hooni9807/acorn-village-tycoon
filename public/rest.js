@@ -20,11 +20,13 @@ window.Rest = (() => {
     const healthy = Math.max(1, Orchard.potential(seed, 0))
     const risk = Orchard.active() ? 0 : ((seed.risk + 10 / 3) / 100) * (1 - boost('risk') / 100)
     const each = (healthy * (1 - risk) + Math.max(1, healthy - 2) * risk) * (1 + boost('nut') / 100)
-    // 수확단은 6초에 한 그루를 돌본다.
-    const trips = Math.min(1 / 6, fields / seconds)
+    // 수확단은 6초에 한 그루를 돌본다. 스킬트리의 자동 수확은 모든 밭을 한 번에 돌본다.
+    const trips = window.Skill?.on('reap') ? fields / (seconds + 1) : Math.min(1 / 6, fields / seconds)
     return { fields, seconds, each, second: trips * each }
   }
   const second = () => ((flow().second * lamps[R.lamp]) / 100) * (1 + boost('rest') / 100)
+  // 스킬트리의 밤 장터를 열면 손님 수입도 같은 효율로 쌓인다.
+  const coins = () => (window.Skill?.on('night') ? (window.Status.income() * lamps[R.lamp]) / 100 : 0)
   const span = (s) => {
     const h = Math.floor(s / 3600),
       m = Math.floor((s % 3600) / 60)
@@ -36,6 +38,7 @@ window.Rest = (() => {
     if (time <= 0) return 0
     const before = amount()
     R.nuts += time * second()
+    R.gold = (R.gold || 0) + time * coins()
     R.time += time
     return amount() - before
   }
@@ -82,7 +85,7 @@ window.Rest = (() => {
       paint()
     }
   }
-  const signature = () => [amount(), Math.floor(R.time / 60), R.room, R.lamp, S.gold, second()].join()
+  const signature = () => [amount(), Math.floor(R.time / 60), R.room, R.lamp, S.gold, second(), coins(), R.gold].join()
   function paint() {
     const refocus = keepFocus(panel)
     const scroll = panel.scrollTop
@@ -122,7 +125,7 @@ window.Rest = (() => {
     bar.value = R.time
     bar.ariaLabel = '창고에 쌓인 시간'
     el(text, 'small', full() ? 'full' : '', span(R.time) + ' / ' + rooms[R.room] + '시간' + (full() ? ' · 가득 찼어요' : ''))
-    const take = el(body, 'button', 'green rest-take', amount() ? '도토리 ' + amount().toLocaleString('ko-KR') + '개 받기' : '접속을 마치면 모으기 시작해요')
+    const take = el(body, 'button', 'green rest-take', amount() ? '도토리 ' + amount().toLocaleString('ko-KR') + '개' + (R.gold >= 1 ? '와 ' + won(Math.floor(R.gold)) : '') + ' 받기' : '접속을 마치면 모으기 시작해요')
     take.disabled = !amount()
     take.onclick = claim
     if (greeting && amount() && !Paint.still.matches) count(total, amount())
@@ -132,6 +135,7 @@ window.Rest = (() => {
       ['시간당', '약 ' + Math.round(second() * 3600).toLocaleString('ko-KR') + '개'],
       ['수확 효율', lamps[R.lamp] + '%'],
       ['가득 차면', Math.floor(second() * limit()).toLocaleString('ko-KR') + '개'],
+      ...(coins() ? [['시간당 손님 수입', '약 ' + won(Math.round(coins() * 3600))]] : []),
     ]) {
       const box = el(facts, 'div')
       el(box, 'dt', '', k)
@@ -157,9 +161,11 @@ window.Rest = (() => {
     const n = amount()
     if (!n) return
     S.nuts += n
+    const g = Math.floor(R.gold || 0)
+    S.gold += g
     R.total = (R.total || 0) + n
-    R.nuts = R.time = greeting = 0
-    say('창고에서 도토리 ' + n.toLocaleString('ko-KR') + '개를 받았어요')
+    R.gold = R.nuts = R.time = greeting = 0
+    say('창고에서 도토리 ' + n.toLocaleString('ko-KR') + '개' + (g ? '와 ' + won(g) : '') + '를 받았어요')
     paint()
     Paint.reward(panel.querySelector('.rest-jar'), '+' + n.toLocaleString('ko-KR'))
     panel.querySelector('.grove-close').focus({ preventScroll: true })

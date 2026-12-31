@@ -66,9 +66,9 @@ with sync_playwright() as pw:
         assert js("S.raid.armor===8 && S.raid.weapon===7 && S.raid.items[8].miss===1")
         road(page, ".raid-launch")
         click("#raid .major")
-        click("#raid .guard")
-        click("#raid .skill")
-        assert js("S.raid.run.turn===3 && Number.isFinite(S.raid.run.hp)")
+        page.click(".m-guard")
+        page.wait_for_function("Lair.state().round===2")
+        assert js("Lair.state().team[0].perk==='veil' && Lair.state().team[0].kind==='blade' && S.raid.progress[0].trips===1")
         assert not errors,errors
         print("재료·골드 차감, 전용 장비 제작·착용·강화·전투, 확률 표시와 저장 확인")
     except Exception:

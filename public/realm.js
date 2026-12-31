@@ -160,7 +160,10 @@ window.Realm = (() => {
     S.gold += got.gold
     if (got.gems) gain('gem', got.gems)
     S.raid.shards += got.shards
+    // 한 층이라도 내려갔다면 적어도 하나는 얻는다.
+    window.Armory?.find('dungeon', r.floor > 1 || won ? Math.max(1, Math.floor(r.floor / 2)) : 0)
     D.run = null
+    window.Lair?.drop()
     save()
     render()
     return got
@@ -203,6 +206,8 @@ window.Realm = (() => {
       if (c.k === 'foe' || c.k === 'rock') return save(), out
     } else if (c.k === 'rock') return save(), out
     if (c.k === 'foe') {
+      // 층 주인과는 턴제 전투 화면에서 싸운다.
+      if (c.boss) return save(), { ...out, boss: true }
       const blow = Math.max(1, Math.round(m.attack * (0.85 + dice() * 0.3)))
       c.hp -= blow
       out.fight = true
@@ -213,15 +218,9 @@ window.Realm = (() => {
         note(r.at, '-' + hurt, 'hurt')
         if (!r.hp) out.dead = true
       } else {
-        const gold = c.boss ? 40 + 12 * r.floor : 4 + 2 * r.floor
+        const gold = 4 + 2 * r.floor
         r.gold += gold
         note(i, '+' + gold, 'gold')
-        if (c.boss) {
-          r.key = true
-          r.shards += r.floor >= deepest ? 1 : 0
-          r.gems++
-          out.text = '층 주인을 물리치고 열쇠와 달수정을 얻었어요!'
-        }
         r.cells[i] = { k: '', seen: true }
       }
       return save(), out
@@ -270,6 +269,33 @@ window.Realm = (() => {
     }
     return save(), out
   }
+  // 층 주인과의 전투. 내 체력은 턴마다 적고, 끝나면 한 번만 정산한다.
+  const lord = () => D.run?.cells.findIndex((c) => c.boss) ?? -1
+  function challenge() {
+    const r = D.run,
+      c = r?.cells[lord()]
+    if (!c) return false
+    return window.Lair.cave({ max: c.max, power: Math.round(c.hit * 0.65), hp: r.hp })
+  }
+  function bruise(hp) {
+    if (D.run) D.run.hp = hp
+  }
+  let told = ''
+  function verdict(end) {
+    const r = D.run,
+      i = lord()
+    if (i < 0) return
+    if (end === 'win') {
+      const gold = 40 + 12 * r.floor
+      r.gold += gold
+      r.key = true
+      r.gems++
+      r.shards += r.floor >= deepest ? 1 : 0
+      r.cells[i] = { k: '', seen: true }
+      told = '층 주인을 물리쳤어요! 열쇠, 달수정, ' + gold + '골드를 얻었어요.'
+    } else result = leave(false)
+  }
+  document.querySelector('#lair').addEventListener('close', () => panel.open && mode === 'dungeon' && paint())
   function drink() {
     const r = D.run,
       m = might()
@@ -405,7 +431,7 @@ window.Realm = (() => {
       hero.style.setProperty('--y', Math.floor(n / cols))
     }
     put(r.at)
-    const line = el(body, 'p', 'cave-line', r.key && r.cells[r.at].k === 'stairs' ? '계단이 열렸어요. 더 깊이 갈까요?' : '밝게 빛나는 칸을 눌러 길을 찾아보세요.')
+    const line = el(body, 'p', 'cave-line', r.key && r.cells[r.at].k === 'stairs' ? '계단이 열렸어요. 더 깊이 갈까요?' : told || '밝게 빛나는 칸을 눌러 길을 찾아보세요.')
     line.setAttribute('role', 'status')
     const tools = el(body, 'div', 'cave-tools')
     if (r.key && r.cells[r.at].k === 'stairs') {
@@ -434,8 +460,14 @@ window.Realm = (() => {
     }
     function act(i) {
       const from = r.at
+      const before = panel.querySelector('.cave-board').children[i].firstChild?.cloneNode(true)
       const out = step(i)
       if (!out) return
+      told = ''
+      if (out.boss) {
+        if (!challenge()) panel.querySelector('.cave-line').textContent = '토벌 중인 전투를 먼저 마쳐 주세요'
+        return
+      }
       quit = false
       beep()
       const lost = out.dead && leave(false)
@@ -455,7 +487,15 @@ window.Realm = (() => {
         }
         if (out.fight) {
           Actors.pose?.(mover.firstChild, 'attack', 420)
-          stage.children[i].firstChild?.animate([{ transform: 'none' }, { transform: 'translateX(-9%) rotate(-7deg)', filter: 'brightness(2)' }, { transform: 'none' }], 260)
+          const cell = stage.children[i],
+            kill = !cell.classList.contains('is-foe')
+          let foe = cell.firstChild
+          if (kill && before) {
+            foe = before
+            cell.append(foe)
+            setTimeout(() => foe.remove(), 1300)
+          }
+          if (foe) window.Skirmish.trade({ host: stage, hero: mover.firstChild, foe, weapon: S.raid.weapon, kill, power: kill ? 1.6 : 1 })
         } else stage.children[i].animate([{ filter: 'brightness(2.2)' }, { filter: 'none' }], 380)
       }
       for (const [n, { at, text, tone }] of out.notes.entries()) {
@@ -579,6 +619,7 @@ window.Realm = (() => {
     const id = Math.floor(seeded('별점' + today() + slot + S.start)() * cards.length)
     cards[id][3]()
     D.card = today()
+    window.Armory?.find('fortune')
     drawn = { slot, id }
     save()
     render()
@@ -623,6 +664,7 @@ window.Realm = (() => {
     bless('spa', key, 15, name)
     D.buffs.spa.bath = i
     D.spa = now()
+    window.Armory?.find('spa')
     save()
     render()
     return true
@@ -680,6 +722,7 @@ window.Realm = (() => {
       record = done && nuts > D.sled.best
     if (record) D.sled.best = nuts
     if (gold) D.sled.day = today()
+    if (done) window.Armory?.find('sled')
     S.gold += gold
     save()
     render()
@@ -924,5 +967,5 @@ window.Realm = (() => {
   // 예전 저장이나 고친 값이 이상하면 던전만 새로 시작한다.
   if (D.run && (D.run.cells?.length !== cols * rows || !(D.run.hp > 0))) D.run = null
   tick()
-  return { tick, boost, effects, show, pics, pic, step, descend, leave, drink, carve, near, stalls, sellTo, buyFrom, pick, soak, finishSled, spaReady, canDraw, might, run: () => D.run }
+  return { bruise, verdict, challenge, tick, boost, effects, show, pics, pic, step, descend, leave, drink, carve, near, stalls, sellTo, buyFrom, pick, soak, finishSled, spaReady, canDraw, might, run: () => D.run }
 })()

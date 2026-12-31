@@ -1,0 +1,128 @@
+"""보스 원정: 혼자 하는 연습, 두 명의 원정, 전투 장면과 보상을 확인한다. 시연 서버와 에뮬레이터 어디서나 돌아간다."""
+import os, shutil
+from playwright.sync_api import sync_playwright
+from session import login
+
+url = os.getenv("GAME_URL", "http://127.0.0.1:3000/")
+shots = os.getenv("CAPTURE")
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROME_PATH") or shutil.which("chromium"))
+    errors = []
+
+    def player(w, h, motion="reduce"):
+        page = browser.new_page(viewport=dict(width=w, height=h), reduced_motion=motion)
+        page.on("pageerror", lambda e: errors.append((e.stack or str(e))[:400]))
+        page.set_default_timeout(25000)
+        page.goto(url)
+        login(page)
+        page.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
+        page.evaluate("""()=>{S.raid.potions=4;S.gold=5000
+          const pick=k=>Raid.gear.findIndex(g=>g.crafted&&g.kind===k);
+          for(const i of [pick('hammer'),pick('spear'),pick('bow')]) Raid.give(S.raid,i);Raid.equip(S.raid,pick('spear'))
+          dispatchEvent(new Event('outfit'));save();render()}""")
+        page.evaluate("Lair.ready")
+        return page
+
+    # 혼자서는 능력치가 아무리 높아도 이기지 못하고, 그래도 피해에 따라 골드는 받는다.
+    solo = player(390, 844)
+    solo.evaluate("Lair.show(0)")
+    assert "둘 이상" in solo.locator(".la-head").inner_text()
+    assert solo.evaluate("Lair.unlocked(1)") is False
+    gold = solo.evaluate("S.gold")
+    solo.evaluate("window.realStats=Raid.stats;Raid.stats=R=>({...realStats(R),attack:9999,defense:9999,max:9999});0")
+    solo.click(".la-solo")
+    solo.wait_for_selector(".la-menu")
+    solo.click(".m-fight")
+    assert solo.locator(".la-moves button").count() == 4
+    solo.click(".la-back")
+    solo.click(".m-bag")
+    solo.click(".la-item")
+    solo.wait_for_function("Lair.state().round===2")
+    assert solo.evaluate("S.raid.potions") == 3
+    # 닫았다 열어도 그 자리에서 이어진다.
+    solo.keyboard.press("Escape")
+    solo.evaluate("Lair.show()")
+    solo.wait_for_selector(".la-menu")
+    for n in range(2, 25):
+        if solo.evaluate("Lair.state().stage") == "over":
+            break
+        if solo.locator(".la-wait").count():
+            break
+        solo.click(".m-fight")
+        solo.locator(".la-moves button:enabled").first.click()
+        solo.wait_for_function(f"Lair.state().stage==='over'||Lair.state().round==={n + 1}")
+    solo.wait_for_selector(".la-rank")
+    assert solo.evaluate("Lair.state().end") == "down" and solo.evaluate("S.lair.wins[0]") == 0
+    assert solo.evaluate("S.gold") > gold and solo.evaluate("S.lair.paid.length") == 1
+    solo.close()
+
+    # 두 명: 방을 만들어 원정을 열면 친구 화면에도 뜨고, 이기면 둘 다 재료를 받는다.
+    a, b = player(390, 844, "no-preference" if shots else "reduce"), player(1100, 760)
+    for p in (a, b):
+        p.evaluate("Raid.stats=(o=>R=>({...o(R),attack:400,defense:200,max:900}))(Raid.stats);0")
+        p.click("#to-party")
+        p.wait_for_selector(".new-room:enabled")
+    a.click(".new-room")
+    a.click(".activity-boss")
+    a.click(".create-room")
+    a.wait_for_selector(".party-seat.mine")
+    b.locator(".enter").first.click()
+    b.click(".ready-up")
+    a.click(".start-room:enabled")
+    a.wait_for_selector(".boss-camp button:enabled")
+    assert a.locator(".party-modes button").count() == 4
+    # 친구 머리 위에도 레벨이 보인다.
+    a.click(".mode-dungeon")
+    a.wait_for_function("document.querySelectorAll('#party .name-tag').length===2")
+    a.click(".mode-boss")
+    a.click(".boss-camp button")
+    a.click(".la-acts .la-big")
+    b.wait_for_selector("#lair[open] .la-crew")
+    b.click(".la-acts .la-big:enabled")
+    for p in (a, b):
+        p.wait_for_selector(".la-menu", timeout=30000)
+        assert p.locator(".la-hero").count() == 2 and p.locator(".la-hero .name-tag").count() == 2
+    if shots:
+        a.screenshot(path=f"{shots}/lair-two.png")
+        b.screenshot(path=f"{shots}/lair-wide.png")
+    # 한 명만 고르면 기다린다.
+    a.click(".m-guard")
+    a.wait_for_selector(".la-wait")
+    assert a.evaluate("Lair.state().round") == 1
+    b.click(".m-cheer")
+    b.click(".la-aim button")
+    b.wait_for_function("Lair.state().round===2")
+    for n in range(2, 25):
+        done = False
+        for p in (a, b):
+            p.wait_for_function(f"Lair.state().stage==='over'||(Lair.state().round>={n}&&!Lair.busy()&&document.querySelector('.la-menu,.la-wait'))", timeout=40000)
+            if p.evaluate("Lair.state().stage") == "over":
+                done = True
+                break
+            if p.locator(".la-menu").count():
+                p.click(".m-fight")
+                # 막힌 갈래와 다 쓴 기술을 피해 첫 번째로 되는 기술을 쓴다.
+                k = p.evaluate("""()=>{const l=[...document.querySelectorAll('.la-moves button')].slice(0,3)
+                  const i=l.findIndex(b=>!b.disabled&&!b.textContent.includes('막혀'));return Math.max(0,i)}""")
+                p.locator(".la-moves button").nth(k).click()
+        if done:
+            break
+    for p in (a, b):
+        p.wait_for_function("Lair.state().stage==='over'")
+        assert p.evaluate("Lair.state().end") == "win", p.evaluate("JSON.stringify([Lair.state().hp,Lair.state().round])")
+        p.wait_for_function("S.lair.wins[0]===1")
+        assert p.evaluate("S.raid.materials[Raid.trophies[0][0]]") == 5
+        assert p.evaluate("Lair.unlocked(1)")
+        p.wait_for_selector(".la-podium", timeout=40000)
+    # 다시 열어도 보상은 한 번뿐이다.
+    held = a.evaluate("[S.gold,S.lair.paid.length].join()")
+    a.keyboard.press("Escape")
+    a.evaluate("Lair.show()")
+    a.wait_for_timeout(700)
+    assert a.evaluate("[S.gold,S.lair.paid.length].join()") == held
+    for p in (a, b):
+        p.keyboard.press("Escape")
+        assert not p.locator("#lair[open]").count()
+    assert not errors, errors
+    print("혼자 도전의 한계, 두 명 원정, 행동 동시 선택, 공동 승리 보상과 다음 보스 해금 확인")
+    browser.close()

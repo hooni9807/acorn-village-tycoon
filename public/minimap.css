@@ -1,0 +1,437 @@
+/* 미니맵: 모든 장소를 한 장에 모은 섬 지도 */
+#minimap {
+  padding: 0;
+  width: min(97vw, 560px);
+  max-width: 97vw;
+  height: min(96dvh, 880px);
+  max-height: 96dvh;
+  overflow: hidden;
+}
+#minimap[open] {
+  display: flex;
+  flex-direction: column;
+}
+.mm-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px 9px;
+  color: #fff;
+  background: linear-gradient(#2c8178, #17564f);
+  border-bottom: var(--rim);
+}
+.mm-head canvas {
+  width: 42px;
+}
+.mm-head div {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.mm-head h2 {
+  justify-content: flex-start;
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.05;
+  text-shadow: 0 2px #0c3a35;
+}
+.mm-head small {
+  display: block;
+  overflow: hidden;
+  font-size: 18px;
+  color: #d9f5dc;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#minimap .mm-head button {
+  color: var(--ink);
+}
+#minimap .mm-list {
+  padding: 8px 11px;
+  font-size: 20px;
+  background: linear-gradient(#e6ffc0, #b9e88b);
+}
+.mm-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #2f93b8;
+}
+.mm-board {
+  position: relative;
+  height: 100%;
+  min-height: 415px;
+  overflow: hidden;
+}
+.mm-board > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#minimap .mm-spot {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 22%;
+  max-width: 112px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+}
+#minimap .mm-spot:active:enabled {
+  transform: translate(-50%, calc(-50% + 3px));
+}
+.mm-pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 13vw, 56px);
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 50% 30%, #fffdf0, #ffe3a6);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -4px #eebb68,
+    0 3px #2a1a1177;
+}
+.mm-home .mm-pic {
+  border-radius: 17px;
+  background: linear-gradient(#e6f8ff, #c3e79b);
+}
+/* 갈림길에서 빌려 온 그림은 원래의 위치와 크기 규칙을 지우고 원 안에 맞춘다. */
+.mm-pic > :first-child {
+  position: static;
+  display: block;
+  width: 84%;
+  height: auto;
+  max-height: 88%;
+  margin: 0;
+  transform: none;
+  animation: none;
+  object-fit: contain;
+}
+.mm-pic > .spot-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mm-pic > .spot-pair > * {
+  position: static;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  height: auto;
+  margin: 0 -3px;
+  transform: none;
+}
+.mm-pic > .monster {
+  aspect-ratio: 1;
+  height: auto;
+}
+.mm-pic .tales-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mm-name {
+  position: relative;
+  margin-top: -7px;
+  padding: 1px 7px 2px;
+  font-size: clamp(15px, 4.2vw, 19px);
+  line-height: 1.15;
+  color: #fffbe8;
+  background: #57301f;
+  border: 2px solid #3d2016;
+  border-radius: 9px;
+}
+.mm-spot[aria-current] .mm-name {
+  color: var(--ink);
+  background: #ffe06b;
+}
+.mm-shut .mm-pic {
+  background: #b9b2c4;
+  box-shadow: 0 3px #2a1a1177;
+}
+.mm-shut .mm-pic > :first-child {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.55;
+}
+.mm-shut .mm-name {
+  color: #e9e1ee;
+  background: #6d6377;
+  border-color: #4c4457;
+}
+.mm-pic .way-lock {
+  position: absolute;
+  inset: auto;
+  left: 50%;
+  top: 48%;
+  width: 40%;
+  margin: 0;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+  animation: none;
+}
+.mm-pic .way-lock svg,
+.mm-marks .way-lock svg {
+  position: static;
+  width: 100%;
+  height: auto;
+}
+.mm-news {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  font-size: 17px;
+  font-style: normal;
+  line-height: 1;
+  color: #fff;
+  background: #ef4f3a;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.mm-spot > .mm-news {
+  position: absolute;
+  top: -5px;
+  left: calc(50% + 13px);
+  animation: mm-hop 1.6s ease-in-out infinite;
+}
+@keyframes mm-hop {
+  20% {
+    transform: translateY(-5px);
+  }
+  40% {
+    transform: none;
+  }
+}
+#minimap .mm-land {
+  position: absolute;
+  z-index: 2;
+  padding: 2px 11px 4px;
+  font-size: clamp(16px, 4.5vw, 20px);
+  line-height: 1.15;
+  color: #3f2417;
+  background: linear-gradient(#fff6d2, #f4d490);
+  border: 2.5px solid var(--ink);
+  border-radius: 7px 7px 13px 13px;
+  box-shadow: 0 3px #2a1a1177;
+  transform: translate(-50%, -50%);
+}
+/* 이름표는 작아 보여도 손가락이 닿는 넓이를 확보한다. */
+.mm-land::before {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
+}
+#minimap .mm-snow {
+  background: linear-gradient(#fff, #cfe5fa);
+}
+#minimap .mm-crystal {
+  background: linear-gradient(#e6e9ff, #b7bff3);
+}
+#minimap .mm-moon {
+  background: linear-gradient(#efe4ff, #c9b3f2);
+}
+#minimap .mm-ember {
+  background: linear-gradient(#ffe6d2, #f6b088);
+}
+#minimap .mm-land[aria-current] {
+  background: #ffe06b;
+}
+#minimap .mm-land.mm-shut {
+  color: #575062;
+  background: #cbc5d2;
+}
+.mm-me {
+  position: absolute;
+  z-index: 3;
+  width: 36px;
+  margin: -24px 0 0 -56px;
+  line-height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 3px 1px #0006);
+}
+.mm-me.mm-on-land {
+  margin: -41px 0 0 -20px;
+}
+.mm-me .actor {
+  width: 100%;
+  animation: mm-bounce 1.1s ease-in-out infinite;
+}
+@keyframes mm-bounce {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.mm-me small {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  padding: 1px 6px 2px;
+  font-size: 15px;
+  line-height: 1;
+  color: #fff;
+  background: #e2483a;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  transform: translateX(-50%);
+}
+.mm-moving .mm-me {
+  transition:
+    left 0.48s cubic-bezier(0.5, 0, 0.3, 1),
+    top 0.48s cubic-bezier(0.5, 0, 0.3, 1);
+}
+.mm-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 47px;
+  padding: 6px 13px 8px;
+  border-top: var(--rim);
+  background: #fff1cc;
+}
+.mm-foot > b {
+  font-size: clamp(16px, 4.3vw, 20px);
+  line-height: 1.15;
+  text-align: left;
+  word-break: keep-all;
+}
+.mm-marks {
+  flex: none;
+  display: grid;
+  gap: 1px;
+}
+.mm-marks > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 16px;
+  line-height: 1;
+}
+.mm-marks .mm-news {
+  width: 17px;
+  height: 17px;
+  font-size: 13px;
+}
+.mm-marks .way-lock {
+  position: static;
+  width: 17px;
+  margin: 0;
+  line-height: 0;
+  transform: none;
+}
+@media (min-width: 640px) and (min-aspect-ratio: 1.1) {
+  #minimap {
+    width: min(96vw, 1160px);
+    height: min(95dvh, 780px);
+  }
+  #minimap .mm-spot {
+    width: 11.5%;
+  }
+  .mm-pic {
+    width: clamp(38px, 11dvh, 74px);
+  }
+  .mm-name {
+    font-size: clamp(16px, 2.6dvh, 21px);
+  }
+  #minimap .mm-land {
+    font-size: clamp(16px, 2.7dvh, 21px);
+  }
+  .mm-board {
+    min-height: 235px;
+  }
+  .mm-marks {
+    display: flex;
+    gap: 15px;
+  }
+}
+/* 작은 화면에서도 넘기지 않고 모든 장소를 한 번에 본다. */
+@media (max-height: 720px) and (max-aspect-ratio: 1.1) {
+  .mm-head {
+    padding: 5px 9px 6px;
+  }
+  .mm-pic {
+    width: 38px;
+    border-width: 2.5px;
+  }
+  .mm-name {
+    font-size: 15px;
+  }
+  .mm-me {
+    width: 30px;
+    margin: -17px 0 0 -46px;
+  }
+  .mm-me small {
+    top: -11px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 600px) and (max-aspect-ratio: 1.1) {
+  .mm-pic {
+    width: 33px;
+  }
+  .mm-name {
+    padding: 0 5px 1px;
+    font-size: 14px;
+  }
+  #minimap .mm-land {
+    padding: 1px 8px 2px;
+    font-size: 15px;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1.1) {
+  #minimap .mm-spot .mm-pic {
+    width: 31px;
+    border-width: 2.5px;
+  }
+  .mm-name {
+    padding: 0 5px 1px;
+    font-size: 14px;
+  }
+  #minimap .mm-land {
+    padding: 0 8px 1px;
+    font-size: 14px;
+  }
+  .mm-me {
+    width: 28px;
+    margin: -16px 0 0 -43px;
+  }
+  .mm-me small {
+    top: -11px;
+    font-size: 13px;
+  }
+  .mm-head canvas {
+    width: 32px;
+  }
+  #minimap .mm-head button {
+    padding: 4px 11px 6px;
+  }
+}
+@media (max-height: 480px) {
+  .mm-head {
+    padding: 4px 12px;
+  }
+  .mm-head h2 {
+    display: none;
+  }
+  .mm-foot {
+    min-height: 34px;
+    padding: 3px 13px 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #minimap * {
+    animation: none !important;
+  }
+}

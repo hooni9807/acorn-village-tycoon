@@ -37,7 +37,10 @@ const scripts = [
   'journal',
   'harbor',
   'raid-core',
-  'duel',
+  'gear',
+  'gear-art',
+  'boss-art',
+  'skirmish',
   'raid',
   'actors',
   'dock',
@@ -48,7 +51,14 @@ const scripts = [
   'realm',
   'status',
   'friends',
+  'visit',
+  'cafe',
+  'armory',
+  'lair',
   'roads',
+  'minimap',
+  'skill',
+  'way',
   'records',
   'admin',
 ]
@@ -191,6 +201,7 @@ async function logout() {
       await flush()
       if (frozen || !online || latest !== confirmed) return
     }
+    await window.Visit?.leave().catch(() => {})
     await window.leaveChannel?.()
     await window.Friends?.leave().catch(() => {})
     window.Records?.stop()

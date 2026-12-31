@@ -1,4 +1,6 @@
+// 여럿이 캐면 목표가 줄어든다. 데이터베이스 규칙의 완료 조건과 같다.
 export const goal = 10
+export const teamGoal = 8
 const gold = 120
 const crystals = 1
 export const rewardText = gold + '골드 · 달수정 ' + crystals + '개'
@@ -12,7 +14,7 @@ export function dungeonResult(group, now) {
     result[seat] = player.uid
     total += player.gems
   }
-  return total >= goal ? result : null
+  return total >= teamGoal ? result : null
 }
 
 // 방 번호는 재사용되므로 같은 번호에서 마지막으로 지급한 방의 고유 태그를 저장한다.

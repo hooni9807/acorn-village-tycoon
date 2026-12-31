@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     end = js('S.trees[2]')
     click('[data-action=water]')
     assert js('S.trees[2]')==end-5000
-    assert js('!Orchard.help(2) && !Orchard.care(2,"water")')
+    assert js('!Orchard.care(2,"water")')
     assert p.is_disabled('[data-action=feed]')
     js('S.orchard.beds[2].crop.hit=true; S.orchard.beds[2].crop.start=now()-90000;render()')
     check('sick')

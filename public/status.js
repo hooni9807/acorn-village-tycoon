@@ -72,6 +72,8 @@ window.Status = (() => {
         '탐험 도구 · 낚싯대 ' + S.forest.tools.map((n) => n + 1).join(' / 곡괭이 ').replace(/ \/ 곡괭이 (\d+)$/, ' / 바구니 $1'),
       ...window.Tales.effects(),
       ...window.Realm.effects(),
+      ...window.Skill.effects(),
+      ...window.Armory.effects(),
     ].filter(Boolean)
     const perk = window.Port.perk()
     if (perk) list.push(perk[0] + ' · ' + perk[1])
@@ -93,6 +95,7 @@ window.Status = (() => {
       rate: rate(),
       sold: S.sold,
       mori: V.staff[0],
+      reap: window.Skill.on('reap'),
       rest: window.Rest.second(),
       gear: [gear(S.raid.weapon, '맨손'), gear(S.raid.armor, '평상복')],
     }
@@ -110,6 +113,12 @@ window.Status = (() => {
     actor.dataset.pose = 'wave'
     actor.end = setTimeout(() => (actor.dataset.pose = ''), 1300)
     stage.append(actor)
+    const change = el(stage, 'button', 'stat-change', '✎ 바꾸기')
+    change.ariaLabel = '캐릭터 바꾸기'
+    change.onclick = () => {
+      panel.close()
+      Actors.dress()
+    }
     const intro = el(hero, 'div', 'stat-intro')
     el(intro, 'small', '', window.Awards.title(v.honor) || '칭호 없음')
     const title = el(intro, 'h2', '', Actors.names[v.look.icon])
@@ -130,7 +139,7 @@ window.Status = (() => {
     const body = el(panel, 'div', 'sheet')
     const tiles = el(body, 'dl', 'stat-tiles')
     for (const [icon, name, value, unit, note] of [
-      [1, '초당 도토리', per(v.flow.second), '개', v.mori ? '모리가 자동 수확 중' : '직접 수확할 때 평균'],
+      [1, '초당 도토리', per(v.flow.second), '개', v.reap ? '모든 밭 자동 수확 중' : v.mori ? '모리가 자동 수확 중' : '직접 수확할 때 평균'],
       [0, '초당 손님 수입', per(v.gold), '골드', '손님 ' + (visitGap() / 1000).toFixed(1) + '초마다'],
     ]) {
       const tile = el(tiles, 'div')
@@ -151,6 +160,7 @@ window.Status = (() => {
       el(li, 'b', '', value)
     }
     line('한 그루 수확량', Orchard.potential(Orchard.seeds[0], 3) + '개', ['기본 2', S.up[0] && '흙 ' + S.up[0], hasDecor(0) && '화단 1'].filter(Boolean).join(' + '))
+    line('농장 레벨', 'Lv.' + window.Way.level(), '거둔 도토리로 올라요')
     line('성장 시간', Orchard.duration(Orchard.seeds[0]) + '초', ['기본 42초', S.auto && '급수기 −8', rain() && '비 −8'].filter(Boolean).join(' · '))
     line('일하는 밭', v.flow.fields + '/6', '병충해 확률 ' + (Orchard.active() ? 0 : Orchard.risk(Orchard.seeds[0])) + '%')
     line('시간당 도토리', '약 ' + Math.round(v.flow.second * 3600).toLocaleString('ko-KR') + '개')
@@ -158,9 +168,9 @@ window.Status = (() => {
 
     const fight = section(body, 15, '전투 능력')
     fight.querySelector('canvas').replaceWith($('.raid-launch .equipment').cloneNode(true))
-    gauge(fight, '공격', v.fight.attack, 60, 'attack', v.gear[0])
-    gauge(fight, '방어', v.fight.defense, 30, 'defense', v.gear[1])
-    gauge(fight, '체력', v.fight.max, 250, 'health', '')
+    gauge(fight, '공격', v.fight.attack, Math.max(60, v.fight.attack), 'attack', v.gear[0])
+    gauge(fight, '방어', v.fight.defense, Math.max(30, v.fight.defense), 'defense', v.gear[1])
+    gauge(fight, '체력', v.fight.max, Math.max(250, v.fight.max), 'health', '')
 
     const town = el(body, 'dl', 'facts')
     for (const [k, value] of [
@@ -181,9 +191,11 @@ window.Status = (() => {
     else el(merit, 'small', '', '업적을 달성하면 작은 효과가 자동으로 쌓여요.')
     const foot = el(body, 'div', 'sheet-actions')
     for (const [text, go] of [
-      ['꾸미기', () => Actors.dress()],
-      ['장비 보기', () => $('.raid-launch').click()],
+      ['캐릭터 바꾸기', () => Actors.dress()],
+      ['장비 창고', () => window.Armory.show()],
       ['업적과 칭호', () => $('#titles').click()],
+      ['스킬트리', () => window.Skill.show()],
+      ['모험의 길', () => window.Way.show()],
     ]) {
       const b = el(foot, 'button', '', text)
       b.onclick = () => {
@@ -208,5 +220,5 @@ window.Status = (() => {
     if (panel.open && JSON.stringify(values()) !== seen) paint()
   }
   tick()
-  return { tick, level, second: () => window.Rest.flow().second }
+  return { tick, level, income, second: () => window.Rest.flow().second }
 })()

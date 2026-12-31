@@ -4,9 +4,6 @@
 #party .party-modes .mode-fair {
   flex: 0.78;
 }
-#party .party-modes .mode-tree {
-  flex: 0.93;
-}
 #party .party-modes .mode-fair:not([aria-pressed='true']) {
   color: #993513;
 }

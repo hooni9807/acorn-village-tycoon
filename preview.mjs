@@ -2,7 +2,8 @@
 import { roster } from './public/party.mjs'
 import { dungeonResult } from './public/dungeon.mjs'
 import { advance, kinds } from './public/festival.mjs'
-import { strike, validHome } from './public/team.mjs'
+import { crew, validHome } from './public/team.mjs'
+import { reduce, pack, unpack } from './public/boss.mjs'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { createReadStream, statSync } from 'node:fs'
@@ -31,10 +32,11 @@ function update(payload) {
   if (
     (action === 'join' || action === 'presence') &&
     (!validHome(home) ||
-      Object.keys(home).length !== 12 ||
+      Object.keys(home).length !== 13 ||
       typeof home.wear !== 'string' ||
       !/^[0-5][0-3][0-3]$/.test(home.wear) ||
       !Number.isInteger(home.honor) ||
+      !Number.isInteger(home.level) ||
       !['idle', 'walk', 'wave', 'water', 'mine', 'fish', 'plant', 'gather', 'attack'].includes(
         home.action,
       ) ||
@@ -64,7 +66,7 @@ function update(payload) {
     )
       throw Error('INPUT')
     if (create) {
-      if (!['fair', 'tree', 'farm', 'hunt', 'dungeon', 'town'].includes(create))
+      if (!['fair', 'tree', 'farm', 'hunt', 'dungeon', 'town', 'boss'].includes(create))
         throw Error('INPUT')
       if (rooms[room]) throw Error('STALE')
       rooms[room] = { topic: create, tag, players: {} }
@@ -103,14 +105,14 @@ function update(payload) {
     if (!list || list.host !== client.seat) throw Error('STALE')
     group.started = list
   }
-  if (!group.started && ['help', 'hunt', 'play', 'festival'].includes(action)) throw Error('STALE')
+  if (!group.started && ['help', 'play', 'festival', 'boss'].includes(action)) throw Error('STALE')
   if (action === 'leave') {
     clients.delete(key)
     release(client)
   }
   if (action === 'presence') {
     if (
-      !['dungeon', 'tree', 'town', 'farm', 'visit', 'hunt', 'fair', ...kinds].includes(place) ||
+      !['dungeon', 'tree', 'town', 'farm', 'visit', 'hunt', 'boss', 'fair', ...kinds].includes(place) ||
       !['', 'hello', 'thanks', 'ready'].includes(emote)
     )
       throw Error('INPUT')
@@ -130,40 +132,32 @@ function update(payload) {
       if (result) group.cleared = result
     }
   }
-  if (action === 'help' || action === 'hunt') {
+  if (action === 'help') {
     const other = group.players[peer]
     if (!other || other === self || !other.uid) throw Error('STALE')
-    if (action === 'help') {
-      group.work ??= {}
-      if (
-        !Number.isInteger(plot) ||
-        plot < 0 ||
-        plot > 5 ||
-        rev !== other.rev ||
-        group.work[peer]?.rev === rev ||
-        ['x', 'w'].includes(other.farm[plot]) ||
-        other.farm[plot] !== crop
-      )
-        throw Error('STALE')
-      group.work[peer] = { rev, plot, crop, seat: client.seat, uid: client.uid, at: Date.now() }
-    } else {
-      const last = group.hunt
-      if (
-        !self.armed ||
-        !other.armed ||
-        last?.uid === client.uid ||
-        n !== (last?.n || 0) ||
-        Date.now() - (last?.at || 0) < 500
-      )
-        throw Error('STALE')
-      group.hunt = {
-        ...strike(last, move),
-        uid: client.uid,
-        seat: client.seat,
-        peer,
-        at: Date.now(),
-      }
-    }
+    group.work ??= {}
+    if (
+      !Number.isInteger(plot) ||
+      plot < 0 ||
+      plot > 5 ||
+      rev !== other.rev ||
+      group.work[peer]?.rev === rev ||
+      ['x', 'w'].includes(other.farm[plot]) ||
+      other.farm[plot] !== crop
+    )
+      throw Error('STALE')
+    group.work[peer] = { rev, plot, crop, seat: client.seat, uid: client.uid, at: Date.now() }
+  }
+  if (action === 'boss') {
+    const live = Object.keys(group.players)
+    const next = reduce(unpack(group.boss), payload.move || {}, {
+      seat: client.seat,
+      uid: client.uid,
+      size: crew(group.started),
+      live,
+      now: Date.now(),
+    })
+    group.boss = { ...pack(next), n: (group.boss?.n || 0) + 1, uid: client.uid, seat: client.seat, at: Date.now() }
   }
   if (action === 'festival') {
     const { kind } = payload

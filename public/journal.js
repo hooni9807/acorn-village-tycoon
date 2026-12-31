@@ -166,6 +166,7 @@ window.Journal = (() => {
     ;['마을 도전', '마을 꾸미기'].forEach((name, i) => {
       const b = action(tabs, name, () => show(i), current === i ? 'selected' : '')
       b.ariaPressed = String(current === i)
+      if (i) window.Way?.guard(b, 'album')
     })
     if (note) element(panel, 'div', 'status', note).role = 'status'
     if (!current) {
@@ -255,7 +256,8 @@ window.Journal = (() => {
     }
     if (key === 'q') goals.click()
     if (key === 'd') album.click()
-    if (/^[1-5]$/.test(key)) document.querySelectorAll('footer button')[Number(key) - 1].click()
+    if (key === 'm') $('#to-map').click()
+    if (/^[1-6]$/.test(key)) document.querySelectorAll('footer button')[Number(key) - 1].click()
   })
   for (const modal of [book, panel, business, $('#wardrobe'), $('#profile'), $('#honors'), $('#orchard'), $('#status'), $('#friends'), $('#rest'), $('#tales'), $('#realm')]) {
     modal.addEventListener('click', (e) => {

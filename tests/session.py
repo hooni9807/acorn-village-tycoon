@@ -7,7 +7,7 @@ def ready(page):
     page.wait_for_selector('main:not([inert])')
 
 
-def login(page, email=None, wait=True):
+def login(page, email=None, wait=True, unlock=True):
     if urlsplit(page.url).hostname not in ('127.0.0.1', 'localhost'):
         raise ValueError('로컬 테스트 주소만 사용하세요.')
     if 'emulator=1' in page.url:
@@ -28,6 +28,9 @@ def login(page, email=None, wait=True):
         page.click('#trial')
     if wait:
         ready(page)
+        if unlock:
+            # 모험의 길은 tests/way.py에서 따로 본다. 다른 검사는 모든 장소를 연 채로 시작한다.
+            page.evaluate('Way.unlock()')
 
 
 def road(page, selector):
@@ -39,3 +42,17 @@ def road(page, selector):
         page.locator('.journey').click(position=dict(x=20, y=20))
         page.wait_for_selector('.journey', state='detached')
     page.evaluate("moveTo(view)")
+
+
+def fight(team, turns=20):
+    """채널에 모인 친구들이 첫 번째로 쓸 수 있는 기술로 전투를 끝까지 치른다."""
+    for n in range(1, turns):
+        for p in team:
+            p.wait_for_function(f"Lair.state().stage==='over'||(Lair.state().round>={n}&&!Lair.busy()&&document.querySelector('.la-menu,.la-wait'))", timeout=40000)
+            if p.evaluate("Lair.state().stage") == "over":
+                return
+            if p.locator(".la-menu").count():
+                p.click(".m-fight")
+                k = p.evaluate("""()=>{const l=[...document.querySelectorAll('.la-moves button')].slice(0,3)
+                  const i=l.findIndex(b=>!b.disabled&&!b.textContent.includes('막혀'));return Math.max(0,i)}""")
+                p.locator(".la-moves button").nth(k).click()

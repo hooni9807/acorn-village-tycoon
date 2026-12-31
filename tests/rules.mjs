@@ -67,7 +67,8 @@ async function player(seat) {
     ack: '',
     lots: '012304',
     farm: 'spwexx',
-    honor: 16,
+    honor: 24,
+    level: 7,
     rev: 'abcdef1234567890',
   }
   users.push({ app, me })
@@ -79,7 +80,7 @@ async function player(seat) {
 }
 try {
   const a = await player('0')
-  await assert.rejects(set(users[0].me, { ...a.profile, honor: 17 }), /permission_denied/i)
+  await assert.rejects(set(users[0].me, { ...a.profile, honor: 25 }), /permission_denied/i)
   for (const patch of [
     { x: 100 },
     { wear: '673' },
@@ -128,10 +129,10 @@ try {
   await start(a)
   await assert.rejects(start(a), /permission_denied/i)
   await assert.rejects(set(users[1].me, { ...b.profile, ready: false }), /permission_denied/i)
-  for (let i = 1; i <= 4; i++) await Promise.all([dig(a, i), dig(b, i)])
+  for (let i = 1; i <= 3; i++) await Promise.all([dig(a, i), dig(b, i)])
   const finish = (p, result) => set(p.path('cleared'), result)
   await assert.rejects(finish(a, roster), /permission_denied/i)
-  await Promise.all([dig(a, 5), dig(b, 5)])
+  await Promise.all([dig(a, 4), dig(b, 4)])
   await assert.rejects(finish(a, { ...roster, 2: c.uid }), /permission_denied/i)
   await assert.rejects(finish(b, { tag: roster.tag, 0: a.uid }), /permission_denied/i)
   await assert.rejects(finish(c, roster), /permission_denied/i)
@@ -152,21 +153,24 @@ try {
   await assert.rejects(set(a.path('players/1'), a.profile), /permission_denied/i)
   await assert.rejects(set(a.path('players/6'), a.profile), /permission_denied/i)
   await assert.rejects(play(b, n + 1), /permission_denied/i)
-  await assert.rejects(
-    set(b.path('hunt'), {
-      uid: b.uid,
-      seat: '1',
-      peer: '0',
-      at: serverTimestamp(),
-      turn: 1,
-      n: 1,
-      hp: 0,
-      stage: 0,
-      move: 'attack',
-      life: 10,
-    }),
-    /permission_denied/i,
-  )
+  await assert.rejects(set(b.path('hunt'), { n: 1 }), /permission_denied/i)
+  // 보스 원정: 차례 번호, 자리, 체력 감소 한도를 지켜야 한다.
+  const lair = (p, n, patch = {}) =>
+    set(p.path('boss'), { n, uid: p.uid, seat: p.seat, at: serverTimestamp(), boss: 0, stage: 'gather', round: 0, hp: 1000, max: 1000, data: 'x', ...patch })
+  await assert.rejects(lair(a, 1, { hp: 500 }), /permission_denied/i)
+  await assert.rejects(lair(a, 1, { seat: '1' }), /permission_denied/i)
+  await assert.rejects(lair(a, 1, { stage: 'fight', round: 1 }), /permission_denied/i)
+  await assert.rejects(lair(a, 1, { boss: 11 }), /permission_denied/i)
+  await lair(a, 1)
+  await assert.rejects(lair(b, 1), /permission_denied/i)
+  await lair(b, 2, { stage: 'fight', round: 1 })
+  await assert.rejects(lair(a, 3, { stage: 'fight', round: 2, hp: 700 }), /permission_denied/i)
+  await assert.rejects(lair(a, 3, { stage: 'over', round: 1, hp: 0 }), /permission_denied/i)
+  await assert.rejects(lair(a, 3, { stage: 'fight', round: 2, hp: 900, max: 900 }), /permission_denied/i)
+  await assert.rejects(lair(a, 3, { stage: 'fight', round: 2, hp: 900, data: 'x'.repeat(14001) }), /permission_denied/i)
+  await lair(a, 3, { stage: 'fight', round: 2, hp: 850 })
+  await assert.rejects(remove(a.path('boss')), /permission_denied/i)
+  console.log('보스 원정의 차례, 자리, 한 턴 피해 한도 확인')
   const rail = (p) => p.path('festival/rail')
   const old = (await get(rail(a))).val()
   const first = {

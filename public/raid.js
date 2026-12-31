@@ -2,6 +2,13 @@
   const panel = $('#raid'),
     R = (S.raid ??= Raid.fresh()),
     { bosses, gear, stats, status } = Raid
+  // 전투는 Lair가 맡는다. 예전 방식으로 싸우던 기록은 정리한다.
+  delete R.run
+  delete R.last
+  for (const p of R.progress) {
+    delete p.phase
+    delete p.lost
+  }
   const gold = (n) => n.toLocaleString('ko-KR') + '골드'
   const node = (tag, cls = '', label) => {
     let el = document.createElement(tag)
@@ -42,7 +49,7 @@
     icon.ariaHidden = 'true'
     return icon
   }
-  const itemArt = (i) => (gear[i].special ? emblem(gear[i].art) : picture(i))
+  const itemArt = (i) => (gear[i].crafted ? GearArt.item(i) : gear[i].special ? emblem(gear[i].art) : picture(i))
   Raid.art = picture
   Raid.gearArt = itemArt
   const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
@@ -59,7 +66,6 @@
     design = Raid.relics[0],
     protect = false,
     flash = '',
-    confirmExit = false,
     body
   let funds = [],
     lastGold
@@ -68,24 +74,24 @@
     if (possible) funds.push({ b, price })
     return b
   }
-  function open() {
+  // 전투에서 돌아올 때는 보던 보스와 방을 연다.
+  Raid.camp = (i, room = 0) => {
+    index = i
+    open(null, room)
+  }
+  function open(_, room = 0) {
     if ($('dialog[open]')) return
-    if (R.run) index = R.run.i
-    else if (R.last) index = R.last.i
-    area = 0
+    area = room
     flash = ''
-    confirmExit = false
     panel.showModal()
     paint()
   }
   document.addEventListener('keydown', (e) => {
-    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'b') open()
+    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'b' && !$('dialog[open]')) launch.click()
   })
   function visit(a) {
-    R.last = null
     area = a
     flash = ''
-    confirmExit = false
     protect = false
     save()
     paint()
@@ -98,7 +104,7 @@
     paint(true)
   }
   window.raidTick = () => {
-    launch.classList.toggle('ongoing', !!R.run)
+    launch.classList.toggle('ongoing', !!window.Lair?.mine())
     if (!panel.open || S.gold === lastGold) return
     const cash = panel.querySelector('.raid-cash')
     if (cash) cash.textContent = gold(S.gold)
@@ -106,7 +112,7 @@
     lastGold = S.gold
   }
   addEventListener('dungeon-reward', () => {
-    if (panel.open && !R.run) paint(true)
+    if (panel.open) paint(true)
   })
   function paint(keep = false) {
     let y = keep ? panel.scrollTop : 0
@@ -115,51 +121,32 @@
     funds = []
     lastGold = null
     const bar = add(panel, 'div', 'raid-head')
-    add(bar, 'h2', '', R.run ? '보스 토벌' : '수호단 본부')
+    add(bar, 'h2', '', '수호단 본부')
     const wallet = add(bar, 'div', 'raid-wallet')
     wallet.append(Paint.item(0), node('span', 'raid-cash', gold(S.gold)))
     const close = btn(bar, '×', () => panel.close(), 'raid-close')
-    close.ariaLabel = R.run ? '전투 저장하고 닫기' : '닫기'
-    if (!R.run) {
-      const group = add(panel, 'div', 'raid-nav')
-      ;['토벌대', '장비점', '강화소', '보급소', '제작소'].forEach((s, i) => {
-        const b = btn(group, s, () => visit(i), area === i ? 'chosen' : '')
-        b.prepend(i === 4 ? emblem('ember') : picture([11, 5, 9, 8][i]))
-        b.ariaPressed = String(area === i)
-      })
-    }
+    close.ariaLabel = '닫기'
+    const group = add(panel, 'div', 'raid-nav')
+    ;['토벌대', '장비점', '강화소', '보급소', '제작소'].forEach((s, i) => {
+      const b = btn(group, s, () => visit(i), area === i ? 'chosen' : '')
+      b.prepend(i === 4 ? emblem('ember') : picture([11, 5, 9, 8][i]))
+      b.ariaPressed = String(area === i)
+    })
     body = add(panel, 'div', 'raid-body')
-    if (R.run) battle()
-    else if (R.last) result()
-    else [lobby, shop, smith, supplies, workshop][area]()
+    ;[lobby, shop, smith, supplies, workshop][area]()
     refocus()
     panel.scrollTop = y
   }
-  function field(i, both = false) {
+  function field(i) {
     const el = add(body, 'div', 'arena landscape-' + i)
-    if (both) {
-      const items = add(el, 'div', 'kit')
-      items.append(itemArt(R.weapon))
-      if (R.armor >= 0) items.append(itemArt(R.armor))
-      const hero = add(el, 'div', 'fighter hero')
-      hero.append(Actors.sprite())
-    }
     const boss = add(el, 'div', 'fighter boss')
     boss.append(picture(i, true))
-    if (!R.progress[i].phase && !R.last) boss.classList.add('sealed')
     return el
   }
   function info(parent, label, txt) {
     const line = add(parent, 'div', 'raid-info')
     add(line, 'strong', '', label)
     add(line, 'span', '', txt)
-  }
-  function meter(root, label, value, max, cls) {
-    const box = add(root, 'div', 'life ' + cls)
-    const desc = add(box, 'div', 'life-label')
-    add(desc, 'span', '', label)
-    add(desc, 'span', '', value + ' / ' + max)
-    add(add(box, 'div', 'gauge'), 'div', 'fill').style.width = (value / max) * 100 + '%'
   }
   function worn() {
     const s = stats(R)
@@ -203,21 +190,33 @@
         node(
           'small',
           '',
-          v.wins ? '승리 ' + v.wins : !unlocked ? '잠김' : v.phase ? '본체' : j + 1 + '단계',
+          v.wins ? '승리 ' + v.wins : !unlocked ? '잠김' : j + 1 + '단계',
         ),
       )
       if (!unlocked) button.classList.add('locked')
     })
-    meter(body, p.phase ? '본체 체력' : '외곽 결계', st.hp, st.max, p.phase ? 'red' : 'blue')
+    const facts = add(body, 'div', 'boss-facts')
+    info(facts, '체력', String(st.max))
+    info(facts, '위력', String(st.power))
+    info(facts, '특기', b.skill)
     add(body, 'p', 'strategy', b.tip)
     worn()
     const text = !st.unlocked
       ? '앞 단계 보스를 먼저 쓰러뜨리세요.'
-      : !p.phase
-        ? '먼저 결계를 깨고 귀환하세요. 본체는 다음 출전부터 상대해요.'
-        : '결계가 사라졌어요. 본체를 처치하면 보호석 ' + (i + 1) + '개를 받아요.'
+      : '한 번 떠나면 쓰러뜨릴 때까지 싸워요. 이기면 보호석 ' + (i + 1) + '개를 받아요.'
     add(body, 'p', 'raid-guide', text)
-    if (R.weapon < 0)
+    const going = window.Lair.mine()
+    if (going)
+      btn(
+        body,
+        (window.Lair.bosses[going.boss]?.short || '보스') + ' 전투로 돌아가기',
+        () => {
+          panel.close()
+          window.Lair.resume()
+        },
+        'major',
+      )
+    else if (R.weapon < 0)
       btn(
         body,
         '장비점에서 첫 무기 마련하기',
@@ -232,26 +231,26 @@
         body,
         !st.unlocked
           ? '아직 잠긴 단계'
-          : (p.phase ? '본체 토벌' : '결계 돌파') + '  ·  ' + (st.fee ? gold(st.fee) : '무료'),
+          : '혼자 토벌하기' + '  ·  ' + (st.fee ? gold(st.fee) : '무료'),
         () => {
-          if (Raid.start(S, i)) {
-            beep()
-            save()
-            render()
-            paint()
-            if (!still()) Duel.versus(opponent())
-          }
+          panel.close()
+          if (!window.Lair.duel(i)) Raid.camp(i)
         },
         st.fee,
         st.unlocked,
         'major',
       )
-    add(body, 'small', 'foot', '출전당 8턴 · 피해 누적 · 한 번에 최대 ⅓ 피해')
-    add(body, 'small', 'foot', '본체 처치 시 ' + Raid.lootGuide)
+    add(body, 'small', 'foot', '번갈아 움직이는 턴제 전투 · 물약은 두 번까지')
+    add(body, 'small', 'foot', '이기면 ' + Raid.lootGuide)
   }
   function notice() {
     if (flash) add(body, 'div', 'raid-note', flash).role = 'status'
   }
+  const toVault = (parent, page, label) =>
+    btn(parent, label, () => {
+      panel.close()
+      window.Armory.show(page)
+    }, 'to-vault')
   function shop() {
     const category = add(body, 'div', 'filters')
     ;['무기 5종', '방어구 4종'].forEach((k, j) =>
@@ -268,7 +267,7 @@
     )
     notice()
     gear.forEach((g, i) => {
-      if (g.weapon === !!tab) return
+      if (g.weapon === !!tab || g.crafted) return
       const owned = R.items[i],
         equipped = R.weapon === i || R.armor === i
       const card = add(body, 'div', 'gear-card')
@@ -327,6 +326,7 @@
         )
       }
     })
+    toVault(body, 'craft', '놀이 재료로 장비 만들기 · 49종')
     add(
       body,
       'small',
@@ -335,7 +335,7 @@
     )
   }
   function smith() {
-    let list = Object.keys(R.items).map(Number)
+    let list = Object.keys(R.items).map(Number).filter(Raid.forgeable)
     if (!list.length) {
       add(body, 'p', '', '장비점에서 무기나 방어구를 먼저 마련하세요.')
       btn(body, '장비점으로', () => visit(1), 'major')
@@ -379,7 +379,7 @@
         Raid.attr(i, item.level) +
         ' → ' +
         Raid.attr(i, item.level + 1) +
-        (g.weapon ? '' : ' · 체력 +8'),
+        (g.weapon ? '' : ' · 체력 +' + (g.slot === 'helm' ? 4 : 8)),
     )
     notice()
     if (!o.drop || !R.shards) protect = false
@@ -557,7 +557,7 @@
   function supplies() {
     notice()
     const supplies = [
-      [8, '산딸기 물약 × ' + R.potions, '체력 55% 회복 · 한 번 출전할 때 최대 2개', 95, 'potion'],
+      [8, '산딸기 물약 × ' + R.potions, '전투에서 체력 절반 회복 · 한 번 출전할 때 최대 2개', 95, 'potion'],
       [
         10,
         '보호석 × ' + R.shards,
@@ -614,173 +614,6 @@
       'raid-guide',
       '승리한 보스는 더 강해져 돌아와요. 재도전할 때마다 체력이 50%, 위력이 20%씩 늘어요.',
     )
-  }
-  function battle() {
-    const f = R.run,
-      i = f.i,
-      st = status(R, i),
-      p = R.progress[i],
-      s = stats(R),
-      b = bosses[i]
-    const area = field(i, true)
-    const badges = add(area, 'div', 'duel')
-    meter(badges, '수호자 ' + Actors.names[Actors.profile().icon], f.hp, s.max, 'greenbar')
-    meter(badges, b.name + (p.phase ? '' : ' · 결계'), st.hp, st.max, p.phase ? 'red' : 'blue')
-    add(area, 'span', 'round', f.turn + ' / 8턴')
-    const plan = Raid.intent(R),
-      next = Raid.damage(R, 'attack')
-    const warn = add(body, 'div', 'next' + (plan.special || plan.smash ? ' danger' : ''))
-    add(warn, 'strong', '', '다음 행동 · ' + plan.name)
-    add(warn, 'span', '', '일반 공격 시 피해 ' + next.taken)
-    add(
-      body,
-      'small',
-      'raid-tip',
-      plan.special
-        ? b.tip
-        : plan.smash
-          ? '강타가 와요. 방어하면 받는 피해가 크게 줄어요.'
-          : '방어하면 기력 +2 · 공격하면 +1 · 필살기는 2 소모',
-    )
-    const mp = add(body, 'div', 'focus')
-    add(mp, 'span', '', equipment(R.weapon))
-    add(mp, 'span', '', '기력 ' + f.focus + '/4')
-    for (let j = 0; j < 4; j++) add(mp, 'em', j < f.focus ? 'on' : '')
-    const moves = add(body, 'div', 'moves')
-    const actions = [
-      ['attack', '공격', R.weapon],
-      ['guard', '방어', 7],
-      ['skill', gear[R.weapon].skill, R.weapon],
-      ['heal', '물약 ' + Math.min(2 - f.used, R.potions), 8],
-    ]
-    for (const [k, label, id] of actions) {
-      const d = Raid.damage(R, k)
-      const but = btn(moves, '', () => turn(k), k, d.ok)
-      but.append(k === 'attack' || k === 'skill' ? itemArt(id) : picture(id))
-      const desc = add(but, 'span', '', label)
-      add(
-        desc,
-        'small',
-        '',
-        !d.ok && k === 'skill'
-          ? '기력 2 필요'
-          : (d.heal ? '회복 ' + d.heal : '공격 ' + d.dealt) + ' · 받음 ' + d.taken,
-      )
-    }
-    const log = add(body, 'div', 'turn-log', f.log[0])
-    log.role = 'status'
-    const end = add(body, 'div', 'leave')
-    if (confirmExit) {
-      btn(end, '귀환 확정', () => turn('leave'))
-      btn(
-        end,
-        '계속 싸우기',
-        () => {
-          confirmExit = false
-          paint(true)
-        },
-        'green',
-      )
-    } else {
-      add(end, 'small', '', '닫으면 전투를 저장해요.')
-      btn(end, '조기 귀환', () => {
-        confirmExit = true
-        paint(true)
-      })
-    }
-  }
-  // 결과를 먼저 저장하고 장면을 보여 준다. 장면 중에 꺼도 같은 턴을 다시 계산하지 않는다.
-  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-  function opponent() {
-    const { i, hp, turn } = R.run,
-      st = status(R, i),
-      phase = R.progress[i].phase,
-      plan = Raid.intent(R)
-    return {
-      i,
-      weapon: R.weapon,
-      skill: gear[R.weapon].skill,
-      name: bosses[i].name,
-      hp,
-      max: stats(R).max,
-      foeHp: st.hp,
-      foeMax: st.max,
-      phase,
-      turn,
-      plan: plan.name,
-      special: plan.special,
-      smash: plan.smash,
-    }
-  }
-  function turn(k) {
-    if (!R.run) return
-    const before = opponent()
-    const outcome = Raid.act(S, k)
-    if (!outcome) return
-    Actors.act(k === 'heal' ? 'gather' : k === 'guard' ? 'wave' : 'attack')
-    confirmExit = false
-    beep()
-    save()
-    render()
-    const show = () => paint(!!R.run)
-    if (k === 'leave' || still()) return show()
-    const { dealt, heal, taken } = outcome
-    Duel.play({ ...before, action: k, dealt, heal, taken, end: R.run ? null : R.last.result }).then(show)
-  }
-  function result() {
-    const { i, result, amount, log } = R.last,
-      st = status(R, i),
-      p = R.progress[i]
-    const won = result === 'win',
-      seal = result === 'seal'
-    const title = {
-      win: '토벌 성공!',
-      seal: '결계 돌파!',
-      timeout: '8턴 종료',
-      down: '구조 완료',
-      leave: '마을로 귀환',
-    }[result]
-    const scene = field(i)
-    let card = add(scene, 'div', 'boss-title')
-    add(card, 'span', '', bosses[i].name)
-    add(card, 'h3', '', title)
-    if (won) {
-      card.append(picture(11))
-      Paint.reward(card.lastChild, '승리')
-    }
-    if (won && R.last.loot?.length)
-      add(body, 'div', 'raid-note', '추가 획득 · ' + R.last.loot.join(' · '))
-    if (won && p.wins === 1) add(body, 'div', 'raid-note', '첫 토벌 트로피 획득 · 마을 매력 +3')
-    add(
-      body,
-      'p',
-      'strategy',
-      won
-        ? '보호석 ' +
-            amount +
-            '개 획득 · ' +
-            (i < 4
-              ? '다음 단계에 도전할 수 있어요.'
-              : '용왕 격파! 다섯 수호자의 시련을 모두 마쳤어요.')
-        : seal
-          ? '결계가 무너졌어요. 다음 출전에서 본체에 도전하세요.'
-          : '피해 기록은 남고 다음 출전 때 체력을 모두 회복해요.',
-    )
-    if (!won) meter(body, p.phase ? '남은 본체 체력' : '남은 결계', st.hp, st.max, 'blue')
-    add(body, 'div', 'turn-log', log[0])
-    const next = won && i < 4 ? i + 1 : i
-    btn(
-      body,
-      won && i < 4 ? '다음 보스 보기' : '토벌대로 돌아가기',
-      () => {
-        index = next
-        visit(0)
-      },
-      'major',
-    )
-    const details = add(body, 'details', 'raid-record')
-    add(details, 'summary', '', '전투 기록')
-    log.slice(0, -1).forEach((t) => add(details, 'small', '', t))
   }
   save()
 })()

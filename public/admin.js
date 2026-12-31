@@ -1,6 +1,6 @@
 // 운영자 화면. 버튼은 데이터베이스의 admins 목록에 있는 계정에만 보이고, 권한은 규칙이 다시 확인한다.
 window.Admin = (() => {
-  if (window.villageAccount.preview) return { stop() {} }
+  if (window.villageAccount.preview) return { stop() {}, on: () => false }
   const panel = $('#admin')
   const { limits, lists } = window.Records
   const steps = (names) => names.map((name, i) => [i, name])
@@ -51,6 +51,7 @@ window.Admin = (() => {
     inputs = {},
     toggles = [],
     shelf = 0,
+    rack = 0,
     view = {}
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
@@ -66,7 +67,7 @@ window.Admin = (() => {
     return [...Object.keys(limits), ...Object.keys(lists)].some((key) => edit[key] !== seen[key])
   }
   // marks에는 '목록 이름:번호'마다 새로 고른 값만 담아, 그사이 달성한 것을 덮지 않는다.
-  const savedBits = (key) => players?.[chosen]?.수정?.[key] || '0'.repeat(lists[key])
+  const savedBits = (key) => String(players?.[chosen]?.수정?.[key] || '').padEnd(lists[key], '0')
   const isOn = (key, id) => marks[key + ':' + id] ?? savedBits(key)[id - 1] === '1'
   const moved = () =>
     Object.entries(marks).filter(([mark, on]) => {
@@ -227,7 +228,7 @@ window.Admin = (() => {
     b.type = 'button'
     b.ariaLabel = name
     b.onclick = () => {
-      hint = name.replace(/ (칭호|업적) 클리어\.? ?/, ' · ') + (isOn(key, id) ? ' 해제' : ' 부여')
+      hint = name.replace(/ (칭호|업적|장비) (?:클리어|지급)\.? ?/, ' · ') + (isOn(key, id) ? ' 해제' : ' 부여')
       mark(key, [id], !isOn(key, id))
     }
     toggles.push({ key, id, node: b })
@@ -256,7 +257,7 @@ window.Admin = (() => {
     const all = Array.from({ length: total }, (_, i) => i + 1)
     for (const [text, run] of [
       ['이 분야 모두', () => mark('업적목록', area(), true)],
-      ['100개 모두', () => mark('업적목록', all, true)],
+      [total + '개 모두', () => mark('업적목록', all, true)],
       ['모두 해제', () => mark('업적목록', all, false)],
     ]) {
       const b = el(quick, 'button', '', text)
@@ -292,6 +293,41 @@ window.Admin = (() => {
     })
     pages[shelf][2]()
     el(box, 'small', '', '기록으로 달성한 칭호와 업적은 해제해도 다시 달성돼요.')
+  }
+  // 장비를 바로 만들어 숲지기의 창고에 넣는다.
+  function grantGear(body) {
+    const box = el(body, 'section', 'stat-group')
+    heading(box, '장비 지급', '장비목록')
+    const { gear, slots, contents } = Raid
+    const shelves = [['기본', gear.flatMap((g, i) => (g.crafted ? [] : [i]))], ...contents.map((c) => [c.name, c.ids])]
+    const nav = el(box, 'div', 'honor-tabs admin-shelves')
+    const pages = shelves.map(([name, ids], i) => {
+      const b = el(nav, 'button', '', name)
+      const page = el(box, 'div', 'admin-gear')
+      const show = () => {
+        rack = i
+        pages.forEach(([tab, p], j) => {
+          tab.ariaPressed = String(i === j)
+          p.hidden = i !== j
+        })
+      }
+      b.onclick = show
+      for (const id of ids) {
+        const t = toggle(page, 'admin-item', '장비목록', id + 1, gear[id].name + ' 장비 지급. ' + slots[gear[id].slot])
+        t.append(Raid.gearArt(id))
+        el(t, 'span', '', gear[id].name)
+        el(t, 'small', '', slots[gear[id].slot])
+      }
+      const all = el(page, 'button', 'admin-all', '이 묶음 모두')
+      all.type = 'button'
+      all.onclick = () => {
+        hint = ''
+        mark('장비목록', ids.map((n) => n + 1), true)
+      }
+      return [b, page, show]
+    })
+    pages[rack][2]()
+    el(box, 'small', '', '게임을 켜면 바로 장비 창고에 들어가요. 회수하면 강화한 단계도 사라져요.')
   }
   function build() {
     inputs = {}
@@ -329,6 +365,7 @@ window.Admin = (() => {
         if (title === '칭호') {
           grantTitles(body)
           grantFeats(body)
+          grantGear(body)
         }
       }
       const bar = el(panel, 'div', 'admin-bar')
@@ -386,6 +423,7 @@ window.Admin = (() => {
     message = ''
   })
   return {
+    on: () => !!api && !stopped,
     stop() {
       stopped = true
       api?.stop()

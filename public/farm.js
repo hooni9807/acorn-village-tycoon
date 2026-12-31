@@ -28,9 +28,10 @@ S.feats ??= { done: [], tally: {}, carry: {} }
 const recordTask = (key, n = 1) => {
   S.feats.tally[key] = (S.feats.tally[key] || 0) + n
   window.Journal?.track(key, n)
+  window.Armory?.task(key)
 }
 // 업적과 칭호, 숲 이야기로 얻은 보너스. 대부분 퍼센트이고 마을 매력만 점수다.
-const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0) + (window.Realm?.boost(kind) || 0)
+const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0) + (window.Realm?.boost(kind) || 0) + (window.Skill?.boost(kind) || 0) + (window.Armory?.boost(kind) || 0)
 const faster = (seconds, kind) => Math.round(seconds * (100 - boost(kind))) / 100
 // 작은 보너스도 사라지지 않게 1이 될 때까지 모았다가 더한다.
 function boosted(n, kind) {
@@ -44,6 +45,14 @@ const hasDecor = (i) => !!S.album?.decor?.[i]
 const harvestCount = () => 4 + S.up[0] + Number(hasDecor(0))
 const bakeTime = () => faster(12 - S.up[1] * 3, 'bake')
 const orderPay = (a, b) => Math.round(((a * 17 + b * 65 + (hasDecor(1) ? 10 : 0)) * (100 + boost('order'))) / 100)
+// 한 번에 굽는 쿠키 수
+const batchMax = () => 1 + S.up[2] + (window.Skill?.level('batch') || 0)
+function startOven(keep = 0) {
+  S.batch = Math.min(batchMax(), Math.floor((S.nuts - keep) / 3))
+  S.nuts -= 3 * S.batch
+  S.oven = now() + bakeTime() * 1000
+}
+const salePay = (n, each) => Math.round((n * price() * each * (100 + boost('market'))) / 100)
 const stampBonus = () => (S.sold % 3 === 2 ? 45 : 0)
 // 금액 표기는 모든 화면에서 이 함수를 함께 쓴다.
 const won = (n) => n.toLocaleString('ko-KR') + '골드'
@@ -182,6 +191,17 @@ const orders = () =>
       b = [0, 1, 2][i] + (i === 0 ? 0 : level % 3)
     return { a, b, p: orderPay(a, b), ok: S.nuts >= a && S.cookies >= b }
   })
+function deliver(i) {
+  const { a, b, p } = orders()[i]
+  const paid = p + stampBonus()
+  S.gold += paid
+  S.nuts -= a
+  S.cookies -= b
+  S.orders[i]++
+  S.sold++
+  recordTask('orders')
+  return paid
+}
 let selected
 function openPage(i, j) {
   page = i
@@ -231,13 +251,8 @@ function menu() {
         ok,
         () => {
           if (S.nuts < a || S.cookies < b) return render()
-          S.gold += p + extra
-          S.nuts -= a
-          S.cookies -= b
-          S.orders[i]++
-          S.sold++
-          recordTask('orders')
-          say((extra ? '도장 3개! 보너스 포함 ' : '납품 완료! ') + '+' + (p + extra) + '골드')
+          const paid = deliver(i)
+          say((extra ? '도장 3개! 보너스 포함 ' : '납품 완료! ') + '+' + paid + '골드')
           Paint.reward(book.querySelector('.stamps'))
         },
       )
@@ -249,7 +264,7 @@ function menu() {
   }
   if (page === 1) {
     let t = Math.ceil((S.oven - now()) / 1000),
-      n = S.up[2] + 1
+      n = batchMax()
     row(
       '도토리 쿠키',
       S.oven ? '쿠키 ' + S.batch + '개' : '도토리 3개 → 쿠키 1개',
@@ -263,9 +278,7 @@ function menu() {
           say('쿠키 ' + S.batch + '개 완성!')
           Paint.reward(book.querySelector('h2'))
         } else {
-          S.batch = Math.min(n, Math.floor(S.nuts / 3))
-          S.nuts -= 3 * S.batch
-          S.oven = now() + bakeTime() * 1000
+          startOven()
           say('쿠키를 굽기 시작했어요')
         }
       },
@@ -277,11 +290,11 @@ function menu() {
   }
   if (page === 2) {
     for (let [key, name, p] of [
-      ['nuts', '도토리', price()],
-      ['cookies', '쿠키', price() * 4],
+      ['nuts', '도토리', 1],
+      ['cookies', '쿠키', 4],
     ])
-      row(name + ' 판매', '한 개당 ' + p + '골드' + (boost('market') ? ' · ' + window.Feats.effect('market', boost('market')) : ''), '모두 판매', S[key] > 0, () => {
-        const total = Math.round((S[key] * p * (100 + boost('market'))) / 100)
+      row(name + ' 판매', '한 개당 ' + price() * p + '골드' + (boost('market') ? ' · ' + window.Feats.effect('market', boost('market')) : ''), '모두 판매', S[key] > 0, () => {
+        const total = salePay(S[key], p)
         S.gold += total
         S[key] = 0
         say('판매 완료! +' + won(total))
@@ -376,7 +389,7 @@ function menu() {
             '</ul></section>',
         )
         .join('') +
-      '<small class="keys"><kbd>1</kbd>~<kbd>5</kbd> 하단 메뉴 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
+      '<small class="keys"><kbd>1</kbd>~<kbd>6</kbd> 하단 메뉴 <kbd>M</kbd> 미니맵 <kbd>G</kbd> 장비 창고 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
   }
   if (page === 5) {
     let p = selected === 4 ? 160 : 280
@@ -518,6 +531,12 @@ function render() {
   window.Tales?.tick()
   window.Realm?.tick()
   window.Friends?.tick()
+  window.Visit?.tick()
+  window.Cafe?.tick()
+  window.Skill?.tick()
+  window.Armory?.tick()
+  window.Lair?.tick()
+  window.Way?.tick()
   window.Roads?.tick()
 }
 scene()

@@ -37,30 +37,60 @@ with sync_playwright() as p:
     act('.major')
     assert js('S.raid.items[0].level===1')
     act('.raid-nav button:first-child')
+    js("Raid.stats=(o=>R=>({...o(R),attack:200,defense:200,max:400}))(Raid.stats);Lair.ready")
     act('.major')
-    act('.guard')
-    before=js('S.raid')
+    def turn(pick):
+        n=js('Lair.state().round')
+        a.wait_for_selector('.la-menu')
+        pick()
+        a.wait_for_function("n=>Lair.state().stage==='over'||Lair.state().round>n",arg=n)
+        for _ in range(60):
+            if not js('Lair.busy()'): break
+            js('Lair.skip()'); a.wait_for_timeout(100)
+    def hit():
+        a.click('.m-fight'); a.locator('.la-moves button:enabled').first.click()
+    turn(lambda: a.click('.m-guard'))
+    turn(hit)
+    # 전투는 저장되어 새로고침한 뒤에도 같은 턴에서 이어진다.
+    before=js('[Lair.state().round,Lair.state().hp]')
+    assert before[0]==3 and before[1]<js('Lair.state().max')
+    assert a.locator('.la-aim').count()==0 and a.locator('.la-ward,.la-mark').count()==0
     a.reload()
     ready(a)
+    js("Raid.stats=(o=>R=>({...o(R),attack:200,defense:200,max:400}))(Raid.stats);Lair.ready")
     a.keyboard.press('b')
-    assert js('S.raid')==before
-    click('#raid .skill')
-    for i in range(20):
-        if not js('!!S.raid.run'):
-            break
-        act('.attack')
-    assert js("S.raid.last.result==='seal'&&!S.raid.progress[0].wins")
+    assert '전투로 돌아가기' in a.inner_text('#raid')
     act('.major')
+    assert js('[Lair.state().round,Lair.state().hp]')==before
+    # 물러나면 다음에는 처음부터 다시 싸운다.
+    a.locator('.la-tools button').first.click(); a.locator('.la-tools button').first.click()
+    a.wait_for_selector('#raid[open]')
+    assert js('Lair.mine()') is None
     act('.major')
-    assert js('S.raid.run.turn===1')
-    for i in range(8):
-        if not js('!!S.raid.run'):
-            break
-        act('.skill' if js('S.raid.run.focus>=2') else '.attack')
-    assert js("S.raid.last.result==='win'&&S.raid.shards===1")
-    act('.major')
+    a.wait_for_selector('#lair[open]')
+    assert js('Lair.state().hp===Lair.state().max') and js('S.raid.progress[0].trips')==2
+    for i in range(18):
+        if js("Lair.state().stage==='over'"): break
+        turn(hit)
+    assert js("Lair.state().end==='win'&&S.raid.progress[0].wins===1&&S.raid.shards>=1")
+    a.wait_for_selector('.la-podium')
+    a.click('.la-acts .la-big')
     assert '빙하의 집게발' in a.inner_text('#raid')
     click('.raid-close')
+    # 동굴의 층 주인도 같은 화면에서 싸우고, 체력과 보상이 동굴로 이어진다.
+    js('''S.realm.run=null;Realm.descend();S.realm.run.floor=4;Realm.descend();
+      S.realm.run.cells.forEach(c=>{if(c.k!=='rock')c.seen=true});S.realm.run.hp=90;Realm.show('dungeon');0''')
+    js("i=>{const r=S.realm.run,c=r.cells;const b=c.findIndex(x=>x.boss);const n=Realm.near(b).find(j=>c[j].k!=='rock');c[n]={k:'',seen:true};r.at=n;Realm.show('dungeon')}")
+    a.locator('.cell.boss').evaluate('e=>{if(e.querySelector(".monster").getBoundingClientRect().width<20)throw Error("그림 없음");e.click()}')
+    a.wait_for_selector('#lair[open]')
+    assert js('Lair.state().team[0].hp')==90
+    for i in range(18):
+        if js("Lair.state().stage==='over'"): break
+        turn(hit)
+        assert js("!S.realm.run.cells.some(c=>c.boss)||S.realm.run.hp===Lair.state().team[0].hp")
+    a.click('.la-acts .la-big')
+    assert js("S.realm.run.key&&S.realm.run.gems===1&&S.realm.run.gold===100&&S.raid.progress[1].wins===0")
+    a.wait_for_function("document.querySelector('#realm').innerText.includes('층 주인을 물리쳤어요')")
     assert not errors,errors
-    print('모바일과 PC 배치, 장비, 강화, 새로고침 후 턴 복구, 첫 승리와 2단계 개방 확인')
+    print('모바일과 PC 배치, 장비, 강화, 새로고침 뒤 이어 싸우기, 한 판에 첫 승리와 2단계 개방, 동굴의 층 주인 확인')
     browser.close()
