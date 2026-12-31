@@ -65,7 +65,7 @@
     if (i >= 3) b.setAttribute('aria-haspopup', 'dialog')
   })
   window.dockTick = () => {
-    const n = orders().filter((o) => o.ok).length + Number(!!S.oven && S.oven <= now())
+    const n = orders().filter((o) => o.ok).length + Number(!!S.oven && S.oven <= now() && !window.Skill?.on('oven')) + Number(!!window.Skill?.ready())
     badge.hidden = !n
     badge.textContent = n
     manage.ariaLabel = n ? '경영 · 처리할 일 ' + n + '건' : '경영'

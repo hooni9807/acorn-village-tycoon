@@ -185,7 +185,8 @@ function operate() {
     logLine('방제 알바 두리가 ' + jobs + '그루를 치료했어요 · −' + jobs * 7 + '골드')
     changed = true
   }
-  if (t >= work && V.staff[0]) {
+  // 스킬트리의 자동화가 켜져 있으면 모리와 보리의 일을 더 빠르게 대신한다.
+  if (t >= work && V.staff[0] && !window.Skill?.on('reap')) {
     let i = S.trees.findIndex((x, j) => x > 0 && x <= t && !Grove.editing(j))
     if (i >= 0) {
       const count = Orchard.collect(i)
@@ -195,16 +196,14 @@ function operate() {
     if (i >= 0 && !Orchard.data().manual) changed = Orchard.plant(i, 0, 'staff') || changed
     work = t + 6000
   }
-  if (t >= baker && V.staff[1]) {
+  if (t >= baker && V.staff[1] && !window.Skill?.on('oven')) {
     if (S.oven && S.oven <= t) {
       S.cookies += S.batch
       recordTask('bake', S.batch)
       S.oven = 0
       logLine('보리가 쿠키를 완성했어요')
     } else if (!S.oven && S.nuts >= 3 + V.reserve) {
-      S.batch = Math.min(1 + S.up[2], Math.floor((S.nuts - V.reserve) / 3))
-      S.nuts -= S.batch * 3
-      S.oven = t + bakeTime() * 1000
+      startOven(V.reserve)
     }
     baker = t + 3500
     changed = true

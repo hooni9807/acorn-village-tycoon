@@ -77,9 +77,21 @@ const Orchard = (() => {
     }
     return jobs
   }
+  // 스킬트리의 자동 돌봄은 골드를 받지 않는다.
+  function tend() {
+    let jobs = 0
+    S.trees.forEach((t, i) => {
+      if (t <= now()) return
+      const { sick, c } = inspect(i)
+      if (!sick) return
+      c.protect = 'worker'
+      jobs++
+    })
+    return jobs
+  }
   function plant(i, id, source = 'owner') {
     const seed = seeds[id]
-    if (!seed || S.trees[i] !== 0 || S.gold < seed.cost || (source !== 'owner' && id !== 0)) return false
+    if (!seed || S.trees[i] !== 0 || S.gold < seed.cost || (source !== 'owner' && source !== 'skill' && id !== 0)) return false
     const b = bed(i),
       start = now()
     b.soil = soil(i)
@@ -191,6 +203,7 @@ const Orchard = (() => {
     purchase,
     toggleWorker,
     patrol,
+    tend,
     stats,
     seeds,
     costs,

@@ -49,6 +49,7 @@ const scripts = [
   'status',
   'friends',
   'roads',
+  'skill',
   'way',
   'records',
   'admin',
