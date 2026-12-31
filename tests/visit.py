@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     # 친구가 되기 전에는 갈 곳이 없다.
     b.evaluate("Visit.show()")
     b.wait_for_selector(".vi-mine")
-    assert not b.locator(".vi-farm button:enabled").count()
+    assert "친구를 등록하면" in b.locator("#visit").inner_text()
     b.keyboard.press("Escape")
     b.click("#to-party")
     b.locator("#party .fly-out").click()
@@ -50,7 +50,7 @@ with sync_playwright() as pw:
     b.wait_for_selector(".pal.online")
 
     # 친구 줄의 놀러 가기로 떠나면 주인의 농장이 보이고, 주인에게는 알림이 간다.
-    b.get_by_role("button", name="네 농장에 놀러 가기").click()
+    b.locator(".pal").get_by_role("button", name="네 농장에 놀러 가기").click()
     b.wait_for_selector(".vi-scene .vi-plot")
     assert "농장" in b.locator("#visit-label").inner_text()
     a.wait_for_function("document.querySelector('#tip').innerText.includes('놀러 왔어요')")
@@ -145,17 +145,18 @@ with sync_playwright() as pw:
     a.wait_for_function("document.querySelectorAll('.vi-walker').length===1")
     a.locator(".vi-gate button").first.click()
     b.wait_for_function("document.querySelector('.vi-closed')", timeout=20000)
-    assert b.locator(".vi-farm button:enabled").count() == 0
+    # 다른 숲지기가 모두에게 연 농장도 목록에 있을 수 있어 이름으로 고른다.
+    name = a.evaluate("Friends.me().name")
+    assert b.get_by_role("button", name=name + "네 농장에 놀러 가기").is_disabled()
     # 모두에게 열면 친구가 아니어도 목록에서 찾아온다.
     a.locator(".vi-gate button").last.click()
     c = player("c")
     c.evaluate("Visit.show()")
-    c.wait_for_function("document.querySelectorAll('.vi-farm').length>0")
-    c.get_by_role("button", name="네 농장에 놀러 가기").last.wait_for()
+    door = c.get_by_role("button", name=name + "네 농장에 놀러 가기")
+    door.wait_for()
     # 주인이 게임을 꺼도 농장에는 갈 수 있다.
-    name = a.evaluate("Friends.me().name")
     a.context.close()
-    c.locator(".vi-farm button").first.click()
+    door.click()
     c.wait_for_selector(".vi-scene .vi-plot")
     assert c.locator(".vi-rest").is_visible()
     for w, h in ((320, 568), (844, 390), (1366, 768)):
