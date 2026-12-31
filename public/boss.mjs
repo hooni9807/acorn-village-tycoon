@@ -1,7 +1,6 @@
 // 모든 보스 전투의 턴제 규칙. 원정, 토벌, 협동 토벌, 동굴의 층 주인이 모두 이 파일로 같은 결과를 낸다.
-// 한 번에 줄 수 있는 피해와 전체 턴에 한도가 있어, 원정 보스는 아무리 강해도 혼자서 다 깎을 수 없다.
-export const turns = 14
-const long = 18 // 토벌의 수호자에게는 턴이 넉넉하다.
+// 보스나 우리 팀이 모두 쓰러질 때까지 한 판에 끝낸다. 오래 끌면 보스가 폭주해 매 턴 막을 수 없는 피해를 준다.
+// 한 번에 줄 수 있는 피해에는 한도가 있어, 원정 보스는 아무리 강해도 혼자서 폭주 전에 쓰러뜨릴 수 없다.
 export const hits = 8 // 한 사람 몫의 체력을 깎는 데 드는 최소 공격 횟수
 export const wait = 32000 // 이 시간이 지나면 고르지 않은 친구를 기다리지 않는다.
 export const limit = 14000 // 저장하는 글자 수 한도. 데이터베이스 규칙과 같다.
@@ -61,71 +60,57 @@ export function moves(card) {
   ]
 }
 
-// 부위: [이름, 속성, 체력 몫]. rest는 다른 부위를 모두(또는 정한 만큼) 부수어야 열린다.
-// 행동: 이름, 속성, 위력, 대상, 덧붙는 효과, 필요한 부위
-const act = (name, type, kind, pow, to = 'one', fx = '', part = null) => ({ name, type, kind, pow, to, fx, part })
+// 행동: 이름, 속성, 위력, 대상, 덧붙는 효과, 그림에서 움직이는 팔다리 번호
+const act = (name, type, kind, pow, to = 'one', fx = '', limb = null) => ({ name, type, kind, pow, to, fx, limb })
 export const bosses = [
   {
     name: '여덟 손의 바르곤', short: '바르곤', place: '불타는 돌제단', tier: 28, power: 42, speed: 40, type: 'rock',
-    tip: '손을 모두 떼어 내야 몸통을 때릴 수 있어요. 몸통은 힘 막기와 마력 막기를 번갈아 써요.',
-    parts: [['왼쪽 윗손', 'fire', 0.13], ['오른쪽 윗손', 'rock', 0.13], ['왼쪽 아랫손', 'rock', 0.12], ['오른쪽 아랫손', 'fire', 0.12], ['몸통', 'rock', 0.5]],
-    rest: 4,
+    tip: '손 여덟 개로 쉬지 않고 때려요. 움켜쥐기에 잡히면 몸이 저려요.',
     acts: [act('내려치기', 'fire', 'phys', 62, 'one', '', 0), act('움켜쥐기', 'rock', 'phys', 56, 'one', 'para', 1), act('돌 던지기', 'rock', 'phys', 58, 'one', '', 2), act('불꽃 손뼉', 'fire', 'magic', 44, 'all', '', 3), act('용암 숨', 'fire', 'magic', 50, 'one', 'burn', 4), act('제단 울리기', 'rock', 'phys', 40, 'all', '', 4)],
     rage: act('제단 무너뜨리기', 'rock', 'phys', 92, 'all'),
   },
   {
     name: '세 머리 물룡 네레이드', short: '물룡', place: '폭포 뒤 용의 둥지', tier: 37, power: 50, speed: 55, type: 'water',
-    tip: '꼬리가 가장 아프고 앞발은 혼란을 걸어요. 가운데 머리는 양쪽 머리를 떼어야 닿아요.',
-    parts: [['꼬리', 'rock', 0.12], ['앞발', 'dark', 0.12], ['왼쪽 머리', 'water', 0.2], ['오른쪽 머리', 'light', 0.2], ['가운데 머리', 'water', 0.36]],
-    rest: 4,
-    need: [2, 3],
+    tip: '꼬리 휘두르기가 가장 아파요. 앞발의 손짓을 보면 혼란에 빠질 수 있어요.',
     acts: [act('꼬리 휘두르기', 'rock', 'phys', 84, 'one', '', 0), act('홀리는 손짓', 'dark', 'magic', 26, 'one', 'conf', 1), act('물대포', 'water', 'magic', 58, 'one', '', 2), act('번개 숨', 'light', 'magic', 46, 'all', 'para', 3), act('소용돌이', 'water', 'magic', 50, 'all', '', 4), act('깨물기', 'water', 'phys', 70, 'one', '', 4)],
     rage: act('세 갈래 해일', 'water', 'magic', 94, 'all'),
   },
   {
     name: '붉은 달의 마녀 벨로사', short: '벨로사', place: '박쥐 저택', tier: 50, power: 60, speed: 64, type: 'dark',
-    tip: '준 피해만큼 체력을 되찾아요. 박쥐를 먼저 쫓으면 흡혈이 약해져요.',
-    parts: [['왼쪽 박쥐', 'dark', 0.14], ['오른쪽 박쥐', 'dark', 0.14], ['마녀', 'dark', 0.72]],
+    tip: '물어뜯고 흡혈할 때마다 체력을 되찾아요. 버티면 빼앗기는 체력이 줄어요.',
     acts: [act('날갯짓', 'dark', 'phys', 44, 'all', '', 0), act('물어뜯기', 'dark', 'phys', 58, 'one', 'suck', 1), act('흡혈', 'dark', 'magic', 60, 'one', 'suck', 2), act('붉은 불꽃', 'fire', 'magic', 54, 'one', 'burn', 2), act('자장가', 'light', 'magic', 16, 'one', 'sleep', 2)],
     rage: act('보름달 만찬', 'dark', 'magic', 82, 'all', 'suck'),
   },
   {
     name: '가시 여왕 로제린', short: '로제린', place: '시든 장미 정원', tier: 56, power: 70, speed: 58, type: 'leaf',
-    tip: '가시를 세운 턴에 때리면 그대로 돌려받아요. 덩굴이 물약을 묶는 턴도 있어요.',
-    parts: [['왼쪽 덩굴', 'leaf', 0.15], ['오른쪽 덩굴', 'rock', 0.15], ['여왕', 'leaf', 0.7]],
+    tip: '꽃가루에 닿으면 화상을 입어요. 덩굴이 물약을 묶는 턴도 있으니 미리 마셔 두세요.',
     acts: [act('덩굴 채찍', 'leaf', 'phys', 62, 'one', '', 0), act('뿌리 묶기', 'rock', 'phys', 50, 'one', 'para', 1), act('장미 폭풍', 'leaf', 'magic', 48, 'all', '', 2), act('독 꽃가루', 'dark', 'magic', 44, 'all', 'burn', 2), act('가시 꿰뚫기', 'leaf', 'phys', 72, 'one', '', 2)],
     rage: act('가시 왕관', 'leaf', 'phys', 92, 'all'),
   },
   {
     name: '별똥 폭군 메테르', short: '메테르', place: '무너진 별자리 성', tier: 80, power: 80, speed: 46, type: 'fire',
     tip: '운석이 떨어지는 턴에는 버티세요. 종말의 별은 힘을 모아 별을 깨야 멈춰요.',
-    parts: [['왼쪽 주먹', 'rock', 0.16], ['오른쪽 주먹', 'fire', 0.16], ['폭군', 'fire', 0.68]],
     acts: [act('바위 주먹', 'rock', 'phys', 66, 'one', '', 0), act('불 주먹', 'fire', 'phys', 60, 'one', 'burn', 1), act('졸음 가스', 'dark', 'magic', 18, 'one', 'sleep', 2), act('땅 울리기', 'rock', 'phys', 50, 'all', '', 2), act('화염 베기', 'fire', 'phys', 72, 'one', '', 2)],
     rage: act('별자리 추락', 'fire', 'magic', 96, 'all'),
   },
   {
     name: '꿈나비 여왕 루나리에', short: '루나리에', place: '깨지 않는 꿈의 정원', tier: 100, power: 92, speed: 80, type: 'light',
     tip: '꿈 폭탄은 친구가 응원해 줘야 사라져요. 두 턴 안에 풀지 못하면 모두 다쳐요.',
-    parts: [['왼쪽 날개', 'light', 0.15], ['오른쪽 날개', 'dark', 0.15], ['여왕', 'light', 0.7]],
     acts: [act('빛 가루', 'light', 'magic', 48, 'all', '', 0), act('악몽 가루', 'dark', 'magic', 44, 'one', 'conf', 1), act('꿈 폭탄', 'light', 'magic', 24, 'one', 'bomb', 2), act('나비 떼', 'leaf', 'magic', 54, 'all', '', 2), act('달빛 화살', 'light', 'magic', 74, 'one', '', 2)],
     rage: act('끝나지 않는 꿈', 'dark', 'magic', 94, 'all'),
   },
-  // 여기부터 토벌의 수호자. 결계를 깨야 본체를 때릴 수 있고, 세 턴마다 특기를 쓴다.
-  // 체력 몫과 tier, power는 협동 토벌의 값이다. 혼자 싸울 때는 회차에 맞춘 값을 따로 받는다.
+  // 여기부터 토벌의 수호자. 세 턴마다 특기를 쓴다.
+  // tier, power는 협동 토벌의 값이다. 혼자 싸울 때는 회차에 맞춘 값을 따로 받는다.
   {
     name: '뿌리왕 그루', short: '그루', place: '이끼 사원', tier: 13, power: 13, speed: 34, type: 'leaf',
     tip: '느리지만 묵직해요. 덩굴 강타에 맞으면 몸이 저릴 수 있으니 그 턴에는 버티세요.',
-    parts: [['뿌리 결계', 'rock', 0.35], ['그루', 'leaf', 0.65]],
-    rest: 1,
     acts: [act('나무 주먹', 'leaf', 'phys', 50), act('버섯 포자', 'dark', 'magic', 42), act('뿌리 솟구치기', 'rock', 'phys', 46, 'all')],
     sign: act('덩굴 강타', 'leaf', 'phys', 88, 'one', 'para'),
     rage: act('숲의 분노', 'leaf', 'phys', 84, 'all'),
   },
   {
     name: '빙하의 집게발', short: '집게발', place: '푸른 빙굴', tier: 20, power: 19, speed: 40, type: 'water',
-    tip: '서리 갑각을 두른 턴에는 약점 속성만 제대로 통해요. 다른 공격은 절반으로 줄어요.',
-    parts: [['얼음 결계', 'water', 0.38], ['집게발', 'rock', 0.62]],
-    rest: 1,
+    tip: '몸이 단단해요. 서리 집게에 물리면 몸이 저리니 예고가 보이면 버티세요.',
     acts: [act('집게 후리기', 'water', 'phys', 52), act('고드름 비', 'water', 'magic', 42, 'all'), act('얼음 거품', 'water', 'magic', 48)],
     sign: act('서리 집게', 'water', 'phys', 80, 'one', 'para'),
     rage: act('빙하 무너뜨리기', 'water', 'phys', 84, 'all'),
@@ -133,8 +118,6 @@ export const bosses = [
   {
     name: '여왕벌 밀리아', short: '밀리아', place: '황금 수림', tier: 24, power: 22, speed: 70, type: 'light',
     tip: '독침에 쏘이면 세 턴 동안 체력이 줄어요. 버티면 독에 걸리지 않아요.',
-    parts: [['벌집 결계', 'leaf', 0.39], ['밀리아', 'light', 0.61]],
-    rest: 1,
     acts: [act('꿀 지팡이', 'light', 'phys', 50), act('일벌 부르기', 'leaf', 'magic', 42, 'all'), act('달콤한 향기', 'light', 'magic', 34, 'one', 'conf')],
     sign: act('독침 세례', 'light', 'phys', 76, 'all', 'venom'),
     rage: act('여왕의 행진', 'light', 'phys', 86, 'all'),
@@ -142,8 +125,6 @@ export const bosses = [
   {
     name: '그림자 늑대 루온', short: '루온', place: '보랏빛 협곡', tier: 40, power: 36, speed: 78, type: 'dark',
     tip: '몹시 빨라요. 달빛 사냥은 피해가 두 배라 예고가 보이면 꼭 버티세요.',
-    parts: [['그림자 결계', 'dark', 0.39], ['루온', 'dark', 0.61]],
-    rest: 1,
     acts: [act('그림자 발톱', 'dark', 'phys', 52), act('보랏빛 불꽃', 'dark', 'magic', 48, 'one', 'burn'), act('울부짖기', 'dark', 'magic', 26, 'all', 'conf')],
     sign: act('달빛 사냥', 'dark', 'phys', 104),
     rage: act('그믐의 습격', 'dark', 'phys', 88, 'all'),
@@ -151,21 +132,18 @@ export const bosses = [
   {
     name: '불꽃 용왕 라칸', short: '라칸', place: '잿빛 왕성', tier: 47, power: 41, speed: 60, type: 'fire',
     tip: '용의 숨결은 모두를 불태워요. 체력이 줄면 왕의 불길까지 뿜으니 물약을 아껴 두세요.',
-    parts: [['용염 결계', 'dark', 0.38], ['라칸', 'fire', 0.62]],
-    rest: 1,
     acts: [act('용의 발톱', 'fire', 'phys', 52), act('꼬리 휩쓸기', 'rock', 'phys', 44, 'all'), act('불씨 폭풍', 'fire', 'magic', 50)],
     sign: act('용의 숨결', 'fire', 'magic', 88, 'all', 'burn'),
     rage: act('왕의 불길', 'fire', 'magic', 92, 'all'),
   },
 ]
 export const guardian = 6 // 이 번호부터는 토벌의 수호자다.
-export const turnsOf = (boss) => (boss >= guardian ? long : turns)
+export const fury = (boss) => (boss >= guardian ? 20 : 12) // 이 턴부터 폭주한다.
 const meteor = act('운석 비', 'fire', 'magic', 96, 'all')
 const doom = act('종말의 별', 'dark', 'magic', 0, 'all', 'doom')
 
 const clone = (x) => JSON.parse(JSON.stringify(x))
 const clamp = (n, a, b) => Math.max(a, Math.min(b, Math.round(Number(n) || 0)))
-const total = (st) => st.parts.reduce((a, b) => a + b, 0)
 const alive = (st) => Object.keys(st.team).filter((k) => st.team[k].hp > 0)
 // 같은 상태에서는 누가 계산해도 같은 값이 나온다.
 function dice(st) {
@@ -174,32 +152,23 @@ function dice(st) {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
-export function reachable(st, part) {
-  const b = bosses[st.boss]
-  if (!(st.parts[part] > 0)) return false
-  if (part !== b.rest) return true
-  return (b.need || b.parts.map((_, i) => i).filter((i) => i !== part)).every((i) => st.parts[i] <= 0)
-}
-export const ratio = (st) => total(st) / st.max
+export const ratio = (st) => st.hp / st.max
 
-// 혼자 하는 토벌은 solo에 부위마다의 최대 체력(tops), 남은 체력(parts), 위력(power)을 담아 보낸다.
+// 혼자 하는 토벌은 solo에 보스의 체력(max)과 위력(power)을 담아 보낸다.
 export function create(boss, size, id, seed, solo) {
   const b = bosses[boss]
   if (!b) throw Error('STALE')
-  const base = { id, boss, seed: seed | 0, stage: 'gather', round: 0, team: {}, picks: {}, plan: [], veil: '', ban: 0, burn: 0, slow: 0, soft: 0, mark: 0, shield: 0, doom: 0, log: [] }
+  const base = { id, boss, seed: seed | 0, stage: 'gather', round: 0, team: {}, picks: {}, plan: [], ban: 0, burn: 0, slow: 0, soft: 0, mark: 0, shield: 0, doom: 0, log: [] }
   if (solo) {
-    const tops = b.parts.map((_, i) => clamp(solo.tops[i], 1, 1e6)),
-      left = tops.map((n, i) => clamp(solo.parts[i], 0, n)),
-      sum = tops.reduce((a, c) => a + c, 0)
-    return { ...base, size: 1, solo: 1, max: sum, cap: Math.ceil(sum * 0.2), power: clamp(solo.power, 1, 1e6), tops, parts: left }
+    const max = clamp(solo.max, 1, 1e6)
+    return { ...base, size: 1, solo: 1, max, hp: max, cap: Math.ceil(max * 0.2), power: clamp(solo.power, 1, 1e6) }
   }
   const n = Math.max(2, Math.min(6, size))
   // 추천 공격력으로 한 사람이 맡을 몫. 친구가 많을수록 몫이 줄어든다.
   const easy = boss >= guardian
   const each = b.tier * (easy ? 6 : 8)
-  const parts = b.parts.map(([, , part]) => Math.round(each * n * share[n] * part))
-  const max = parts.reduce((a, c) => a + c, 0)
-  return { ...base, size: n, max, cap: Math.floor(easy ? (each * share[n]) / 6.5 : (each * share[n] * reach[n]) / hits), power: b.power, tops: [...parts], parts }
+  const max = Math.round(each * n * share[n] * (easy ? 1 : 0.9))
+  return { ...base, size: n, max, hp: max, cap: Math.floor(easy ? (each * share[n]) / 6.5 : (each * share[n] * reach[n]) / hits), power: b.power }
 }
 export function card(p) {
   return {
@@ -228,14 +197,11 @@ function plan(st) {
     team = alive(st),
     r = st.round
   st.plan = []
-  st.veil = ''
   st.ban = 0
   st.doom = 0
   const target = (a) => (a.to === 'all' ? 'all' : team[Math.floor(dice(st) * team.length)])
   const push = (a, i) => st.plan.push({ i, to: target(a) })
   const count = 1 + Number(st.size >= 5)
-  if (st.boss === 0 && reachable(st, 4)) st.veil = Math.floor(r / 2) % 2 ? 'phys' : 'magic'
-  if (st.boss === 3 && r % 6 === 3) st.veil = 'reflect'
   if (st.boss === 3 && r % 5 === 1 && r > 1) st.ban = 1
   // 정해진 턴에 나오는 큰 기술
   if (st.boss === 4 && r % 6 === 0) {
@@ -248,7 +214,6 @@ function plan(st) {
     return
   }
   if (b.sign && r % 3 === 2) {
-    if (st.boss === guardian + 1) st.veil = 'shell'
     st.plan.push({ i: 'sign', to: target(b.sign) })
     return
   }
@@ -256,7 +221,7 @@ function plan(st) {
     st.plan.push({ i: 'rage', to: 'all' })
     return
   }
-  const able = b.acts.map((a, i) => i).filter((i) => b.acts[i].part == null || (st.parts[b.acts[i].part] > 0 && (b.acts[i].part !== b.rest || reachable(st, b.rest))))
+  const able = b.acts.map((a, i) => i)
   for (let k = 0; k < count; k++) {
     const last = st.plan.map((x) => x.i)
     const pool = able.filter((i) => !last.includes(i) && !(b.acts[i].to === 'all' && last.some((j) => b.acts[j].to === 'all')))
@@ -285,10 +250,10 @@ function resolve(st, live) {
   // 자리를 비운 친구는 버티고 있는다.
   for (const k of alive(st)) if (!st.picks[k] || !live.includes(k)) st.picks[k] ??= { m: 'guard' }
   let budget = st.cap * alive(st).length // 한 턴에 줄 수 있는 피해의 합
-  const started = total(st)
-  const wound = (part, n) => {
-    const real = Math.max(0, Math.min(Math.round(n), st.cap, budget, st.parts[part]))
-    st.parts[part] -= real
+  const started = st.hp
+  const wound = (n) => {
+    const real = Math.max(0, Math.min(Math.round(n), st.cap, budget, st.hp))
+    st.hp -= real
     budget -= real
     return real
   }
@@ -373,37 +338,19 @@ function resolve(st, live) {
       if (fx === 'heal') e.heal = alive(st).map((x) => [x, heal(x, team[x].max * 0.22), team[x].hp])
       return
     }
-    // 고른 부위가 이미 부서졌으면 남은 부위를 노린다.
-    const part = reachable(st, pick.t) ? pick.t : st.parts.findIndex((_, i) => reachable(st, i))
-    e.part = part
-    if (part < 0) return
     if (dice(st) * 100 >= mv.acc) return void (e.miss = 1)
-    if (st.veil === mv.kind) return void (e.veil = 1)
-    const eff = match(mv.type, b.parts[part][1])
+    const eff = match(mv.type, b.type)
     const crit = st.mark > 0 || dice(st) < 0.08
     let n = ((p.atk * mv.pow) / 50) * eff * (1 + 0.25 * (p.up || 0)) * (crit ? 1.5 : 1) * (0.92 + dice(st) * 0.16)
     if (p.burn && mv.kind === 'phys') n *= 0.7
     if (st.soft) n *= 1.25
     if (p.perk === 'bless' && pick.m === 1) n *= 1.3
-    // 서리 갑각은 약점 속성이 아니면 절반만 통한다.
-    if (st.veil === 'shell' && eff < 2) {
-      n *= 0.5
-      e.shell = 1
-    }
-    const real = wound(part, Math.max(1, n))
+    const real = wound(Math.max(1, n))
     p.dealt = (p.dealt || 0) + real
-    Object.assign(e, { dmg: real, left: st.parts[part] })
+    Object.assign(e, { dmg: real, left: st.hp })
     if (eff !== 1) e.eff = eff
     if (eff > 1) p.weak = (p.weak || 0) + 1
     if (crit) e.crit = 1
-    if (st.parts[part] <= 0) e.broke = 1
-    if (st.veil === 'reflect') {
-      const back = p.max * 0.3
-      hurt(k, back)
-      e.back = Math.round(back)
-      e.hurt = [[k, e.back, p.hp]]
-      return
-    }
     if (fx === 'soften') st.soft = 3
     if (fx === 'slow') st.slow = 3
     if (fx === 'burn') st.burn = 4
@@ -413,13 +360,12 @@ function resolve(st, live) {
 
   function theirs(step) {
     const a = plot(st, step)
-    if (a.part != null && st.parts[a.part] <= 0) return // 부서진 부위는 공격하지 못한다.
     const e = { who: 'b', t: 'move', name: a.name, type: a.type, all: Number(a.to === 'all') }
     log.push(e)
     if (st.slow && dice(st) < 0.25) return void (e.t = 'slow')
     const targets = a.to === 'all' ? alive(st) : team[step.to]?.hp > 0 ? [step.to] : alive(st).slice(0, 1)
     if (a.fx === 'doom') {
-      if (started - total(st) >= st.doom) return void (e.t = 'saved')
+      if (started - st.hp >= st.doom) return void (e.t = 'saved')
       e.hurt = targets.map((k) => {
         const n = Math.ceil(team[k].max * 0.9)
         hurt(k, n)
@@ -437,16 +383,14 @@ function resolve(st, live) {
       n *= (1 - (p.guard || 0)) * (st.shield ? 0.65 : 1) * (p.perk === 'veil' ? 0.8 : 1)
       n = p.guard === 1 ? 0 : Math.max(1, Math.round(n))
       if (n) hurt(k, n)
-      if (a.fx === 'suck') gained += (st.cap * (0.1 + 0.1 * (Number(st.parts[0] > 0) + Number(st.parts[1] > 0)))) / targets.length
+      if (a.fx === 'suck') gained += (st.cap * 0.24 * (1 - (p.guard || 0))) / targets.length
       return [k, n, p.hp]
     })
     if (gained) {
-      const part = st.parts[2] > 0 ? 2 : st.parts.findIndex((x) => x > 0)
-      const top = st.tops[part]
-      const n = Math.max(0, Math.min(Math.round(gained), top - st.parts[part]))
+      const n = Math.max(0, Math.min(Math.round(gained), st.max - st.hp))
       if (n) {
-        st.parts[part] += n
-        Object.assign(e, { suck: n, part, left: st.parts[part] })
+        st.hp += n
+        Object.assign(e, { suck: n, left: st.hp })
       }
     }
     if (['burn', 'para', 'sleep', 'conf', 'bomb', 'venom'].includes(a.fx))
@@ -460,16 +404,15 @@ function resolve(st, live) {
   }
 
   for (const turn of order) {
-    if (!total(st) || !alive(st).length) break
+    if (!st.hp || !alive(st).length) break
     if (turn.step) theirs(turn.step)
     else if (team[turn.k].hp > 0) mine(turn.k)
   }
   // 턴이 끝날 때 남는 효과
-  if (total(st) && alive(st).length) {
+  if (st.hp && alive(st).length) {
     if (st.burn > 0) {
-      const part = st.parts.findIndex((_, i) => reachable(st, i))
-      const n = part < 0 ? 0 : wound(part, st.cap * 0.25)
-      if (n) log.push({ who: 'b', t: 'burn', dmg: n, part, left: st.parts[part] })
+      const n = wound(st.cap * 0.25)
+      if (n) log.push({ who: 'b', t: 'burn', dmg: n, left: st.hp })
     }
     for (const k of alive(st)) {
       const p = team[k]
@@ -493,11 +436,21 @@ function resolve(st, live) {
       }
       for (const x of ['burn', 'para', 'venom']) if (p[x] > 0) p[x]--
     }
+    // 폭주: 턴이 갈수록 커지고 버티기로도 막을 수 없다.
+    const late = st.round - fury(st.boss) + 1
+    if (st.hp && late > 0 && alive(st).length)
+      log.push({
+        who: 'b', t: 'fury',
+        hurt: alive(st).map((k) => {
+          const n = Math.ceil(team[k].max * (st.boss >= guardian ? 0.12 : 0.3) * late)
+          hurt(k, n)
+          return [k, n, team[k].hp]
+        }),
+      })
     for (const x of ['burn', 'slow', 'soft', 'mark', 'shield']) if (st[x] > 0) st[x]--
   }
-  if (!total(st)) st.end = 'win'
+  if (!st.hp) st.end = 'win'
   else if (!alive(st).length) st.end = 'down'
-  else if (st.round >= turnsOf(st.boss)) st.end = 'time'
   st.picks = {}
   if (st.end) {
     st.stage = 'over'
@@ -563,7 +516,7 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
     } else {
       const mv = moves(p)[m]
       if (!mv || p.pp[m] <= 0) stale()
-      st.picks[seat] = { m, t: mv.pow ? clamp(t, 0, 9) : 0 }
+      st.picks[seat] = { m }
     }
   } else if (action.do === 'hurry') {
     // 고르지 않은 친구가 방을 나갔다면 기다리지 않는다.
@@ -583,12 +536,12 @@ function join(values, uid) {
   return { ...p, up: p.perk === 'ready' ? 1 : 0, hp: p.max, pp: moves(p).map((m) => m.pp) }
 }
 // 방에 저장하는 모양. 규칙이 읽을 숫자만 밖으로 꺼내고 나머지는 글자로 묶는다.
-export const pack = (st) => ({ boss: st.boss, stage: st.stage, round: st.round, hp: total(st), max: st.max, data: JSON.stringify(st) })
+export const pack = (st) => ({ boss: st.boss, stage: st.stage, round: st.round, hp: st.hp, max: st.max, data: JSON.stringify(st) })
 export function unpack(node) {
   if (!node?.data) return null
   try {
     const st = JSON.parse(node.data)
-    return bosses[st.boss] ? st : null
+    return bosses[st.boss] && st.hp >= 0 ? st : null
   } catch {
     return null
   }

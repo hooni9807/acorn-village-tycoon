@@ -2,9 +2,13 @@
   const panel = $('#raid'),
     R = (S.raid ??= Raid.fresh()),
     { bosses, gear, stats, status } = Raid
-  // 전투는 Lair가 맡는다. 예전 방식으로 싸우던 기록은 남은 피해만 두고 정리한다.
+  // 전투는 Lair가 맡는다. 예전 방식으로 싸우던 기록은 정리한다.
   delete R.run
   delete R.last
+  for (const p of R.progress) {
+    delete p.phase
+    delete p.lost
+  }
   const gold = (n) => n.toLocaleString('ko-KR') + '골드'
   const node = (tag, cls = '', label) => {
     let el = document.createElement(tag)
@@ -137,20 +141,12 @@
     const el = add(body, 'div', 'arena landscape-' + i)
     const boss = add(el, 'div', 'fighter boss')
     boss.append(picture(i, true))
-    if (!R.progress[i].phase) boss.classList.add('sealed')
     return el
   }
   function info(parent, label, txt) {
     const line = add(parent, 'div', 'raid-info')
     add(line, 'strong', '', label)
     add(line, 'span', '', txt)
-  }
-  function meter(root, label, value, max, cls) {
-    const box = add(root, 'div', 'life ' + cls)
-    const desc = add(box, 'div', 'life-label')
-    add(desc, 'span', '', label)
-    add(desc, 'span', '', value + ' / ' + max)
-    add(add(box, 'div', 'gauge'), 'div', 'fill').style.width = (value / max) * 100 + '%'
   }
   function worn() {
     const s = stats(R)
@@ -194,21 +190,20 @@
         node(
           'small',
           '',
-          v.wins ? '승리 ' + v.wins : !unlocked ? '잠김' : v.phase ? '본체' : j + 1 + '단계',
+          v.wins ? '승리 ' + v.wins : !unlocked ? '잠김' : j + 1 + '단계',
         ),
       )
       if (!unlocked) button.classList.add('locked')
     })
-    const { tops, parts } = Raid.guardian(R, i)
-    meter(body, parts[0] ? '결계' : '결계 · 깨짐', parts[0], tops[0], 'blue')
-    meter(body, '본체', parts[1], tops[1], 'red')
+    const facts = add(body, 'div', 'boss-facts')
+    info(facts, '체력', String(st.max))
+    info(facts, '위력', String(st.power))
+    info(facts, '특기', b.skill)
     add(body, 'p', 'strategy', b.tip)
     worn()
     const text = !st.unlocked
       ? '앞 단계 보스를 먼저 쓰러뜨리세요.'
-      : !p.phase
-        ? '결계를 깨면 바로 본체가 드러나요. 준 피해는 다음 출전에도 남아요.'
-        : '결계가 사라졌어요. 본체를 처치하면 보호석 ' + (i + 1) + '개를 받아요.'
+      : '한 번 떠나면 쓰러뜨릴 때까지 싸워요. 이기면 보호석 ' + (i + 1) + '개를 받아요.'
     add(body, 'p', 'raid-guide', text)
     const going = window.Lair.mine()
     if (going)
@@ -236,7 +231,7 @@
         body,
         !st.unlocked
           ? '아직 잠긴 단계'
-          : (p.phase ? '본체 토벌' : '혼자 토벌하기') + '  ·  ' + (st.fee ? gold(st.fee) : '무료'),
+          : '혼자 토벌하기' + '  ·  ' + (st.fee ? gold(st.fee) : '무료'),
         () => {
           panel.close()
           if (!window.Lair.duel(i)) Raid.camp(i)
@@ -245,8 +240,8 @@
         st.unlocked,
         'major',
       )
-    add(body, 'small', 'foot', '번갈아 움직이는 턴제 전투 · 출전당 18턴 · 준 피해는 남아요')
-    add(body, 'small', 'foot', '본체 처치 시 ' + Raid.lootGuide)
+    add(body, 'small', 'foot', '번갈아 움직이는 턴제 전투 · 물약은 두 번까지')
+    add(body, 'small', 'foot', '이기면 ' + Raid.lootGuide)
   }
   function notice() {
     if (flash) add(body, 'div', 'raid-note', flash).role = 'status'

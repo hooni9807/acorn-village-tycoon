@@ -71,7 +71,7 @@ assert.equal(S.gold + R.spent, 1000000)
 console.log('장비 거래, 제작 재료, 하락과 보호석, 연속 실패 보정 및 비용 확인')
 for (const [i, perk] of [[4, 'ready'], [5, 'wall'], [6, 'bless'], [8, 'veil']]) assert.equal(Raid.gear[i].perk, perk)
 
-// 토벌: 무기가 있어야 떠나고, 준 피해는 다음 출전에도 남고, 이겨야 다음 단계가 열린다.
+// 토벌: 무기가 있어야 떠나고, 이겨야 다음 단계가 열린다.
 S = fresh()
 R = S.raid
 assert(!Raid.depart(S, 0))
@@ -81,20 +81,15 @@ for (let i = 0; i < 5; i++) {
   if (i < 4) assert(!Raid.depart(S, i + 1))
   const fee = Raid.status(R, i).fee,
     gold = S.gold
-  let solo = Raid.depart(S, i)
-  assert.deepEqual([solo.tops, solo.parts], [[b.seal, b.hp], [b.seal, b.hp]])
+  const first = Raid.depart(S, i)
+  assert.deepEqual(first, { max: b.hp, power: b.power })
   assert.equal(S.gold, gold - fee)
-  Raid.scar(R, i, [10, b.hp])
-  assert.deepEqual(Raid.depart(S, i).parts, [10, b.hp])
-  Raid.scar(R, i, [0, 7])
-  assert.deepEqual(Raid.guardian(R, i).parts, [0, 7])
-  assert.equal(Raid.status(R, i).hp, 7)
   const { amount, loot } = Raid.triumph(S, i, () => (i ? 0.99 : 0))
   assert.equal(amount, i + 1)
   assert.equal(loot.length, i ? 0 : 4)
   assert.equal(R.progress[i].wins, 1)
-  solo = Raid.guardian(R, i)
-  assert(solo.tops[1] > b.hp && solo.parts[1] === solo.tops[1])
+  const next = Raid.status(R, i)
+  assert(next.max > b.hp && next.power > b.power && next.fee > fee)
 }
 assert(R.shards >= 15)
 const poor = fresh(0)
@@ -103,4 +98,4 @@ poor.raid.weapon = 0
 assert(Raid.depart(poor, 0))
 poor.raid.progress[0].wins = 1
 assert(!Raid.depart(poor, 0))
-console.log('갑옷의 힘, 출전 비용, 남는 피해, 결계와 본체, 승리 보상과 단계 해금 확인')
+console.log('갑옷의 힘, 출전 비용, 재도전 난이도, 승리 보상과 단계 해금 확인')

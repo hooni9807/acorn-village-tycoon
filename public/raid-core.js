@@ -1,47 +1,42 @@
 // 장비 거래와 강화, 토벌의 비용과 보상을 계산한다. 전투의 규칙은 boss.mjs에 있다.
 const Raid = (() => {
   const bosses = [
-    ['뿌리왕 그루', '이끼 사원', 72, 132, 14, '덩굴 강타', '강타에 맞으면 몸이 저릴 수 있어요. 예고가 보이면 버티세요.'],
+    ['뿌리왕 그루', '이끼 사원', 145, 8, '덩굴 강타', '강타에 맞으면 몸이 저릴 수 있어요. 예고가 보이면 버티세요.'],
     [
       '빙하의 집게발',
       '푸른 빙굴',
-      150,
-      246,
-      23,
+      300,
+      14,
       '서리 갑각',
-      '갑각을 두른 턴에는 약점 속성만 제대로 통해요.',
+      '서리 집게에 물리면 몸이 저려요. 예고가 보이면 버티세요.',
     ],
     [
       '여왕벌 밀리아',
       '황금 수림',
-      254,
-      394,
-      32,
+      440,
+      18,
       '독침 세례',
       '독침에 쏘이면 세 턴 동안 체력이 줄어요. 버티면 안전해요.',
     ],
     [
       '그림자 늑대 루온',
       '보랏빛 협곡',
-      390,
-      610,
-      46,
+      590,
+      22,
       '달빛 사냥',
       '달빛 사냥은 피해가 두 배예요. 예고가 보이면 꼭 버티세요.',
     ],
     [
       '불꽃 용왕 라칸',
       '잿빛 왕성',
-      610,
-      990,
-      65,
+      920,
+      33,
       '용의 숨결',
       '숨결에 맞으면 불이 붙어요. 물약을 아껴 두세요.',
     ],
-  ].map(([name, place, seal, hp, power, skill, tip]) => ({
+  ].map(([name, place, hp, power, skill, tip]) => ({
     name,
     place,
-    seal,
     hp,
     power,
     skill,
@@ -116,15 +111,14 @@ const Raid = (() => {
     shards: 0,
     potions: 1,
     spent: 0,
-    progress: bosses.map(() => ({ phase: 0, lost: 0, wins: 0, trips: 0 })),
+    progress: bosses.map(() => ({ wins: 0, trips: 0 })),
   })
   const status = (R, i) => {
     const b = bosses[i],
-      p = R.progress[i],
-      max = Math.ceil((p.phase ? b.hp : b.seal) * (1 + 0.5 * p.wins))
+      p = R.progress[i]
     return {
-      max,
-      hp: max - p.lost,
+      max: Math.ceil(b.hp * (1 + 0.4 * p.wins)),
+      power: Math.round(b.power * (1 + 0.15 * p.wins)),
       unlocked: i === 0 || R.progress[i - 1].wins > 0,
       fee: [0, 65, 160, 320, 600][i] + p.wins * (i + 1) * 60,
     }
@@ -255,13 +249,6 @@ const Raid = (() => {
     else return false
     return true
   }
-  // 결계와 본체의 체력, 위력은 승리한 횟수만큼 커진다. 지난 출전에서 준 피해는 남는다.
-  function guardian(R, i) {
-    const { seal, hp, power } = bosses[i],
-      { phase, lost, wins } = R.progress[i]
-    const tops = [seal, hp].map((n) => Math.ceil(n * (1 + 0.5 * wins)))
-    return { tops, parts: phase ? [0, tops[1] - lost] : [tops[0] - lost, tops[1]], power: Math.round(power * 0.72 * (1 + 0.2 * wins)) }
-  }
   // 출전 비용을 내고 떠난다. 전투는 boss.mjs의 규칙으로 진행한다.
   function depart(S, i) {
     const R = S.raid
@@ -269,19 +256,12 @@ const Raid = (() => {
     const info = status(R, i)
     if (!info.unlocked || !cost(S, info.fee)) return null
     R.progress[i].trips++
-    return guardian(R, i)
-  }
-  // 남은 체력을 기록한다.
-  function scar(R, i, parts) {
-    const p = R.progress[i],
-      { tops } = guardian(R, i)
-    p.phase = Number(parts[0] <= 0)
-    p.lost = Math.min(tops[p.phase] - 1, Math.max(0, tops[p.phase] - parts[p.phase]))
+    return { max: info.max, power: info.power }
   }
   function triumph(S, i, random = Math.random) {
     const R = S.raid,
       p = R.progress[i]
-    Object.assign(p, { phase: 0, lost: 0, wins: p.wins + 1 })
+    p.wins++
     R.shards += i + 1
     return { amount: i + 1, loot: dungeonLoot(R, random) }
   }
@@ -317,9 +297,7 @@ const Raid = (() => {
     acquire,
     equip,
     enhance,
-    guardian,
     depart,
-    scar,
     triumph,
     supply,
     craftCost,

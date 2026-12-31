@@ -52,26 +52,27 @@ with sync_playwright() as p:
     turn(lambda: a.click('.m-guard'))
     turn(hit)
     # 전투는 저장되어 새로고침한 뒤에도 같은 턴에서 이어진다.
-    before=js('[Lair.state().round,Lair.state().parts,S.raid.progress[0]]')
-    assert before[0]==3 and before[2]['lost']>0
+    before=js('[Lair.state().round,Lair.state().hp]')
+    assert before[0]==3 and before[1]<js('Lair.state().max')
+    assert a.locator('.la-aim').count()==0 and a.locator('.la-ward,.la-mark').count()==0
     a.reload()
     ready(a)
     js("Raid.stats=(o=>R=>({...o(R),attack:200,defense:200,max:400}))(Raid.stats);Lair.ready")
     a.keyboard.press('b')
     assert '전투로 돌아가기' in a.inner_text('#raid')
     act('.major')
-    assert js('[Lair.state().round,Lair.state().parts,S.raid.progress[0]]')==before
-    # 물러나도 준 피해는 남는다.
+    assert js('[Lair.state().round,Lair.state().hp]')==before
+    # 물러나면 다음에는 처음부터 다시 싸운다.
     a.locator('.la-tools button').first.click(); a.locator('.la-tools button').first.click()
     a.wait_for_selector('#raid[open]')
-    assert js('!Lair.mine()&&S.raid.progress[0].lost')==before[2]['lost']
+    assert js('Lair.mine()') is None
     act('.major')
     a.wait_for_selector('#lair[open]')
-    assert js('Lair.state().parts')==before[1] and js('S.raid.progress[0].trips')==2
+    assert js('Lair.state().hp===Lair.state().max') and js('S.raid.progress[0].trips')==2
     for i in range(18):
         if js("Lair.state().stage==='over'"): break
         turn(hit)
-    assert js("Lair.state().end==='win'&&S.raid.progress[0].wins===1&&S.raid.shards>=1&&S.raid.progress[0].lost===0")
+    assert js("Lair.state().end==='win'&&S.raid.progress[0].wins===1&&S.raid.shards>=1")
     a.wait_for_selector('.la-podium')
     a.click('.la-acts .la-big')
     assert '빙하의 집게발' in a.inner_text('#raid')
@@ -91,5 +92,5 @@ with sync_playwright() as p:
     assert js("S.realm.run.key&&S.realm.run.gems===1&&S.realm.run.gold===100&&S.raid.progress[1].wins===0")
     a.wait_for_function("document.querySelector('#realm').innerText.includes('층 주인을 물리쳤어요')")
     assert not errors,errors
-    print('모바일과 PC 배치, 장비, 강화, 새로고침 뒤 이어 싸우기, 남는 피해, 첫 승리와 2단계 개방, 동굴의 층 주인 확인')
+    print('모바일과 PC 배치, 장비, 강화, 새로고침 뒤 이어 싸우기, 한 판에 첫 승리와 2단계 개방, 동굴의 층 주인 확인')
     browser.close()

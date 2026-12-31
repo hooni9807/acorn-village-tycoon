@@ -15,7 +15,6 @@ window.Lair = (() => {
     shared = null, // 방에서 받은 전투 상태
     boss = Math.min(5, D.wins.findIndex((n) => !n) < 0 ? 5 : D.wins.findIndex((n) => !n)),
     menu = '',
-    aim = 0,
     sending = false,
     warning = '',
     drawn = '', // 지금 그려 둔 화면
@@ -77,7 +76,7 @@ window.Lair = (() => {
       if (link) await link.send(move)
       else {
         D.run = rule.reduce(D.run, move, { seat: '0', uid: 'me', size: 1, live: ['0'], now: Date.now() })
-        if (D.run.solo) record(D.run)
+        if (D.run.cave) window.Realm.bruise(D.run.team[0].hp)
         settle(D.run)
       }
       menu = ''
@@ -94,17 +93,13 @@ window.Lair = (() => {
   const start = () => act({ do: 'open', boss, id: code(), seed: crypto.getRandomValues(new Int32Array(1))[0], card: card() })
   const choose = (m, t) => act({ do: 'pick', round: state().round, m, t })
 
-  // 혼자 하는 토벌과 동굴 전투는 한 턴이 끝날 때마다 남은 체력을 적어 둔다.
-  function record(st) {
-    if (st.end === 'win' && !st.cave) return
-    if (st.cave) window.Realm.bruise(st.team[0].hp, st.parts[1])
-    else Raid.scar(S.raid, st.boss - first, st.parts)
-  }
   const solitude = () => {
     alone = true
     link = shared = null
     packed = played = ''
   }
+  // 규칙이 바뀌기 전에 멈춘 전투는 이어 갈 수 없다.
+  if (D.run && !(D.run.hp >= 0)) D.run = null
   // 진행 중인 혼자 하는 전투
   const mine = () => (D.run?.stage === 'fight' ? D.run : null)
   async function enter(i, solo, cave) {
@@ -304,6 +299,7 @@ window.Lair = (() => {
     return land
   }
   const roman = ['첫 번째', '두 번째', '세 번째', '네 번째', '다섯 번째', '마지막']
+  const weakness = (type) => Object.keys(rule.strong).filter((k) => rule.strong[k].includes(type))
   const stage = (i) => (i >= first ? i - first + 1 + '단계' : roman[i] + ' 원정')
   function lobby() {
     const b = bosses[boss],
@@ -352,15 +348,12 @@ window.Lair = (() => {
       el(words, 'small', '', guild ? '이기면 모두에게' : D.wins[boss] ? '이기면 3개' : '첫 승리 5개')
       el(words, 'b', '', guild ? won2(80 + 40 * (boss - first)) + ' · 보호석' : Raid.trophies[boss][1])
       const weak = el(info, 'div', 'la-weak')
-      b.parts.forEach(([name, type]) => {
-        const row = el(weak, 'span')
-        row.append(badge(type))
-        el(row, 'b', '', name)
-        const best = Object.keys(rule.strong).filter((k) => rule.strong[k].includes(type))
-        const list = el(row, 'small', '', '약점 ')
-        best.forEach((k) => list.append(badge(k)))
-        row.ariaLabel = name + ', ' + elements[type][0] + ' 속성, 약점은 ' + best.map((k) => elements[k][0]).join('과 ')
-      })
+      const row = el(weak, 'span')
+      row.append(badge(b.type))
+      el(row, 'b', '', elements[b.type][0] + ' 속성')
+      const list2 = el(row, 'small', '', '약점 ')
+      weakness(b.type).forEach((k) => list2.append(badge(k)))
+      row.ariaLabel = elements[b.type][0] + ' 속성, 약점은 ' + weakness(b.type).map((k) => elements[k][0]).join('과 ')
       if (warning) el(info, 'p', 'la-warn', warning).role = 'status'
       const acts = el(info, 'div', 'la-acts')
       if (!open) el(acts, 'p', 'la-warn', '앞선 보스 ' + bosses[boss - 1].short + '에게 먼저 이겨야 길이 열려요.')
@@ -449,12 +442,12 @@ window.Lair = (() => {
       const info = el(page, 'div', 'la-info')
       if (!won)
         el(info, 'p', 'la-tip', st.cave
-          ? st.end === 'time' ? '층 주인이 숨을 고르러 물러났어요. 준 피해는 그대로 남아요.' : '친구들이 동굴 밖으로 데려다줬어요.'
+          ? '친구들이 동굴 밖으로 데려다줬어요.'
           : st.solo
-          ? '준 피해는 그대로 남아요. 다음 출전에서 이어서 싸워요.'
+          ? '큰 기술이 예고된 턴에는 버티고, 약점 속성으로 때려 보세요. 장비를 강화하면 한결 쉬워요.'
           : !link || Object.keys(st.team).length < 2
           ? '혼자서는 끝까지 이길 수 없어요. 친구 한 명만 더 있으면 힘이 두 배예요!'
-          : st.end === 'time' ? '시간이 다 됐어요. 약점 속성으로 때리고, 응원을 아껴 두세요.' : '모두 쓰러졌어요. 큰 기술이 예고된 턴에는 버티세요.')
+          : '모두 쓰러졌어요. 큰 기술이 예고된 턴에는 버티세요.')
       if (got) {
         const loot = el(info, 'div', 'la-loot')
         const lord = 40 + 12 * (S.realm.run?.floor || 0)
@@ -497,9 +490,9 @@ window.Lair = (() => {
       const acts = el(info, 'div', 'la-acts')
       if (st.solo) {
         const i = st.boss - first
-        if (st.cave) return void button(acts, 'green la-big', st.end === 'down' ? '마을로 돌아가기' : '동굴로 돌아가기', () => panel.close())
+        if (st.cave) return void button(acts, 'green la-big', won ? '동굴로 돌아가기' : '마을로 돌아가기', () => panel.close())
         const { fee } = Raid.status(S.raid, i)
-        if (!won) button(acts, 'green la-big', '이어서 도전 · ' + (fee ? won2(fee) : '무료'), () => { panel.close(); duel(i) || home(i) }, S.gold >= fee)
+        if (!won) button(acts, 'green la-big', '다시 도전 · ' + (fee ? won2(fee) : '무료'), () => { panel.close(); duel(i) || home(i) }, S.gold >= fee)
         button(acts, won ? 'green la-big' : '', won && i < 4 ? '다음 보스 보기' : '토벌대로 돌아가기', () => { panel.close(); home(won && i < 4 ? i + 1 : i) })
         if (won) button(acts, '', '장비 강화하기', () => { panel.close(); home(i, 2) })
         return
@@ -546,7 +539,6 @@ window.Lair = (() => {
     leaving = false
     menu = ''
     const b = bosses[st.boss]
-    aim = b.rest ? 0 : b.parts.length - 1
     panel.replaceChildren()
     ui = { heroes: {}, id: st.id }
     const field = (ui.field = el(panel, 'div', 'la-field'))
@@ -554,21 +546,9 @@ window.Lair = (() => {
     backdrop(ui.cam, st.boss)
     ui.pad = el(ui.cam, 'i', 'la-pad')
     const foe = (ui.foe = el(ui.cam, 'div', 'la-foe'))
-    ui.veil = el(foe, 'i', 'la-veil')
+    el(foe, 'i', 'la-wrath')
     ui.beast = BossArt.sprite(st.boss)
     foe.append(ui.beast)
-    ui.marks = b.parts.map(([name], i) => {
-      const [x, y] = BossArt.spots[st.boss][i]
-      const m = button(foe, 'la-mark', null, () => {
-        aim = i
-        if (!playing && menu !== 'fight' && state()?.stage === 'fight') menu = 'fight'
-        update()
-      })
-      m.style.left = x + '%'
-      m.style.top = y + '%'
-      m.ariaLabel = name + ' 노리기'
-      return m
-    })
     const team = (ui.team = el(ui.cam, 'div', 'la-team size-' + Object.keys(st.team).length))
     for (const [k, p] of Object.entries(st.team)) {
       const h = el(team, 'div', 'la-hero' + (k === seat() ? ' me' : ''))
@@ -593,14 +573,12 @@ window.Lair = (() => {
     const bar = el(box, 'div', 'la-bar foe')
     ui.late = el(bar, 'i', 'late')
     ui.life = el(bar, 'i')
-    ui.parts = el(box, 'div', 'la-parts')
-    ui.pips = b.parts.map(([name, type]) => {
-      const p = el(ui.parts, 'span')
-      p.append(badge(type))
-      p.ariaLabel = name
-      el(el(p, 'span'), 'i')
-      return p
-    })
+    const trait = el(box, 'div', 'la-trait')
+    trait.append(badge(b.type))
+    ui.percent = el(trait, 'b')
+    const weak = el(trait, 'small', '', '약점')
+    weakness(b.type).forEach((k) => weak.append(badge(k)))
+    weak.ariaLabel = '약점은 ' + weakness(b.type).map((k) => elements[k][0]).join('과 ')
     ui.foeState = el(box, 'div', 'la-ails')
     const tools = el(field, 'div', 'la-tools')
     ui.quit = button(tools, '', link ? '접기' : '물러나기', () => {
@@ -647,18 +625,13 @@ window.Lair = (() => {
     ui.command = el(deck, 'div', 'la-command')
   }
   // 체력과 상태를 지금 값으로 맞춘다.
-  function setFoe(parts, st) {
-    const max = st.max,
-      now = parts.reduce((a, b) => a + b, 0)
-    ui.shown = [...parts]
-    ui.life.style.width = ui.late.style.width = (100 * now) / max + '%'
-    ui.life.parentNode.dataset.low = now / max < 0.34
-    st.tops.forEach((top, i) => {
-      const pip = ui.pips[i]
-      pip.querySelector(':scope > span > i').style.width = Math.min(100, (100 * parts[i]) / top) + '%'
-      pip.classList.toggle('gone', parts[i] <= 0)
-      ui.beast.querySelectorAll(`[data-part="${i}"]`).forEach((g) => g.classList.toggle('gone', parts[i] <= 0 && i !== bosses[st.boss].parts.length - 1))
-    })
+  function setFoe(hp, st) {
+    const part = hp / st.max
+    ui.shown = hp
+    ui.life.style.width = ui.late.style.width = 100 * part + '%'
+    ui.life.parentNode.dataset.low = part < 0.34
+    ui.percent.textContent = hp > 0 ? Math.max(1, Math.round(100 * part)) + '%' : '0%'
+    ui.foe.classList.toggle('angry', hp > 0 && part < 0.34)
   }
   function setHero(k, hp) {
     const u = ui.heroes[k]
@@ -681,9 +654,8 @@ window.Lair = (() => {
     }))
   }
   function sync(st) {
-    const b = bosses[st.boss]
-    ui.round.textContent = st.round + ' / ' + rule.turnsOf(st.boss) + '턴'
-    setFoe(st.parts, st)
+    ui.round.textContent = st.round + '턴째'
+    setFoe(st.hp, st)
     for (const [k, p] of Object.entries(st.team)) {
       setHero(k, p.hp)
       const list = Object.keys(ails).filter((x) => p[x] > 0).map((x) => ails[x])
@@ -693,7 +665,10 @@ window.Lair = (() => {
       ui.heroes[k].row.classList.toggle('done', !!st.picks[k] && p.hp > 0)
     }
     const list = []
-    if (st.veil) list.push([{ phys: '힘 막기', magic: '마력 막기', reflect: '가시 반사', shell: '서리 갑각' }[st.veil], '#3b8fd0'])
+    const calm = rule.fury(st.boss) - st.round
+    if (calm <= 0) list.push(['폭주', '#c4203c'])
+    else if (calm <= 3) list.push(['폭주까지 ' + calm + '턴', '#a8432e'])
+    if (rule.ratio(st) < 0.34 && st.hp > 0) list.push(['분노', '#d23f3f'])
     if (st.ban) list.push(['물약 봉인', '#7b4aa0'])
     if (st.burn) list.push(['화상', '#ff7a3d'])
     if (st.slow) list.push(['느려짐', '#5a8ac0'])
@@ -701,12 +676,6 @@ window.Lair = (() => {
     if (st.mark) list.push(['급소 노출', '#d23f58'])
     if (st.shield) list.push(['우리 팀 장막', '#2f9a77'])
     chips(ui.foeState, list)
-    ui.veil.className = 'la-veil ' + (st.veil || '')
-    ui.marks.forEach((m, i) => {
-      m.hidden = !rule.reachable(st, i) || menu !== 'fight'
-      m.classList.toggle('on', i === aim)
-    })
-    if (!rule.reachable(st, aim)) aim = b.parts.findIndex((_, i) => rule.reachable(st, i))
     ui.skip.hidden = true
   }
   // 보스가 이번 턴에 할 일
@@ -726,7 +695,7 @@ window.Lair = (() => {
       mine = p && (!link || p.uid === link.uid)
     const left = Math.ceil((rule.wait - (clock() - st.since)) / 1000)
     const wait = !mine || p.hp <= 0 || !!st.picks[k]
-    const key = JSON.stringify([st.id, st.round, st.picks, menu, aim, sending, warning, p?.hp > 0, S.raid.potions, wait && link ? Math.max(0, left) : 0, link?.live])
+    const key = JSON.stringify([st.id, st.round, st.picks, menu, sending, warning, p?.hp > 0, S.raid.potions, wait && link ? Math.max(0, left) : 0, link?.live])
     if (key === ticking && ui.command.childElementCount) return
     ticking = key
     const refocus = keepFocus(ui.command)
@@ -757,31 +726,19 @@ window.Lair = (() => {
       update()
     })
     if (menu === 'fight') {
-      const target = bosses[st.boss].parts[aim]
-      const line = el(ui.command, 'div', 'la-aim')
-      bosses[st.boss].parts.forEach(([name, type], i) => {
-        if (!rule.reachable(st, i)) return
-        const b = button(line, '', null, () => {
-          aim = i
-          update()
-        })
-        b.append(badge(type), name)
-        b.ariaPressed = String(i === aim)
-      })
-      back(line)
       const grid = el(ui.command, 'div', 'la-moves')
       rule.moves(p).forEach((mv, m) => {
-        const b = button(grid, '', null, () => choose(m, aim), p.pp[m] > 0 && !sending)
+        const b = button(grid, '', null, () => choose(m), p.pp[m] > 0 && !sending)
         b.style.setProperty('--type', elements[mv.type][1])
         b.append(badge(mv.type))
         const t = el(b, 'span')
         el(t, 'b', '', mv.name)
-        const fit = mv.pow ? rule.match(mv.type, target[1]) : 1
-        const shut = mv.pow && st.veil === mv.kind
-        el(t, 'small', shut ? 'bad' : fit > 1 ? 'good' : fit < 1 ? 'bad' : '', shut ? '지금은 막혀요!' : mv.pow ? (fit > 1 ? '약점! ' : st.veil === 'shell' ? '갑각에 절반 · ' : fit < 1 ? '덜 통해요 · ' : '') + (mv.kind === 'phys' ? '힘 ' : '마력 ') + mv.pow + (mv.acc < 100 ? ' · 명중 ' + mv.acc : '') : mv.tip)
+        const fit = mv.pow ? rule.match(mv.type, bosses[st.boss].type) : 1
+el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약점! ' : fit < 1 ? '덜 통해요 · ' : '') + (mv.kind === 'phys' ? '힘 ' : '마력 ') + mv.pow + (mv.acc < 100 ? ' · 명중 ' + mv.acc : '') : mv.tip)
         el(b, 'em', '', p.pp[m] + '/' + mv.pp)
         if (mv.tip) b.title = mv.tip
       })
+      back()
     } else if (menu === 'bag') {
       const uses = Math.min(2 - (p.used || 0), S.raid.potions)
       const b = button(ui.command, 'la-item', null, () => choose('potion'), uses > 0 && !st.ban && !sending)
@@ -867,8 +824,10 @@ window.Lair = (() => {
     }
     return { x, y }
   }
-  const foeAt = (part) => {
-    const [x, y] = BossArt.spots[ui.boss][part] || [50, 50]
+  // 팔다리 번호를 주면 그 자리, 없으면 몸 한가운데
+  const foeAt = (limb) => {
+    const all = BossArt.spots[ui.boss],
+      [x, y] = all[limb] || all.at(-1)
     return spot(ui.foe, x / 100, y / 100)
   }
   const heroAt = (k) => spot(ui.heroes[k].h, 0.5, 0.48)
@@ -1194,16 +1153,13 @@ window.Lair = (() => {
     move(ui.heroes[k].arm, [{ rotate: from + 'deg' }, { rotate: to + 'deg' }, { rotate: '0deg' }], ms * 2.4, 'cubic-bezier(.6,0,.4,1)')
     move(ui.heroes[k].body, [{ transform: 'none' }, { transform: 'rotate(14deg) scale(1.06,.95)' }, { transform: 'none' }], ms * 2, 'ease-out')
   }
-  const foeHurt = (part, power) => {
+  const foeHurt = (power) => {
     const heavy = 5 + 8 * power
     move(ui.beast, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translateX(${heavy}px) rotate(${2 + power}deg)`, filter: 'brightness(2.3) saturate(.5)', offset: 0.2 }, { transform: `translateX(${-heavy / 2}px)`, filter: 'brightness(1)', offset: 0.55 }, { transform: 'none' }], 330)
-    ui.beast.querySelectorAll(`[data-part="${part}"]`).forEach((g) => move(g, [{ transform: 'none' }, { transform: `translate(${heavy}px,-${heavy / 2}px)` }, { transform: 'none' }], 260))
   }
-  function foeBar(part, left, st) {
-    const parts = [...ui.shown],
-      from = ui.late.style.width
-    parts[part] = left
-    setFoe(parts, st)
+  function foeBar(left, st) {
+    const from = ui.late.style.width
+    setFoe(left, st)
     if (!rush) ui.late.animate([{ width: from }, { width: from, offset: 0.4 }, { width: ui.late.style.width }], 650)
   }
   function heroBar(k, hp) {
@@ -1218,20 +1174,20 @@ window.Lair = (() => {
   // 한 번의 공격을 여러 타로 나눠 때려도 합은 규칙이 정한 값과 같다.
   async function connect2(e, st, hits, at) {
     const power = Math.min(2, 0.55 + (e.dmg / st.cap) * 1.1) * (e.eff > 1 ? 1.15 : 1)
-    const start = ui.shown[e.part]
+    const start = ui.shown
     let sum = 0
     for (let i = 0; i < hits; i++) {
       const last = i === hits - 1,
         n = last ? e.dmg - sum : Math.floor(e.dmg / (hits + 1)),
         hard = last ? power : power * 0.5
       sum += n
-      foeHurt(e.part, hard)
+      foeHurt(hard)
       sparks(at.x, at.y, 10 + 12 * hard, tint[e.type][0], 0.8 + hard * 0.4)
       add('star', at.x, at.y, { size: (22 + 14 * hard) * unit(), life: 170, a: rand(0, 3) })
       quake(3 + 6 * hard)
       thud(hard)
       if (n) label(at, '-' + comma(n), e.crit ? '#ff8f5a' : e.eff > 1 ? '#ffe04f' : '#fff', 24 + 11 * hard)
-      foeBar(e.part, last ? e.left : Math.max(0, start - sum), st)
+      foeBar(last ? e.left : Math.max(0, start - sum), st)
       await rest(last ? 90 : 120)
     }
     if (e.crit) flash('#ffb27a', 0.35)
@@ -1251,8 +1207,8 @@ window.Lair = (() => {
     // 두 번째와 네 번째 기술은 이름이 크게 지나간다.
     if (e.m === 1 || e.m === 3) await banner(e.name, name + '의 기술', face(), 'mine', e.type)
     speak(name + '의 ' + e.name + '!')
-    if (e.part == null) return buff(e, st)
-    const at = foeAt(e.part),
+    if (e.dmg == null && !e.miss) return buff(e, st)
+    const at = foeAt(),
       kind = p.kind,
       big = e.m === 1 ? 1.45 : 1
     const miss = async () => {
@@ -1262,13 +1218,6 @@ window.Lair = (() => {
     }
     const land = async (hits) => {
       if (e.miss) return miss()
-      if (e.veil) {
-        add('dome', at.x, at.y, { size: 100 * c, life: 620 })
-        ring(at.x, at.y, 110, '#bfeaff')
-        clang()
-        label(at, '막혔어요!', '#bfeaff', 28)
-        return rest(240)
-      }
       await connect2(e, st, hits, at)
     }
     if (melee[kind] && e.m !== 2) {
@@ -1328,20 +1277,11 @@ window.Lair = (() => {
       u.actor.dataset.pose = ''
     }
     // 결과를 한 줄로 알려 준다.
-    if (e.hurt) await wounded(e, st, '가시에 찔렸어요!')
     if (e.heal) await healed(e)
-    const line = e.broke ? bosses[st.boss].parts[e.part][0] + ' 파괴!' : e.miss ? '빗나갔어요…' : e.shell ? '서리 갑각에 막혀 절반만 통했어요!' : e.veil ? '보스가 막아 냈어요. 다른 힘이 필요해요!' : e.eff > 1 ? '약점을 찔렀어요!' : e.eff < 1 ? '별로 통하지 않았어요…' : e.crit ? '급소에 맞았어요!' : e.fx ? { soften: '보스의 갑옷이 깨졌어요!', slow: '보스가 어지러워해요!', burn: '보스가 불에 데었어요!', drain: '생기를 되찾았어요!' }[e.fx] : ''
-    if (e.broke) {
-      flash('#fff', 0.55)
-      burst(bosses[st.boss].parts[e.part][1], at.x, at.y, 40, 2)
-      ring(at.x, at.y, 190, '#fff')
-      quake(16)
-      thud(2)
-      label(at, '부위 파괴!', '#ffe04f', 36)
-    }
+    const line = e.miss ? '빗나갔어요…' : e.eff > 1 ? '약점을 찔렀어요!' : e.eff < 1 ? '별로 통하지 않았어요…' : e.crit ? '급소에 맞았어요!' : e.fx ? { soften: '보스의 갑옷이 깨졌어요!', slow: '보스가 어지러워해요!', burn: '보스가 불에 데었어요!', drain: '생기를 되찾았어요!' }[e.fx] : ''
     if (line) {
-      speak(line, e.broke || e.eff > 1 ? 'good' : '')
-      await rest(e.broke ? 760 : 430)
+      speak(line, e.eff > 1 ? 'good' : '')
+      await rest(430)
     }
   }
   async function healed(e) {
@@ -1360,7 +1300,7 @@ window.Lair = (() => {
     u.actor.dataset.pose = 'wave'
     const all = ['cheer', 'heal', 'shield'].includes(e.fx) ? Object.keys(st.team).filter((k) => ui.heroes[k].hp > 0) : [e.who]
     if (e.fx === 'mark') {
-      const at = foeAt(bosses[st.boss].parts.length - 1)
+      const at = foeAt()
       ring(at.x, at.y, 120, '#ff5a6e')
       ring(at.x, at.y, 60, '#ff5a6e', 1, 640)
       label(at, '급소 발견!', '#ff9aa8', 28)
@@ -1419,17 +1359,17 @@ window.Lair = (() => {
     }
     speak(subject(b.short) + ' ' + e.name + (has(e.name) ? '을' : '를') + ' 썼어요!', 'bad')
     if (e.t === 'saved') {
-      const at = foeAt(b.parts.length - 1)
+      const at = foeAt()
       ring(at.x, at.y - 60 * unit(), 160, '#fff')
       burst('light', at.x, at.y - 60 * unit(), 50, 2)
       speak('힘을 모아 종말의 별을 깨뜨렸어요!', 'good')
       return rest(900)
     }
     const act = [...b.acts, b.sign].find((a) => a?.name === e.name) || b.rage
-    const node = act.part != null ? ui.beast.querySelector(`[data-part="${act.part}"]`) : null
+    const node = act.limb != null ? ui.beast.querySelector(`[data-part="${act.limb}"]`) : null
     // 웅크렸다가 덮친다. 물리 공격은 직접 달려들고, 마법은 기운을 모은다.
     const goal = targets.length === 1 ? heroAt(targets[0]) : spot(ui.team, 0.6, 0.45)
-    const at = foeAt(act.part ?? b.parts.length - 1)
+    const at = foeAt(act.limb)
     move(ui.foe, [{ transform: 'none' }, { transform: 'scale(1.07,.93) translateX(10px)' }, { transform: 'none' }], 380)
     if (act.kind === 'phys') {
       await rest(240)
@@ -1454,10 +1394,10 @@ window.Lair = (() => {
     }
     await wounded(e, st)
     if (e.suck) {
-      const to = foeAt(e.part)
+      const to = foeAt()
       for (const k of targets) for (let i = 0; i < 9; i++) add('orb', 0, 0, { from: heroAt(k), to, arc: rand(-60, 60), life: rand(320, 620), size: rand(4, 8) * unit(), col: '#ff4a6a' })
       await rest(480)
-      foeBar(e.part, e.left, st)
+      foeBar(e.left, st)
       label(to, '+' + comma(e.suck), '#ff9aae', 26)
       speak('빼앗은 생기로 체력을 되찾았어요!', 'bad')
       await rest(420)
@@ -1468,17 +1408,45 @@ window.Lair = (() => {
       await rest(620)
     }
   }
+  // 체력이 3분의 1 아래로 내려가면 울부짖으며 분노한다.
+  async function wrath(st) {
+    if (rush) return
+    const at = foeAt(),
+      c = unit()
+    speak(subject(bosses[st.boss].short) + ' 분노했어요! 큰 기술을 조심하세요!', 'bad')
+    flash(BossArt.aura[st.boss], 0.5)
+    noise(520, 300, 0.24)
+    move(ui.beast, [{ transform: 'none' }, { transform: 'scale(1.16,1.1)', offset: 0.3 }, { transform: 'scale(1.12) rotate(-3deg)', offset: 0.5 }, { transform: 'scale(1.12) rotate(3deg)', offset: 0.7 }, { transform: 'none' }], 800)
+    for (let i = 0; i < 3; i++) {
+      ring(at.x, at.y, (150 + i * 70) * c, i % 2 ? '#fff' : BossArt.aura[st.boss])
+      quake(8 + i * 3)
+      await rest(150)
+    }
+    burst(bosses[st.boss].type, at.x, at.y, 34, 1.8)
+    await rest(520)
+  }
   async function scene(e, st) {
     const b = bosses[st.boss]
     if (e.who === 'b') {
       if (e.t === 'burn') {
-        const at = foeAt(e.part)
+        const at = foeAt()
         burst('fire', at.x, at.y, 18)
         label(at, '-' + comma(e.dmg), '#ffb27a', 25)
-        foeHurt(e.part, 0.4)
-        foeBar(e.part, e.left, st)
+        foeHurt(0.4)
+        foeBar(e.left, st)
         speak(subject(b.short) + ' 화상으로 아파해요!', 'good')
         return rest(560)
+      }
+      if (e.t === 'fury') {
+        const at = foeAt()
+        await banner('폭주', '너무 오래 끌었어요', BossArt.sprite(st.boss), 'foe', b.type)
+        flash('#ff3a3a', 0.6)
+        ring(at.x, at.y, 320, '#ff5a4a')
+        burst(b.type, at.x, at.y, 50, 2.2)
+        quake(18)
+        thud(2)
+        for (const u of Object.values(ui.heroes)) u.guard = false
+        return wounded(e, st, '폭주한 힘은 막을 수 없어요!')
       }
       if (e.t === 'slow') {
         move(ui.beast, [{ rotate: '0deg' }, { rotate: '5deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], 700)
@@ -1548,7 +1516,7 @@ window.Lair = (() => {
     move(ui.foe, [{ translate: '0 60%', opacity: 0, filter: 'brightness(0)' }, { translate: '0 0', opacity: 1, filter: 'brightness(0)', offset: 0.6 }, { translate: '0 0', filter: 'brightness(1)' }], 1100, 'cubic-bezier(.2,1.1,.4,1)')
     speak('땅이 울리고 있어요…')
     await rest(720)
-    const at = foeAt(b.parts.length - 1)
+    const at = foeAt()
     flash(BossArt.aura[st.boss], 0.7)
     quake(15)
     noise(650, 520, 0.26)
@@ -1567,12 +1535,11 @@ window.Lair = (() => {
     ui.boss = st.boss
     menu = ''
     ticking = ''
-    ui.marks.forEach((m) => (m.hidden = true))
     // 사람이 많을수록 한 장면을 조금 빠르게 넘긴다.
     pace = Math.min(1.8, 1 + Math.max(0, st.log.length - 4) * 0.09)
     const mine = ui
-    if (intro || !ui.shown) {
-      sync(intro ? st : { ...st, parts: ui.shown || st.parts })
+    if (intro || ui.shown == null) {
+      sync(intro ? st : { ...st, hp: ui.shown ?? st.hp })
     }
     ui.command.replaceChildren()
     ui.deck.classList.toggle('acting', !rush)
@@ -1585,12 +1552,14 @@ window.Lair = (() => {
       } else if (!rush)
         for (const e of st.log) {
           if (rush || !panel.open) break
+          const calm = ui.shown / st.max >= 0.34
           await scene(e, st)
+          if (calm && ui.shown > 0 && ui.shown / st.max < 0.34) await wrath(st)
           await rest(110)
         }
       if (!rush && st.stage === 'over' && panel.open) {
         if (st.end === 'win') {
-          const at = foeAt(bosses[st.boss].parts.length - 1)
+          const at = foeAt()
           speak(bosses[st.boss].name + '에게 이겼어요!', 'good')
           for (let i = 0; i < 7; i++) {
             burst(['fire', 'light', 'rock'][i % 3], at.x + rand(-70, 70) * unit(), at.y + rand(-70, 60) * unit(), 22, 1.6)
@@ -1602,7 +1571,7 @@ window.Lair = (() => {
           ui.foe.classList.add('la-fall')
           await rest(1000)
         } else {
-          speak(st.end === 'time' ? '시간이 다 됐어요. 보스가 물러갔어요…' : st.solo ? '기운이 다 빠졌어요…' : '원정대가 모두 쓰러졌어요…', 'bad')
+          speak(st.solo ? '기운이 다 빠졌어요…' : '원정대가 모두 쓰러졌어요…', 'bad')
           await rest(1200)
         }
       }

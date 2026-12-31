@@ -207,7 +207,7 @@
             ".validate": "newData.isString() && newData.val().matches(/^(gather|fight|over)$/)"
           },
           "round": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60 && newData.val() % 1 === 0"
           },
           "hp": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 === 0"

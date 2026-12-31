@@ -12,15 +12,12 @@ function best(st, k) {
   const need = others.find((x) => st.team[x].bomb > 0 || st.team[x].hp <= 0)
   if (need && !cheered) return { m: 'cheer', t: need }
   if (p.hp < p.max * 0.4 && !st.ban && (p.used || 0) < 2) return { m: 'potion' }
-  if (st.veil === 'reflect' || st.plan.some((s) => B.plot(st, s).pow > 90)) return { m: 'guard' }
+  if (st.plan.some((s) => B.plot(st, s).pow > 75 && (s.to === 'all' || s.to === k))) return { m: 'guard' }
   let top
   B.moves(p).forEach((m, i) => {
-    if (p.pp[i] <= 0 || !m.pow || m.kind === st.veil) return
-    st.parts.forEach((_, t) => {
-      if (!B.reachable(st, t)) return
-      const v = Math.min(st.cap, ((p.atk * m.pow) / 50) * B.match(m.type, b.parts[t][1])) * m.acc
-      if (!top || v > top.v) top = { m: i, t, v }
-    })
+    if (p.pp[i] <= 0 || !m.pow) return
+    const v = Math.min(st.cap, ((p.atk * m.pow) / 50) * B.match(m.type, b.type)) * m.acc
+    if (!top || v > top.v) top = { m: i, v }
   })
   return top || { m: 'guard' }
 }
@@ -42,11 +39,11 @@ function game(boss, n, power, seed, own) {
     st = B.reduce(st, { do: 'pick', round: st.round, ...best(st, k) }, who(k))
     most = Math.max(most, before - B.ratio(st))
     const again = B.unpack(B.pack(st))
-    assert.deepEqual(again.parts, st.parts)
+    assert.deepEqual([again.hp, again.max], [st.hp, st.max])
     assert.ok(B.pack(st).data.length < B.limit)
     assert.ok(Object.values(st.team).every((p) => p.hp >= 0 && p.hp <= p.max && Number.isInteger(p.hp)))
   }
-  assert.ok(st.round <= B.turnsOf(boss))
+  assert.ok(st.round < 60, '전투가 끝나지 않음')
   assert.ok(most <= 0.18, '한 턴의 피해가 데이터베이스 한도를 넘음: ' + most)
   return st.end === 'win'
 }
@@ -61,10 +58,10 @@ B.bosses.slice(0, B.guardian).forEach((b, i) => {
   const two = rate(i, 2, 1.4),
     three = rate(i, 3, 1.4),
     six = rate(i, 6, 1.2)
-  assert.ok(two > 0.35 && three > 0.6 && six > 0.5, [b.name, two, three, six].join(' '))
+  assert.ok(two > 0.4 && three > 0.6 && six > 0.5, [b.name, two, three, six].join(' '))
   console.log(b.name, '혼자 0% · 둘', Math.round(two * 100) + '% · 셋', Math.round(three * 100) + '% · 여섯', Math.round(six * 100) + '%')
 })
-// 토벌의 수호자: 여럿이면 둘부터 넉넉히 이기고, 혼자서도 피해를 남겨 가며 이길 수 있다.
+// 토벌의 수호자: 여럿이면 둘부터 넉넉히 이기고, 혼자서도 한 판에 이길 수 있다.
 const Raid = createRequire(import.meta.url)('../public/raid-core.js')
 const alone = [[19, 2, 110], [31, 8, 130], [42, 12, 150], [56, 17, 175], [78, 23, 205]]
 const together = (boss, n, count = 100) => {
@@ -79,31 +76,26 @@ B.bosses.slice(B.guardian).forEach((b, i) => {
   const two = together(boss, 2),
     four = together(boss, 4)
   assert.ok(two > 0.4 && four > 0.75, [b.name, two, four].join(' '))
-  let trips = 0
-  for (let s = 1; s <= 60; s++) {
-    const S = { gold: 1e6, raid: Raid.fresh() },
+  // 혼자서도 추천 장비면 한 판에 끝까지 잡을 수 있다.
+  let wins = 0
+  const count = 120
+  for (let s = 1; s <= count; s++) {
+    const R = Raid.fresh(),
       me = { seat: '0', uid: 'me', size: 1, live: ['0'], now: 0 },
-      [atk, def, max] = alone[i]
-    Raid.give(S.raid, 0)
-    S.raid.weapon = 0
-    S.raid.progress.forEach((p, k) => (p.wins = Number(k < i)))
-    for (;;) {
-      const card = { icon: 0, wear: '010', level: 1, honor: 0, gear: 0, kind: kinds[s % 12], type: types[s % 6], sub: types[(s + 3) % 6], atk, def, max }
-      let st = B.reduce(null, { do: 'open', boss, id: 'x', seed: s * 31 + trips, card, solo: Raid.depart(S, i) }, me)
-      while (st.stage === 'fight') st = B.reduce(st, { do: 'pick', round: st.round, ...best(st, '0') }, me)
-      trips++
-      if (st.end === 'win') break
-      Raid.scar(S.raid, i, st.parts)
-    }
-    Raid.triumph(S, i)
+      [atk, def, max] = alone[i],
+      card = { icon: 0, wear: '010', level: 1, honor: 0, gear: 0, kind: kinds[s % 12], type: types[(s * 5 + (s >> 3)) % 6], sub: types[(s + 3) % 6], atk, def, max }
+    let st = B.reduce(null, { do: 'open', boss, id: 'x', seed: s * 31, card, solo: Raid.status(R, i) }, me)
+    assert.deepEqual([st.solo, st.hp, st.max], [1, Raid.bosses[i].hp, Raid.bosses[i].hp])
+    while (st.stage === 'fight') st = B.reduce(st, { do: 'pick', round: st.round, ...best(st, '0') }, me)
+    wins += st.end === 'win'
   }
-  assert.ok(trips / 60 < 5, b.name + ': 너무 여러 번 출전해야 함 ' + trips / 60)
-  console.log(b.name, '둘', Math.round(two * 100) + '% · 넷', Math.round(four * 100) + '% · 혼자 평균', (trips / 60).toFixed(1) + '번 출전')
+  assert.ok(wins / count > 0.55, b.name + ': 혼자 이기기 너무 어려움 ' + wins / count)
+  console.log(b.name, '혼자', Math.round((100 * wins) / count) + '% · 둘', Math.round(two * 100) + '% · 넷', Math.round(four * 100) + '%')
 })
 // 방에서는 혼자용 수치를 보내도 받지 않는다. 장비 설명은 실제 기술과 같다.
 {
   const card = { icon: 0, wear: '010', level: 1, honor: 0, gear: 0, kind: 'blade', type: 'fire', sub: 'rock', perk: 'wall', atk: 20, def: 5, max: 100 }
-  const st = B.reduce(null, { do: 'open', boss: 6, id: 'q', seed: 1, card, solo: { tops: [1, 1], parts: [1, 1], power: 1 } }, { seat: '0', uid: 'a', size: 2, live: ['0'], now: 0 })
+  const st = B.reduce(null, { do: 'open', boss: 6, id: 'q', seed: 1, card, solo: { max: 1, power: 1 } }, { seat: '0', uid: 'a', size: 2, live: ['0'], now: 0 })
   assert.ok(!st.solo && st.max > 50 && st.stage === 'gather')
   const gear = createRequire(import.meta.url)('../public/gear.js')
   for (const [k, [, skill]] of Object.entries(gear.arms)) assert.equal(skill, B.styles[k][2][3], k)
@@ -120,18 +112,19 @@ stale({ do: 'pick', round: 1, m: 'guard' }, me)
 st = B.reduce(st, { do: 'enter', id: 'q', card }, friend)
 assert.equal(st.stage, 'fight')
 stale({ do: 'pick', round: 2, m: 'guard' }, me)
-// 손이 남아 있으면 몸통을 골라도 손이 대신 맞는다.
-{
-  let next = B.reduce(st, { do: 'pick', round: 1, m: 0, t: 4 }, me)
-  next = B.reduce(next, { do: 'pick', round: 1, m: 0, t: 4 }, friend)
-  assert.equal(next.parts[4], st.parts[4])
+// 끝없이 버티기만 해도 폭주 때문에 전투는 끝난다.
+for (const boss of [0, 6]) {
+  const one = { seat: '0', uid: 'me', size: 1, live: ['0'], now: 0 }
+  let long = B.reduce(null, { do: 'open', boss, id: 'z', seed: 3, card: { ...card, perk: 'wall', atk: 1, def: 99999, max: 99999 }, solo: boss && { max: 500, power: 1 } }, one)
+  while (long.stage === 'fight') long = B.reduce(long, { do: 'pick', round: long.round, m: 'guard' }, one)
+  assert.ok(long.end === 'down' && long.round >= B.fury(boss) && long.round < 60)
 }
 stale({ do: 'pick', round: 1, m: 'guard' }, { ...me, uid: 'c' })
-st = B.reduce(st, { do: 'pick', round: 1, m: 0, t: 0 }, me)
-stale({ do: 'pick', round: 1, m: 0, t: 0 }, me)
+st = B.reduce(st, { do: 'pick', round: 1, m: 0 }, me)
+stale({ do: 'pick', round: 1, m: 0 }, me)
 stale({ do: 'hurry', round: 1 }, me)
 // 고르지 않은 친구가 나가면 바로 이어 간다.
 assert.equal(B.reduce(st, { do: 'hurry', round: 1 }, { ...me, live: ['0'] }).round, 2)
 // 시간이 지나면 고르지 않은 친구를 기다리지 않는다.
 assert.equal(B.reduce(st, { do: 'hurry', round: 1 }, { ...me, now: B.wait + 1 }).round, 2)
-console.log('턴 순서, 부위 잠금, 자리 확인, 자리를 비운 친구 넘기기 확인')
+console.log('턴 순서, 폭주, 자리 확인, 자리를 비운 친구 넘기기 확인')

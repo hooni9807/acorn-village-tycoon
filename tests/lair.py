@@ -34,7 +34,6 @@ with sync_playwright() as pw:
     solo.wait_for_selector(".la-menu")
     solo.click(".m-fight")
     assert solo.locator(".la-moves button").count() == 4
-    assert solo.locator(".la-aim button:not(.la-back)").count() == 4
     solo.click(".la-back")
     solo.click(".m-bag")
     solo.click(".la-item")
@@ -44,7 +43,7 @@ with sync_playwright() as pw:
     solo.keyboard.press("Escape")
     solo.evaluate("Lair.show()")
     solo.wait_for_selector(".la-menu")
-    for n in range(2, 15):
+    for n in range(2, 25):
         if solo.evaluate("Lair.state().stage") == "over":
             break
         if solo.locator(".la-wait").count():
@@ -53,7 +52,7 @@ with sync_playwright() as pw:
         solo.locator(".la-moves button:enabled").first.click()
         solo.wait_for_function(f"Lair.state().stage==='over'||Lair.state().round==={n + 1}")
     solo.wait_for_selector(".la-rank")
-    assert solo.evaluate("Lair.state().end") == "time" and solo.evaluate("S.lair.wins[0]") == 0
+    assert solo.evaluate("Lair.state().end") == "down" and solo.evaluate("S.lair.wins[0]") == 0
     assert solo.evaluate("S.gold") > gold and solo.evaluate("S.lair.paid.length") == 1
     solo.close()
 
@@ -93,7 +92,7 @@ with sync_playwright() as pw:
     b.click(".m-cheer")
     b.click(".la-aim button")
     b.wait_for_function("Lair.state().round===2")
-    for n in range(2, 16):
+    for n in range(2, 25):
         done = False
         for p in (a, b):
             p.wait_for_function(f"Lair.state().stage==='over'||(Lair.state().round>={n}&&!Lair.busy()&&document.querySelector('.la-menu,.la-wait'))", timeout=40000)
@@ -110,7 +109,7 @@ with sync_playwright() as pw:
             break
     for p in (a, b):
         p.wait_for_function("Lair.state().stage==='over'")
-        assert p.evaluate("Lair.state().end") == "win", p.evaluate("JSON.stringify([Lair.state().parts,Lair.state().round])")
+        assert p.evaluate("Lair.state().end") == "win", p.evaluate("JSON.stringify([Lair.state().hp,Lair.state().round])")
         p.wait_for_function("S.lair.wins[0]===1")
         assert p.evaluate("S.raid.materials[Raid.trophies[0][0]]") == 5
         assert p.evaluate("Lair.unlocked(1)")

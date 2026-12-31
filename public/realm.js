@@ -269,19 +269,16 @@ window.Realm = (() => {
     }
     return save(), out
   }
-  // 층 주인과의 전투. 남은 체력은 턴마다 적고, 끝나면 한 번만 정산한다.
+  // 층 주인과의 전투. 내 체력은 턴마다 적고, 끝나면 한 번만 정산한다.
   const lord = () => D.run?.cells.findIndex((c) => c.boss) ?? -1
   function challenge() {
     const r = D.run,
       c = r?.cells[lord()]
     if (!c) return false
-    return window.Lair.cave({ tops: [1, c.max], parts: [0, c.hp], power: Math.round(c.hit * 0.65), hp: r.hp })
+    return window.Lair.cave({ max: c.max, power: Math.round(c.hit * 0.65), hp: r.hp })
   }
-  function bruise(hp, left) {
-    const c = D.run?.cells[lord()]
-    if (!c) return
-    D.run.hp = hp
-    c.hp = Math.max(1, left)
+  function bruise(hp) {
+    if (D.run) D.run.hp = hp
   }
   let told = ''
   function verdict(end) {
@@ -296,8 +293,7 @@ window.Realm = (() => {
       r.shards += r.floor >= deepest ? 1 : 0
       r.cells[i] = { k: '', seen: true }
       told = '층 주인을 물리쳤어요! 열쇠, 달수정, ' + gold + '골드를 얻었어요.'
-    } else if (end === 'down') result = leave(false)
-    else told = '층 주인이 잠시 물러났어요. 준 피해는 남아 있어요.'
+    } else result = leave(false)
   }
   document.querySelector('#lair').addEventListener('close', () => panel.open && mode === 'dungeon' && paint())
   function drink() {

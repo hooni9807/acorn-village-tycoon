@@ -504,49 +504,51 @@
     opacity: 0;
   }
 }
-.la-veil {
-  display: none;
-}
-.la-veil:is(.phys, .magic, .reflect) {
-  --glass: #ffb36b;
+/* 분노한 보스는 뒤에서 기운이 타오른다. */
+.la-wrath {
   position: absolute;
-  z-index: 2;
-  inset: -3% -5%;
-  display: block;
+  inset: -30% -22% -10%;
+  opacity: 0;
+  transition: opacity 0.6s;
   pointer-events: none;
-  border: 4px solid var(--glass);
-  border-radius: 48% 48% 42% 42%;
-  background: radial-gradient(ellipse, transparent 48%, color-mix(in srgb, var(--glass) 44%, transparent));
-  animation: la-pulse 1.2s ease-in-out infinite alternate;
 }
-.la-veil.magic {
-  --glass: #7dc7ff;
-}
-.la-veil.reflect {
-  --glass: #ff6f9c;
-  border-style: dashed;
-}
-.la-foe .la-mark {
+.la-wrath:before,
+.la-wrath:after {
+  content: '';
   position: absolute;
-  z-index: 3;
-  width: 48px;
-  height: 48px;
-  min-height: 0;
-  padding: 0;
-  translate: -50% -50%;
-  border: 4px dotted #fff3c8;
-  border-radius: 50%;
-  background: #3a10205c;
-  box-shadow: none;
+  inset: 0;
+  animation: la-blaze 0.9s ease-in-out infinite alternate;
 }
-.la-foe .la-mark.on {
-  border: 5px solid #ff4a4a;
-  background: radial-gradient(#ff4a4a 0 16%, #ff4a4a2e 18%);
-  animation: la-aim 0.7s ease-in-out infinite alternate;
+.la-wrath:before {
+  background: radial-gradient(closest-side, #fff0a8, #ff9a2e 38%, #ff3d25c7 62%, transparent);
 }
-@keyframes la-aim {
+.la-wrath:after {
+  background: repeating-conic-gradient(from 6deg, #ffe27a00 0 9deg, #ffe27a 15deg, #ffe27a00 22deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, #000 45%, transparent);
+  mask: radial-gradient(closest-side, #000 45%, transparent);
+  animation: la-spin 14s linear infinite;
+}
+@keyframes la-spin {
   to {
-    scale: 1.18;
+    transform: rotate(1turn);
+  }
+}
+.la-foe.angry .la-wrath {
+  opacity: 0.85;
+}
+.la-foe.angry .monster {
+  animation-duration: 0.7s;
+}
+.la-foe.angry > .la-beast {
+  filter: drop-shadow(0 0 9px #ff4a36) saturate(1.25);
+}
+@keyframes la-blaze {
+  from {
+    transform: scale(0.94) rotate(-3deg);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.06) rotate(3deg);
   }
 }
 .la-team {
@@ -720,39 +722,23 @@
 .la-bar[data-low='true'] i:not(.late) {
   background: linear-gradient(#ff8d7a, #cf2e35);
 }
-.la-parts {
-  display: flex;
-  gap: 5px;
-  margin-top: 6px;
-}
-.la-parts > span {
-  flex: 1;
+.la-trait {
   display: flex;
   align-items: center;
-  min-width: 0;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 17px;
+  line-height: 1;
 }
-.la-parts .type-sign {
-  z-index: 1;
-  flex: none;
-  width: 21px;
-  height: 21px;
+.la-trait .type-sign {
+  width: 23px;
+  height: 23px;
 }
-.la-parts > span > span {
-  flex: 1;
-  height: 9px;
-  margin-left: -4px;
-  overflow: hidden;
-  background: #4a3340;
-  border: 1.5px solid #3a2130;
-  border-radius: 0 6px 6px 0;
-}
-.la-parts span i:not(.type-sign) {
-  display: block;
-  height: 100%;
-  background: #f0924a;
-}
-.la-parts .gone {
-  filter: grayscale(1) opacity(0.4);
+.la-trait small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
 .la-foebox .la-ails:not(:empty) {
   margin-top: 6px;
@@ -1087,9 +1073,9 @@
   opacity: 0.75;
 }
 .la-command .la-back {
-  justify-self: start;
-  min-height: 40px;
-  padding: 2px 15px 5px;
+  justify-self: stretch;
+  min-height: 34px;
+  padding: 0 15px 3px;
   font-size: 18px;
 }
 .la-command .la-item {
@@ -1212,47 +1198,18 @@
 @media (prefers-reduced-motion: reduce) {
   .la-land > i,
   .la-beast g,
-  .la-veil,
-  .la-foe .la-mark.on {
+  .la-wrath:before,
+  .la-wrath:after {
     animation: none !important;
   }
 }
-/* 좁은 화면의 싸우기: 노릴 곳과 뒤로를 한 줄에 놓아 전투 장면이 넉넉히 보이게 한다. */
+/* 좁은 화면의 싸우기 */
 @media (max-width: 480px), (max-height: 559px) {
-  .la-aim:has(.la-back) {
-    flex-wrap: nowrap;
-    gap: 5px;
-  }
-  .la-aim:has(.la-back) button {
-    flex: 1 1 0;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
-    min-height: 58px;
-    padding: 3px 2px 5px;
-    font-size: 15px;
-    line-height: 1;
-    white-space: normal;
-    word-break: keep-all;
-  }
-  .la-aim:has(.la-back) .la-back {
-    flex: 0 0 44px;
-    justify-content: center;
-  }
   .la-moves b {
     font-size: 18px;
   }
   .la-moves small {
     font-size: 15px;
-  }
-}
-/* 장면이 낮으면 손과 머리가 붙어 있으니 고른 곳만 표시하고 아래 단추로 고른다. */
-@container (max-height: 460px) {
-  .la-foe .la-mark {
-    pointer-events: none;
-  }
-  .la-foe .la-mark:not(.on) {
-    display: none;
   }
 }
 @container (max-height: 290px) {
@@ -1267,7 +1224,7 @@
     display: none;
   }
 }
-/* 토벌의 수호자: 도트 그림 보스와 결계 */
+/* 토벌의 수호자: 도트 그림 보스 */
 .la-land {
   isolation: isolate;
 }
@@ -1334,53 +1291,8 @@
     transform: translateY(-5%);
   }
 }
-.la-beast .la-ward {
-  position: absolute;
-  inset: 3% 6% 0;
-  border: 3px solid color-mix(in srgb, var(--aura) 70%, #fff);
-  border-radius: 50% 50% 44% 44%;
-  background:
-    linear-gradient(115deg, #ffffff66 8%, transparent 26% 60%, #ffffff33 74%, transparent 84%),
-    radial-gradient(ellipse, transparent 42%, color-mix(in srgb, var(--aura) 62%, transparent));
-  box-shadow: 0 0 18px var(--aura), inset 0 0 22px color-mix(in srgb, var(--aura) 60%, transparent);
-  animation: la-ward 1.6s ease-in-out infinite alternate;
-}
-@keyframes la-ward {
-  to {
-    filter: brightness(1.35);
-  }
-}
-.la-ward > i {
-  position: absolute;
-  width: 11%;
-  aspect-ratio: 0.62;
-  background: linear-gradient(115deg, #fff 30%, var(--aura) 55%, color-mix(in srgb, var(--aura) 60%, #26103a));
-  clip-path: polygon(50% 0, 100% 32%, 78% 100%, 22% 100%, 0 32%);
-}
-.la-ward > i:nth-child(1) { left: -4%; top: 44%; rotate: -14deg; }
-.la-ward > i:nth-child(2) { left: 8%; top: 10%; rotate: -34deg; scale: 0.8; }
-.la-ward > i:nth-child(3) { left: 44%; top: -8%; }
-.la-ward > i:nth-child(4) { right: 8%; top: 10%; rotate: 34deg; scale: 0.8; }
-.la-ward > i:nth-child(5) { right: -4%; top: 44%; rotate: 14deg; }
-.la-ward > i:nth-child(6) { left: 6%; bottom: 2%; rotate: -150deg; scale: 0.7; }
-:is(.la-list, .camp-art) .la-ward {
-  display: none;
-}
-.la-veil.shell {
-  --glass: #c9f4ff;
-  position: absolute;
-  z-index: 2;
-  inset: 0 2%;
-  display: block;
-  pointer-events: none;
-  border: 5px double var(--glass);
-  border-radius: 34% 34% 26% 26%;
-  background: repeating-linear-gradient(62deg, #d9f8ff40 0 9px, transparent 9px 22px), radial-gradient(ellipse, transparent 40%, #a6e6ff80);
-  animation: la-pulse 1.2s ease-in-out infinite alternate;
-}
 @media (prefers-reduced-motion: reduce) {
-  .la-beast.guardian .monster,
-  .la-beast .la-ward {
+  .la-beast.guardian .monster {
     animation: none;
   }
 }

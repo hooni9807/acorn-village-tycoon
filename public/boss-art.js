@@ -1,4 +1,4 @@
-// 원정 보스 그림. 부술 수 있는 부위마다 data-part 묶음으로 나눠 그려, 부서지면 그 부위만 사라진다.
+// 원정 보스 그림. 따로 움직이는 팔다리를 data-part 묶음으로 나눠 그려, 공격할 때 그 부분이 먼저 나선다.
 window.BossArt = (() => {
   const ink = '#2f1a2e'
   const p = (d, fill = 'none', w = 5, extra = '') => `<path d="${d}" fill="${fill}" stroke-width="${w}" ${extra}/>`
@@ -115,7 +115,7 @@ window.BossArt = (() => {
       ${p('M162 214Q122 222 118 190M238 214Q278 222 282 190', 'none', 20)}${p('M162 214Q122 222 118 190M238 214Q278 222 282 190', 'none', 11, 'stroke="#fff3ea"')}<g class="orb">${o(200, 226, 25, 25, '#cdb8ff', 4, 'fill-opacity=".85"')}${p('M200 208L206 220L219 222L209 231L212 244L200 237L188 244L191 231L181 222L194 220Z', '#ffe27a', 2.6)}</g>`)}`
   const draws = [totem, hydra, witch, queen, tyrant, dream]
   const aura = ['#ff7a3d', '#39c6dc', '#e23b5a', '#f06fa0', '#ff9a3c', '#c59bff']
-  // 부위를 눌러 고르거나 피해 숫자를 띄울 자리(%)
+  // 팔다리와 몸(마지막)의 자리(%). 공격이 시작되고 피해 숫자가 뜨는 곳이다.
   const spots = [
     [[14, 24], [86, 24], [13, 82], [87, 82], [50, 58]],
     [[90, 62], [25, 90], [21, 34], [79, 34], [50, 24]],
@@ -124,20 +124,16 @@ window.BossArt = (() => {
     [[15, 79], [85, 79], [50, 50]],
     [[17, 44], [83, 44], [50, 58]],
   ]
-  // 토벌의 수호자는 도트 그림을 쓰고, 첫 번째 부위인 결계만 겹쳐 그린다.
+  // 토벌의 수호자는 도트 그림을 쓴다.
   const guardian = draws.length
   aura.push('#9ee05a', '#7fd8ff', '#ffcf4a', '#c06bff', '#ff7434')
-  for (let i = 0; i < 5; i++) spots.push([[21, 50], [52, 46]])
+  for (let i = 0; i < 5; i++) spots.push([[52, 46]])
   function beast(i) {
     const e = document.createElement('span')
     e.className = 'la-beast guardian beast-' + (guardian + i)
     e.ariaHidden = 'true'
     e.style.setProperty('--aura', aura[guardian + i])
-    const ward = document.createElement('span')
-    ward.className = 'la-ward'
-    ward.dataset.part = 0
-    for (let k = 0; k < 6; k++) ward.append(document.createElement('i'))
-    e.append(Raid.art(i, true), ward)
+    e.append(Raid.art(i, true))
     return e
   }
   const cache = []

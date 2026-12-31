@@ -780,7 +780,7 @@ function drawWaiting(root) {
   } else if (group.topic === 'dungeon')
     el(root, 'small', 'fine', '혼자서는 ' + goal + '개, 함께라면 ' + teamGoal + '개만 모으면 성공해요.')
   if (group.topic === 'boss')
-    el(root, 'small', 'fine', '서로 다른 속성의 무기를 들면 보스의 여러 부위를 노리기 좋아요.')
+    el(root, 'small', 'fine', '보스마다 약한 속성이 달라요. 약점에 맞는 무기를 들면 두 배로 아파해요.')
   if (['hunt', 'boss'].includes(group.topic) && list.some(([, p]) => !p.armed))
     el(
       root,
