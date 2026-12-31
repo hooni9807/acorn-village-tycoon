@@ -253,11 +253,6 @@
   function notice() {
     if (flash) add(body, 'div', 'raid-note', flash).role = 'status'
   }
-  const toVault = (parent, page, label) =>
-    btn(parent, label, () => {
-      panel.close()
-      window.Armory.show(page)
-    }, 'to-vault')
   function shop() {
     const category = add(body, 'div', 'filters')
     ;['무기 5종', '방어구 4종'].forEach((k, j) =>
@@ -326,7 +321,7 @@
         )
       }
     })
-    toVault(body, 'craft', '놀이 재료로 장비 만들기 · 49종')
+    btn(body, '제작소에서 놀이 장비 만들기 · ' + Raid.contents.flatMap((c) => c.ids).length + '종', () => visit(4), 'to-vault')
     add(
       body,
       'small',
@@ -453,54 +448,79 @@
     )
     add(body, 'small', 'foot', '강화 상한 없음 · +3부터 하락 가능 · 보호석은 시도마다 1개 소모')
   }
+  // 제작소의 선반. 수호단 전용 장비와 놀이 재료로 만드는 세트를 한곳에서 고른다.
+  const shelves = () => [{ set: '수호단', ids: Raid.relics }, ...Raid.contents]
+  const craftable = (i) => !R.items[i] && Raid.canCraft(S, i) && S.gold >= Raid.craftCost(i)
+  let slid = 0
+  function pickDesign(id) {
+    design = id
+    flash = ''
+    paint(true)
+  }
+  function finish(i) {
+    commit(gear[i].name + (Raid.worn(R, gear[i].slot) === i ? ' 제작 완료! 바로 착용했어요.' : ' 제작 완료! 창고에 넣었어요.'))
+    Paint.reward(panel.querySelector('.relic-stage .equipment'), '완성')
+  }
   function workshop() {
     const i = design,
       g = gear[i],
       item = R.items[i],
-      equipped = R.weapon === i || R.armor === i
-    const pattern = add(body, 'div', 'patterns')
-    for (const id of Raid.relics) {
-      const b = btn(
-        pattern,
-        '',
-        () => {
-          design = id
-          flash = ''
-          paint()
-        },
-        id === i ? 'active' : '',
-      )
-      b.ariaPressed = String(id === i)
-      b.append(itemArt(id), node('span', '', gear[id].name))
+      equipped = Raid.worn(R, g.slot) === i
+    const all = shelves(),
+      now = all.find((c) => c.ids.includes(i))
+    const ready = all.flatMap((c) => c.ids).filter(craftable)
+    const lead = add(body, 'div', 'forge-lead')
+    add(lead, 'h3', '', '만들 장비 고르기')
+    if (ready.length) btn(lead, '바로 제작 ' + ready.length + '점', () => pickDesign(ready[(ready.indexOf(design) + 1) % ready.length]), 'green').ariaLabel = '지금 만들 수 있는 장비 ' + ready.length + '점 차례로 보기'
+    else add(lead, 'span', '', '재료를 모으면 바로 만들어요')
+    const rail = add(body, 'div', 'forge-sets')
+    for (const c of all) {
+      const on = c === now
+      const b = btn(rail, '', () => !on && pickDesign(c.ids.find(craftable) ?? c.ids.find((k) => !R.items[k]) ?? c.ids[0]), on ? 'active' : '')
+      b.ariaPressed = String(on)
+      b.append(c === all[0] ? emblem('ember') : GearArt.part(c.part?.[0] || 'heart'), node('span', '', c.set))
+      add(b, 'small', '', c.ids.filter((k) => R.items[k]).length + '/' + c.ids.length)
+      if (c.ids.some(craftable)) add(b, 'i', 'ar-new', '!')
     }
-    const hero = add(body, 'div', 'relic-show ' + g.art)
+    rail.scrollLeft = slid
+    const spot = rail.querySelector('.active')
+    if (spot.offsetLeft < rail.scrollLeft || spot.offsetLeft + spot.offsetWidth > rail.scrollLeft + rail.clientWidth) rail.scrollLeft = spot.offsetLeft - rail.offsetLeft - 20
+    slid = rail.scrollLeft
+    rail.onscroll = () => rail.isConnected && (slid = rail.scrollLeft)
+    const pattern = add(body, 'div', 'patterns' + (g.crafted ? ' many' : ''))
+    for (const id of now.ids) {
+      const b = btn(pattern, '', () => pickDesign(id), (id === i ? 'active' : '') + (R.items[id] ? ' own' : ''))
+      b.ariaPressed = String(id === i)
+      b.dataset.gear = id
+      b.append(itemArt(id), node('span', '', gear[id].name))
+      if (R.items[id]) add(b, 'em', '', Raid.worn(R, gear[id].slot) === id ? '착용' : '보유')
+      else if (craftable(id)) add(b, 'i', 'ar-new', '!')
+    }
+    const hero = add(body, 'div', 'relic-show ' + (g.art || 'crafted'))
+    if (g.crafted) {
+      hero.style.setProperty('--tone', g.colors[0])
+      hero.style.setProperty('--aura', g.colors[0])
+    }
     const display = add(hero, 'div', 'relic-stage')
     display.append(itemArt(i))
     const summary = add(hero, 'div', 'relic-copy')
-    add(summary, 'small', '', '제작소 전용  ·  ' + (g.weapon ? '무기' : '방어구'))
+    add(summary, 'small', '', g.crafted ? now.set + ' 세트  ·  ' + Raid.slots[g.slot] : '제작소 전용  ·  ' + (g.weapon ? '무기' : '방어구'))
     add(summary, 'h3', '', item ? equipment(i) : g.name)
-    add(
-      summary,
-      'span',
-      'base-stat',
-      (g.weapon ? '공격 ' : '방어 ') +
-        Raid.attr(i, item?.level || 0) +
-        (g.weapon ? '' : ' · 체력 +' + (20 + 8 * (item?.level || 0))),
-    )
-    add(summary, 'strong', '', g.skill)
-    add(summary, 'small', '', g.tip)
+    add(summary, 'span', 'base-stat', window.Armory.numbers(i).join(' · '))
+    if (g.weapon || !g.crafted) add(summary, 'strong', '', g.skill)
+    add(summary, 'small', '', g.crafted && !g.weapon ? g.story : g.tip)
     notice()
     const title = add(body, 'div', 'pattern-title')
     add(title, 'h3', '', item ? '보유 장비' : '필요 소재')
-    add(title, 'span', '', item ? successLabel(item) : '제작 성공률 100%')
+    add(title, 'span', '', !item ? '제작 성공률 100%' : Raid.forgeable(i) ? successLabel(item) : '강화 없는 장신구')
     const rows = add(body, 'div', 'recipe-supplies')
     for (const [key, n] of Object.entries(g.recipe)) {
-      const material = Raid.materials[key]
+      const title = window.Armory.itemName(key)
       const held = Raid.stock(S, key)
       const row = add(rows, 'div', 'supply' + (held >= n ? ' ready' : ''))
-      row.append(material ? emblem(key) : Art.icon(key))
+      row.append(window.Armory.itemArt(key))
       const text = add(row, 'div', '')
-      add(text, 'span', '', material ? material.name : trailItems[key])
+      add(text, 'span', '', title)
       // 가까운 곳 하나를 추천하고, 다른 곳도 고를 수 있다.
       const places = window.Finder.sources(key),
         near = window.Finder.best(key)
@@ -511,8 +531,8 @@
         const go = add(row, 'div', 'fd-fetch')
         const b = btn(go, near.shut?.() ? '여는 조건 보기' : '얻으러 가기', () => window.Finder.fetch(key, job), 'green')
         b.insertAdjacentHTML('afterbegin', window.Finder.flag)
-        b.ariaLabel = (material ? material.name : trailItems[key]) + ' ' + b.textContent
-        if (places.length > 1) btn(go, '다른 곳', () => window.Finder.ask(key, job)).ariaLabel = (material ? material.name : trailItems[key]) + ' 얻는 다른 곳'
+        b.ariaLabel = title + ' ' + b.textContent
+        if (places.length > 1) btn(go, '다른 곳', () => window.Finder.ask(key, job)).ariaLabel = title + ' 얻는 다른 곳'
       }
       const progress = add(row, 'div', 'recipe-track')
       add(progress, 'i').style.width = Math.min(100, (held / n) * 100) + '%'
@@ -528,37 +548,39 @@
         'green',
         !equipped,
       )
-      btn(controls, '강화소로', () => {
-        forge = i
-        visit(2)
-      })
+      if (Raid.forgeable(i))
+        btn(controls, '강화소로', () => {
+          forge = i
+          visit(2)
+        })
     } else {
       const fee = Raid.craftCost(i)
-      const ready = Raid.canCraft(S, i)
+      const full = Raid.canCraft(S, i)
       cashButton(
         body,
-        '제작하고 착용  ·  ' + gold(fee),
+        (Raid.worn(R, g.slot) < 0 || !g.crafted ? '제작하고 착용  ·  ' : '바로 제작  ·  ') + gold(fee),
         () => {
-          if (!Raid.acquire(S, i, 'craft')) return
-          commit(g.name + ' 제작 완료! 바로 착용했어요.')
-          Paint.reward(panel.querySelector('.relic-stage .equipment'), '완성')
+          if (Raid.acquire(S, i, 'craft')) finish(i)
         },
         fee,
-        ready,
+        full,
         'major make-relic',
       )
       add(
         body,
         'small',
         'craft-help',
-        !ready
+        !full
           ? '얻으러 가기를 누르면 바로 데려다줘요.'
           : S.gold < fee
             ? '제작에 필요한 골드가 부족해요.'
             : '제작 시 위 소재와 골드를 사용해요.',
       )
-      if (ready && S.gold < fee) window.Finder.chips(body, { title: g.name, verb: '제작하러', want: { coin: fee }, back: ['relic', i], gear: i })
+      if (window.Admin?.on?.())
+        btn(body, '운영자 바로 제작', () => Raid.give(R, i) && finish(i), 'to-vault')
+      if (full && S.gold < fee) window.Finder.chips(body, { title: g.name, verb: '제작하러', want: { coin: fee }, back: ['relic', i], gear: i })
     }
+    if (g.crafted) return
     const supply = add(body, 'div', 'material-stock')
     add(supply, 'span', '', '소재함')
     for (const [key, m] of Object.entries(Raid.materials)) {

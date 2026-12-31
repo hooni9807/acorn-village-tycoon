@@ -330,3 +330,110 @@
     animation: none;
   }
 }
+/* 제작소 선반: 세트를 고르면 그 세트의 장비가 아래에 놓인다. */
+.forge-lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+}
+#raid .forge-lead h3 {
+  font-size: 24px;
+}
+#raid .forge-lead span {
+  font-size: 18px;
+  color: #78472c;
+}
+#raid .forge-lead button {
+  font-size: 19px;
+  min-height: 44px;
+}
+.forge-sets {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: 9px 8px 11px 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+#raid .forge-sets button {
+  position: relative;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 1px;
+  width: 88px;
+  padding: 7px 3px 8px;
+  font-size: 18px;
+  white-space: nowrap;
+}
+#raid .forge-sets button > :first-child {
+  width: 38px;
+  height: 38px;
+}
+#raid .forge-sets small {
+  font-size: 16px;
+}
+#raid .forge-sets .active,
+#raid .patterns.many .active {
+  color: var(--ink);
+  background: linear-gradient(#fff0b4, #ffd873);
+  outline: 3px solid #a2632b;
+}
+#raid .patterns.many {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 9px;
+  margin: 8px 0 14px;
+}
+#raid .patterns button {
+  position: relative;
+}
+#raid .patterns.many button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  padding: 8px 5px 10px;
+  font-size: 17px;
+  line-height: 1.1;
+}
+#raid .patterns.many .equipment {
+  width: 56px;
+  height: 56px;
+}
+#raid .patterns.many .own .equipment {
+  filter: saturate(0.85);
+}
+#raid .patterns.many em {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 7px 2px;
+  font-size: 16px;
+  font-style: normal;
+  color: #fff;
+  background: #14695b;
+  border-radius: 9px;
+}
+#raid .patterns:not(.many) em {
+  display: none;
+}
+.relic-show.crafted {
+  --gleam: #ffe9a6;
+  background: radial-gradient(ellipse at 20% 45%, color-mix(in srgb, var(--tone) 62%, #3a2440), #3a2747 52%, #241c37 100%);
+}
+#raid .supply > :first-child {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+/* 재료가 많아도 제작 버튼이 늘 손 닿는 곳에 있다. */
+#raid .make-relic {
+  position: sticky;
+  z-index: 4;
+  bottom: 10px;
+}

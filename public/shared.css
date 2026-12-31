@@ -416,3 +416,45 @@ progress::-moz-progress-bar {
 dialog :is(p, small) {
   text-wrap: balance;
 }
+/* 숫자가 아무리 커져도 창보다 넓어지지 않게 한다. */
+#book {
+  overflow-x: hidden;
+}
+#book > :is(.row, .purse, p, .stamps) {
+  min-width: 0;
+  max-width: 100%;
+}
+#book .row > div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#book .row > button {
+  flex: 0 1 auto;
+  max-width: 46%;
+  word-break: keep-all;
+}
+.purse span {
+  min-width: 0;
+}
+.purse b {
+  white-space: nowrap;
+}
+.gain-all {
+  display: block;
+  margin-top: 1px;
+  font-style: normal;
+  color: #12695a;
+}
+@media (max-width: 400px) {
+  .purse {
+    gap: 5px;
+  }
+  .purse span {
+    padding-inline: 3px;
+    gap: 3px;
+    font-size: 18px;
+  }
+  .purse canvas {
+    width: 22px;
+  }
+}
