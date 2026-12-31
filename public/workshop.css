@@ -431,8 +431,8 @@
   height: auto;
   aspect-ratio: 1;
 }
-/* 재료가 많아도 제작 버튼이 늘 손 닿는 곳에 있다. */
-#raid .make-relic {
+/* 만들 수 있으면 제작 버튼이 늘 손 닿는 곳에 있다. */
+#raid .make-relic:enabled {
   position: sticky;
   z-index: 4;
   bottom: 10px;
