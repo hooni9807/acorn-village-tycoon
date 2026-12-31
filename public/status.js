@@ -151,6 +151,7 @@ window.Status = (() => {
       el(li, 'b', '', value)
     }
     line('한 그루 수확량', Orchard.potential(Orchard.seeds[0], 3) + '개', ['기본 2', S.up[0] && '흙 ' + S.up[0], hasDecor(0) && '화단 1'].filter(Boolean).join(' + '))
+    line('농장 레벨', 'Lv.' + window.Way.level(), '거둔 도토리로 올라요')
     line('성장 시간', Orchard.duration(Orchard.seeds[0]) + '초', ['기본 42초', S.auto && '급수기 −8', rain() && '비 −8'].filter(Boolean).join(' · '))
     line('일하는 밭', v.flow.fields + '/6', '병충해 확률 ' + (Orchard.active() ? 0 : Orchard.risk(Orchard.seeds[0])) + '%')
     line('시간당 도토리', '약 ' + Math.round(v.flow.second * 3600).toLocaleString('ko-KR') + '개')
@@ -184,6 +185,7 @@ window.Status = (() => {
       ['꾸미기', () => Actors.dress()],
       ['장비 보기', () => $('.raid-launch').click()],
       ['업적과 칭호', () => $('#titles').click()],
+      ['모험의 길', () => window.Way.show()],
     ]) {
       const b = el(foot, 'button', '', text)
       b.onclick = () => {

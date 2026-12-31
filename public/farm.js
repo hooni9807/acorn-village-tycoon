@@ -518,6 +518,7 @@ function render() {
   window.Tales?.tick()
   window.Realm?.tick()
   window.Friends?.tick()
+  window.Way?.tick()
   window.Roads?.tick()
 }
 scene()

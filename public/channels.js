@@ -820,6 +820,7 @@ function soloChoices(root) {
     ],
   ]) {
     const b = button(options, '', fn, 'solo-' + key)
+    window.Way.guard(b, key === 'hunt' ? 'ember' : 'crystal')
     b.append(activityIcon(key))
     const label = el(b, 'span', '', title)
     el(label, 'small', '', note)

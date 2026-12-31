@@ -79,7 +79,7 @@
     paint()
   }
   document.addEventListener('keydown', (e) => {
-    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'b') open()
+    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'b' && !$('dialog[open]')) launch.click()
   })
   function visit(a) {
     R.last = null

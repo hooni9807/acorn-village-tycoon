@@ -126,7 +126,7 @@ window.Awards = (() => {
     b.id = 'buy-pass'
     action(body, '', '방제 알바 알아보기', () => {
       panel.close()
-      openPage(7)
+      $('#to-staff').click()
     })
   }
   function drawTitles(body) {

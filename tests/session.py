@@ -7,7 +7,7 @@ def ready(page):
     page.wait_for_selector('main:not([inert])')
 
 
-def login(page, email=None, wait=True):
+def login(page, email=None, wait=True, unlock=True):
     if urlsplit(page.url).hostname not in ('127.0.0.1', 'localhost'):
         raise ValueError('로컬 테스트 주소만 사용하세요.')
     if 'emulator=1' in page.url:
@@ -28,6 +28,9 @@ def login(page, email=None, wait=True):
         page.click('#trial')
     if wait:
         ready(page)
+        if unlock:
+            # 모험의 길은 tests/way.py에서 따로 본다. 다른 검사는 모든 장소를 연 채로 시작한다.
+            page.evaluate('Way.unlock()')
 
 
 def road(page, selector):

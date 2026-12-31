@@ -33,9 +33,9 @@ def names(sheet, bare):
                 found |= set(re.findall(r"\.([a-zA-Z][\w-]*)", part))
     return found
 
-own = {"roads.css", "realm.css", "duel.css"}
+own = {"roads.css", "realm.css", "duel.css", "way.css"}
 others = set().union(*(names(s, False) for s in css if s not in own))
-clash = (names("roads.css", True) | names("realm.css", True) | names("duel.css", True)) & others
+clash = set().union(*(names(s, True) for s in own)) & others
 assert not clash, clash
 print("움직임과 화면 이름이 겹치지 않는 것 확인")
 
@@ -86,6 +86,7 @@ with sync_playwright() as pw:
     screens += [("내 정보", "document.querySelector('#to-status').click()"), ("친구", "document.querySelector('#to-friends').click()"), ("창고", "document.querySelector('#to-rest').click()")]
     screens += [("옷장", "Actors.dress()"), ("재배 수첩", "document.querySelector('#orchard')&&[...document.querySelectorAll('#business button')].find(b=>b.innerText.includes('재배 수첩')).click()"), ("계정", "document.querySelector('#account-open').click()"), ("채널", "document.querySelector('#to-party').click()")]
     screens += [(k, f"Realm.show('{k}')") for k in ("dungeon", "market", "fortune", "spa", "sled")]
+    screens += [("모험의 길", "Way.show()")]
     screens += [("dungeon 1층", "Realm.run()||Realm.descend();Realm.show('dungeon')")]
     sizes = ((360, 640), (412, 780), (844, 390), (1366, 768))
     for width, height in sizes:

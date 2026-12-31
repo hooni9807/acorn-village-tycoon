@@ -411,11 +411,12 @@ window.Roads = (() => {
     const lands = { snow: ['#f3faff', 0.9], crystal: ['#6f8fd6', 0.82], moon: ['#7a55b4', 0.8], ember: ['#8d3f3a', 0.86] }
     for (const [key, [color, alpha]] of Object.entries(lands)) {
       const [x, y] = at(spots[key][3 + side])
+      const asleep = window.Way?.locked(key)
       const tone = document.createElement('canvas')
       tone.width = w
       tone.height = h
       const pen = tone.getContext('2d')
-      pen.shadowColor = color
+      pen.shadowColor = asleep ? '#8f93a3' : color
       pen.shadowBlur = 34
       pen.shadowOffsetX = w * 3
       const toX = x < cx ? -1 : 1,
@@ -461,7 +462,8 @@ window.Roads = (() => {
         return Math.hypot(x - hub[0] - t * (a - hub[0]), y - hub[1] - t * (b - hub[1])) < wide * 1.9 + size * 0.4
       })
       if (tight || onRoad || Math.hypot(x - hub[0], y - hub[1]) < wide * 2.6 + size || props.some((p) => Math.hypot(p.x - x, p.y - y) < size * 1.3)) continue
-      const list = kinds[near(x, y)]
+      const land = near(x, y),
+        list = kinds[land]
       props.push({ x, y, size, img: list[Math.floor(roll() * list.length)] })
     }
     props.sort((a, b) => a.y - b.y)
@@ -757,6 +759,8 @@ window.Roads = (() => {
   }
   door.onclick = enter
   addEventListener('resize', paint)
+  // 새 마을이 열리면 여행 지도의 땅에 색이 돌아온다.
+  addEventListener('way', paint)
   for (const img of [grass, sand, edge, oak]) img.onload = paint
   addEventListener('load', paint)
 
@@ -765,11 +769,11 @@ window.Roads = (() => {
   const badge = door.querySelector('.dot')
   function tick() {
     // 먼 마을의 소식은 여행 마차와 지도의 엽서에 모아 보여 준다.
-    const count = ({ spots }) => Object.entries(spots).filter(([key, [b]]) => key !== 'world' && news(b)).length
+    const count = ({ spots }) => Object.entries(spots).filter(([key, [b]]) => key !== 'world' && !window.Way?.shut(b) && news(b)).length
     const waiting = junctions.map((j, i) => (i === 2 ? 0 : count(j)))
     const afar = waiting.slice(3).reduce((a, b) => a + b, 0)
     const all = waiting[0] + waiting[1] + afar
-    $('#to-world').lastChild.previousSibling.hidden = !afar
+    $('#to-world .dot').hidden = !afar
     Object.values(junctions[2].spots).forEach(([b]) => b.classList.toggle('news', waiting[names.indexOf(b.dataset.road)] > 0))
     badge.hidden = !all
     if (badge.textContent !== String(all)) badge.textContent = all

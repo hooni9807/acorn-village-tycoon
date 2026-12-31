@@ -166,6 +166,7 @@ window.Journal = (() => {
     ;['마을 도전', '마을 꾸미기'].forEach((name, i) => {
       const b = action(tabs, name, () => show(i), current === i ? 'selected' : '')
       b.ariaPressed = String(current === i)
+      if (i) window.Way?.guard(b, 'album')
     })
     if (note) element(panel, 'div', 'status', note).role = 'status'
     if (!current) {
