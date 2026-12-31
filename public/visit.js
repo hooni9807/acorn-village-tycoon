@@ -133,11 +133,18 @@ window.Visit = (() => {
       sending = false
     }
   }
+  // 이름을 정하지 않은 예전 계정도 읽기 좋은 닉네임으로 보여 준다.
+  function polite(farm) {
+    for (const p of [farm.home, ...['guests', 'gifts', 'book'].flatMap((k) => Object.values(farm[k] || {}))]) if (p?.name) p.name = Actors.nick(p.name)
+    return farm
+  }
   const nameOf = (id) => state?.own.guests?.[id]?.name || state?.own.book?.[id]?.name || window.Friends.list().find((f) => f.id === id)?.card?.name || '친구'
   let known = null
   function receive(next) {
     state = next
     const { own, uid } = next
+    polite(own)
+    for (const p of Object.values(next.open || {})) p.name = Actors.nick(p.name)
     if (own.ready) {
       // 손님이 준 물을 지금 자라는 나무에 새긴다.
       const helped = new Map()
@@ -146,15 +153,19 @@ window.Visit = (() => {
           if (S.trees[plot] !== undefined && Orchard.bless(+plot, id, guest)) helped.set(guest, (helped.get(guest) || 0) + 1)
       const here = Object.keys(own.guests || {}).filter((id) => id !== uid)
       const came = known ? here.filter((id) => !known.includes(id)) : []
+      const first = !known
       known = here
       if (helped.size) {
         save()
         const [guest] = helped.keys()
         say(nameOf(guest) + (helped.size > 1 ? ' 외 ' + (helped.size - 1) + '명이' : '님이') + ' 나무에 물을 줬어요! 수확 +' + [...helped.values()].reduce((a, b) => a + b, 0))
-      } else if (came.length) say(nameOf(came[0]) + '님이 농장에 놀러 왔어요!')
+      }
+      if (came.length || (first && here.length)) greeting = { id: came[0] || here[0], until: now() + 25000 }
+      if (came.length && !helped.size) say(nameOf(came[0]) + '님이 농장에 놀러 왔어요!')
     }
     window.Friends.badge()
     chatter()
+    yard()
     paint()
   }
   const fresh = () => Object.values(state?.own.book || {}).filter((b) => b.at > T.seen).length
@@ -374,6 +385,9 @@ window.Visit = (() => {
         n = Math.min(5, by.length)
       const stars = n ? '✦'.repeat(n) : ''
       if (b.children[1].textContent !== stars) b.children[1].textContent = stars
+      // 함께 있는 친구가 물을 주면 내 화면에서도 물방울이 떨어진다.
+      if (b.wet?.id === id && by.some((g) => g !== state.uid && !b.wet.by.includes(g))) drip(b)
+      b.wet = { id, by }
       const text = kind === 'x' ? '잠긴 밭' : !id ? '빈 밭' : own() ? (n ? '수확 +' + n : k === 4 ? '다 자람' : '자라는 중') : by.includes(state.uid) ? '물 줬어요' : '물 주기'
       if (b.lastChild.textContent !== text) b.lastChild.textContent = text
       b.classList.toggle('vi-can', canWater(i) && T.can < cans)
@@ -552,8 +566,8 @@ window.Visit = (() => {
     }
   }
   addEventListener('chat-say', (e) => {
-    const w = trip && walkers.get(e.detail.uid)
-    if (!w) return
+    const w = trip ? walkers.get(e.detail.uid) : porch.get(e.detail.uid)
+    if (!w || !w.node.offsetParent) return
     window.Chat.bubble(w.node, e.detail)
     if (e.detail.uid !== state.uid || e.detail.mark != null) pose(w, 'wave')
     e.preventDefault()
@@ -577,11 +591,12 @@ window.Visit = (() => {
     const list = crowd()
     const there = list.some(([id]) => id === trip.id)
     const guests = list.filter(([id]) => id !== trip.id).length
-    el(words, 'small', '', own() ? (guests ? '손님 ' + guests + '명과 노는 중' : '손님을 기다리는 중') : 'Lv.' + h.level + ' · ' + (there ? '주인과 함께 있어요' : '주인은 쉬는 중이에요'))
+    el(words, 'small', '', own() ? (guests ? '손님 ' + guests + '명과 노는 중' : '손님을 기다리는 중') : 'Lv.' + h.level + ' · ' + (there ? '주인과 함께 있어요' : playing(trip.id) ? '주인은 마을 일을 보는 중이에요' : '주인은 쉬는 중이에요'))
     button(hud, 'vi-exit', own() ? '돌아가기' : '집으로', () => goHome())
     const rest = stage.querySelector('.vi-rest')
     rest.hidden = there
     rest.querySelector('.vi-sign').textContent = h.name
+    rest.classList.toggle('vi-busy', !there && playing(trip.id))
   }
   function drawTable() {
     const table = stage.querySelector('.vi-gifts')
@@ -694,6 +709,148 @@ window.Visit = (() => {
     tool('', Paint.friend(0), '채팅', 0, () => window.Chat.show('farm' + trip.id))
     refocus()
   }
+
+  const playing = (id) => window.Friends.list().some((f) => f.id === id && f.online)
+
+  // ── 손님이 온 우리 농장 화면 ───────────────
+  // 주인이 방문 장면을 열지 않고 농장을 가꾸는 동안에도 서로의 걸음을 실시간으로 본다.
+  const porch = new Map()
+  const lawn = document.createElement('section')
+  lawn.id = 'lawn'
+  lawn.ariaLabel = '놀러 온 친구'
+  main.append(lawn)
+  const invite = document.createElement('button')
+  invite.id = 'to-guest'
+  invite.hidden = true
+  invite.onclick = () => {
+    greeting = null
+    show()
+    connectThen(() => go(state.uid, look()))
+  }
+  main.append(invite)
+  let greeting = null,
+    grid = null,
+    seatMe = null,
+    seatAt = 0,
+    greeted = ''
+  // 농장 장면의 좌표와 화면의 밭 위치를 서로 맞춘다. 좌표가 같으면 두 화면에서 같은 나무 옆에 선다.
+  function measure() {
+    const box = main.getBoundingClientRect()
+    const at = [0, 2, 3].map((i) => fields[i].getBoundingClientRect())
+    if (!at[0].width) return null
+    const x0 = at[0].left + at[0].width / 2 - box.left,
+      x1 = at[1].left + at[1].width / 2 - box.left,
+      y0 = at[0].bottom - box.top,
+      y1 = at[2].bottom - box.top
+    const [vx0, vy0] = plotAt(0),
+      [vx1] = plotAt(2),
+      [, vy1] = plotAt(3)
+    // 밭 위와 아래는 화면마다 길이가 달라, 농장의 끝과 화면의 끝을 맞추고 그 사이를 고르게 나눈다.
+    const farm = [330, vy0, vy1, H - 8],
+      yard = [Math.min(box.height * 0.27, y0 - 20), y0, y1, Math.max(box.height * 0.8, y1 + 20)]
+    return { x0, kx: (x1 - x0) / (vx1 - vx0), ky: (y1 - y0) / (vy1 - vy0), vx0, farm, yard, w: box.width }
+  }
+  const between = (v, from, to) => {
+    const k = v < from[1] ? 0 : v < from[2] ? 1 : 2
+    const part = Math.max(0, Math.min(1, (v - from[k]) / (from[k + 1] - from[k])))
+    return to[k] + part * (to[k + 1] - to[k])
+  }
+  const toScreen = (x, y) => [Math.max(30, Math.min(grid.w - 30, grid.x0 + (x - grid.vx0) * grid.kx)), between(y, grid.farm, grid.yard)]
+  const toFarm = (x, y) => [Math.round(Math.max(50, Math.min(W - 50, grid.vx0 + (x - grid.x0) / grid.kx))), Math.round(between(y, grid.yard, grid.farm))]
+  const outside = () => !main.classList.contains('town') && !main.inert && !document.hidden
+  const guestsHere = () => Object.entries(state?.own.guests || {}).filter(([id, g]) => id !== state.uid && clock() - g.at < 90000)
+  function yard() {
+    const list = guestsHere()
+    const home = outside() && !trip && !busy
+    grid = home && list.length ? measure() : null
+    for (const [id, w] of porch)
+      if (!grid || !list.some(([x]) => x === id)) {
+        w.node.remove()
+        porch.delete(id)
+      }
+    if (grid) for (const [id, g] of list) stroll(id, g)
+    seat(home && list.length > 0 && !!grid)
+    // 어느 화면에 있든 손님을 바로 만나러 갈 수 있다.
+    const open = list.length && !trip && !main.inert && (home || (greeting && now() < greeting.until))
+    if (invite.hidden !== !open) invite.hidden = !open
+    const face = open ? list.find(([id]) => id === greeting?.id) || list[0] : null
+    const key = face ? JSON.stringify([face[0], face[1].name, face[1].icon, face[1].wear, list.length]) : ''
+    if (key && key !== greeted) {
+      invite.replaceChildren()
+      el(invite, 'span', 'vi-face').append(Actors.sprite({ icon: face[1].icon, wear: face[1].wear }))
+      el(invite, 'b', '', '만나기')
+      if (list.length > 1) el(invite, 'span', 'dot', list.length)
+      invite.ariaLabel = invite.title = face[1].name + (list.length > 1 ? '님 외 ' + (list.length - 1) + '명이' : '님이') + ' 놀러 왔어요. 만나러 가기'
+    }
+    greeted = key
+  }
+  function stroll(id, g) {
+    const [x, y] = toScreen(g.x, g.y)
+    let w = porch.get(id)
+    if (!w) {
+      const node = el(lawn, 'div', 'lawn-guest')
+      const actor = Actors.sprite(g)
+      node.append(actor)
+      el(node, 'small', '', g.name)
+      w = { node, actor, x, y, step: g.step, look: g.icon + g.wear, from: [x, y], t0: 0, t1: 0 }
+      porch.set(id, w)
+      place(w, x, y, 0)
+      return
+    }
+    if (w.look !== g.icon + g.wear) {
+      w.look = g.icon + g.wear
+      const next = Actors.sprite(g)
+      w.actor.replaceWith(next)
+      w.actor = next
+    }
+    if (w.node.lastChild.className !== 'ch-bubble' && w.node.querySelector('small').textContent !== g.name) w.node.querySelector('small').textContent = g.name
+    const moved = w.step !== g.step
+    if (!moved && Math.hypot(w.x - x, w.y - y) < 2) return
+    w.step = g.step
+    // 걷던 중에 새 도착점이 오면 지금 있는 자리에서 이어 걷는다.
+    const part = w.t1 > w.t0 ? Math.min(1, (performance.now() - w.t0) / (w.t1 - w.t0)) : 1
+    const px = w.from[0] + (w.x - w.from[0]) * part,
+      py = w.from[1] + (w.y - w.from[1]) * part
+    const far = Math.hypot((x - px) / grid.kx, (y - py) / grid.ky)
+    const ms = still() || far < 3 ? 0 : (far / 330) * 1000
+    place(w, x, y, ms, px, py)
+    if (ms) Actors.walk(w.actor, x - px, y - py, ms)
+    clearTimeout(w.after)
+    if (moved && g.act !== 'walk') w.after = setTimeout(() => pose(w, g.act), ms)
+  }
+  function place(w, x, y, ms, px = x, py = y) {
+    Object.assign(w, { x, y, from: [px, py], t0: performance.now(), t1: performance.now() + ms })
+    w.node.style.transitionDuration = ms + 'ms'
+    w.node.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`
+    w.node.style.zIndex = Math.round(y)
+  }
+  // 내 자리도 손님 화면에 올린다. 도착점만 보내고 걸음은 상대 화면이 같은 빠르기로 잇는다.
+  function seat(on, act) {
+    if (!api?.host) return
+    if (!on) {
+      if (seatMe) api.host(null).catch(() => {})
+      seatMe = null
+      return
+    }
+    const [px, py] = Actors.place()
+    const size = $('#my-actor').offsetHeight || 80
+    const [x, y] = toFarm((px * innerWidth) / 100, (py * innerHeight) / 100 + size / 2)
+    const next = { ...look(), x, y, say: 0 }
+    const same = seatMe && Object.keys(next).every((k) => k === 'x' || k === 'y' ? Math.abs(next[k] - seatMe[k]) < 4 : next[k] === seatMe[k])
+    if (same && !act && now() - seatAt < 25000) return
+    seatMe = { ...next, act: act || (same ? 'idle' : 'walk'), step: ((seatMe?.step ?? Math.floor(Math.random() * 9e5)) + 1) % 1000000 }
+    seatAt = now()
+    api.host(seatMe).catch(() => {})
+  }
+  addEventListener('actor-move', () => grid && seat(true))
+  addEventListener('actor-work', (e) => {
+    if (!grid || !['water', 'gather', 'plant', 'fish'].includes(e.detail)) return
+    // 나무 옆까지 걸어간 뒤에 동작이 보이도록 걸음을 먼저 알린다.
+    seat(true)
+    setTimeout(() => grid && seat(true, e.detail), 90)
+  })
+  addEventListener('resize', () => grid && yard())
+  addEventListener('village-move', () => setTimeout(yard))
 
   // ── 어디로 갈지 고르는 화면 ────────────────
   async function lookAround() {
@@ -822,7 +979,7 @@ window.Visit = (() => {
           if (!next.home) return lost(mark)
           if (next.guests?.[state.uid]) mark.missing = 0
           else mark.missing ||= now()
-          data = next
+          data = polite(next)
           first()
           if (trip) paint()
         },
@@ -887,7 +1044,7 @@ window.Visit = (() => {
     people()
     plots()
     chatter()
-    const sig = JSON.stringify([data.home.name, data.home.lots, data.home.gate, crowd().map(([id, g]) => [id, g.name, g.icon, g.wear]), data.gifts, data.book, tray, T, busy, tray === 'gift' && Object.keys(goods).map(stock)])
+    const sig = JSON.stringify([data.home.name, data.home.lots, data.home.gate, crowd().map(([id, g]) => [id, g.name, g.icon, g.wear]), playing(trip.id), data.gifts, data.book, tray, T, busy, tray === 'gift' && Object.keys(goods).map(stock)])
     if (sig === signature) return
     signature = sig
     drawHud()
@@ -921,6 +1078,7 @@ window.Visit = (() => {
   function tick() {
     if (!window.villageAccount.paused && !main.inert && !api && window.Friends.me() && now() > retry) connect()
     announce()
+    if (api) yard()
     if (panel.open && !trip && api) {
       api.browse(true)
       // 친구가 문을 열거나 닫으면 목록에도 곧 나타난다.
@@ -942,7 +1100,7 @@ window.Visit = (() => {
       else delete b.dataset.gift
     })
   }
-  return { show, go: (id, card) => (show(), connectThen(() => go(id, card))), tick: () => (shine(), tick()), news, active: () => !!trip, fruitOf, where: () => trip?.id, leave: async () => trip && api.leave() }
+  return { show, go: (id, card) => (show(), connectThen(() => go(id, card))), tick: () => (shine(), tick()), news, active: () => !!trip, fruitOf, where: () => trip?.id, leave: async () => (trip ? api.leave() : api?.host?.(null)) }
   function connectThen(f) {
     if (api && state) return f()
     const timer = setInterval(() => {

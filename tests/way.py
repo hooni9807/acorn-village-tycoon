@@ -40,14 +40,16 @@ with sync_playwright() as pw:
     assert "직원 사무소" in page.locator("#to-way").inner_text() and "농장 Lv.1 / 2" in page.locator("#to-way").inner_text()
 
     # 잠긴 장소에는 자물쇠와 조건이 붙고, 새 소식 수에는 들어가지 않는다.
-    js("Roads.enter()")
-    assert "농장 Lv.1 / 4" in page.locator("#port-launch").inner_text() and "납품 0 / 5건" in page.locator("#port-launch").inner_text()
-    assert page.locator("#port-launch .way-veil").is_visible() and not page.locator("#to-rest .way-veil").is_visible()
+    js("Minimap.show('port')")
+    card = page.locator("[data-go=port]")
+    assert "농장 Lv.1 / 4" in card.inner_text() and "납품 0 / 5건" in card.inner_text()
+    assert card.locator(".way-lock").is_visible() and not page.locator("[data-go=rest] .way-lock").count()
+    page.keyboard.press("Escape")
     js("S.tales.last='';render()")
     assert "tales" not in js("[...document.querySelectorAll('#roads .spot:not(.shut)')].map(b=>b.dataset.road)")
     # 어떤 방법으로 눌러도 열리지 않고 무엇을 하면 되는지 알려 준다.
     ways = [("별빛 항구", "document.querySelector('#port-launch').click()"), ("용바위 마을", "document.querySelector('.raid-launch').click()"),
-            ("용바위 마을", "document.querySelector('#to-smith').click()"), ("수정골", "document.querySelector('#to-world').click()"),
+            ("용바위 마을", "document.querySelector('#to-smith').click()"), ("수정골", "document.querySelector('#to-mine').click()"),
             ("수정골", "document.querySelector('#to-dungeon').click()"), ("달빛 마을", "document.querySelector('#to-market').click()"),
             ("눈꽃 마을", "document.querySelector('#to-spa').click()"), ("직원 사무소", "document.querySelector('#to-staff').click()")]
     for name, code in ways:
@@ -71,10 +73,11 @@ with sync_playwright() as pw:
         page.click("#gate .way-close")
     page.keyboard.press("Escape")
     # 할 일이 잠긴 곳에 있으면 그곳을 여는 일부터 안내한다.
-    page.click("[data-road=world]")
+    js("Minimap.show('crystal')")
+    page.click(".mm-v-crystal .mm-open")
     assert page.locator("#gate .green").inner_text() == "농장으로 가기"
     page.click("#gate .green")
-    assert js("!view&&!Roads.open()") and not page.locator("dialog[open]").count()
+    assert js("!view") and not page.locator("dialog[open]").count()
     print("잠긴 장소 표시와 조건, 단축키와 바로가기 14가지의 우회 차단 확인")
 
     # 실제 수확으로 농장 레벨이 오르고 첫 길이 열린다.
@@ -107,7 +110,8 @@ with sync_playwright() as pw:
     page.click("#to-status")
     page.get_by_role("button", name="모험의 길").click()
     page.get_by_role("button", name="눈꽃 마을 가 보기").click()
-    assert js("Roads.place()") == 2 and page.locator("#go-snow.glow").count()
+    assert page.locator("[data-tab=snow]").get_attribute("aria-selected") == "true" and page.locator(".mm-v-snow [data-go=spa]").is_enabled()
+    page.keyboard.press("Escape")
     print("열한 단계의 순서, 새 길 알림, 다시 잠기지 않음, 바로 가기 확인")
 
     # 이 기능이 생기기 전 저장: 다니던 곳은 열려 있고, 안 가 본 곳만 조건이 붙는다.
@@ -134,15 +138,15 @@ with sync_playwright() as pw:
     js = page.evaluate
     for width, height in ((320, 568), (360, 640), (375, 667), (390, 844), (430, 932), (768, 1024), (844, 390), (1024, 768), (1366, 768), (1920, 1080)):
         page.set_viewport_size(dict(width=width, height=height))
-        for n, code in enumerate(["moveTo(false)", "moveTo(true)"] + [f"Roads.enter();Roads.show({i})" for i in range(3)]):
+        for n, code in enumerate(["moveTo(false)", "moveTo(true)"]):
             js(code)
             page.wait_for_timeout(120)
             clash = js("""()=>{const box=e=>e.getBoundingClientRect(),hit=(a,b)=>a.left<b.right-3&&b.left<a.right-3&&a.top<b.bottom-3&&b.top<a.bottom-3
               const seen=s=>[...document.querySelectorAll(s)].filter(e=>e.offsetParent)
-              const all=seen('.spots:not([hidden]) .spot-sign,#to-way,.quests button,aside button,footer,nav .badge,.tools button,#day,.road-tabs,.plot>:last-child,.lot>:last-child')
+              const all=seen('#to-way,.quests button,aside button,footer,nav .badge,.tools button,#day,.plot>:last-child,.lot>:last-child')
               const out=[];all.forEach((e,i)=>{const a=box(e);if(a.left<0||a.right>innerWidth+1||a.top<0||a.bottom>innerHeight+1)out.push((e.id||e.innerText)+' 밖')
                 for(const o of all.slice(i+1))if(!e.contains(o)&&!o.contains(e)&&hit(a,box(o)))out.push((e.id||e.innerText)+' × '+(o.id||o.innerText))})
-              for(const e of seen('.spot-needs small,#to-way b'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')out.push(e.innerText+' 넘침')
+              for(const e of seen('#to-way b'))if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')out.push(e.innerText+' 넘침')
               return out}""")
             assert not clash, (width, height, n, clash)
         for code in ("Way.show()", "document.querySelector('#gate').close();document.querySelector('#port-launch').click()"):
@@ -163,7 +167,7 @@ with sync_playwright() as pw:
         page.wait_for_timeout(260)
     page.wait_for_function("getComputedStyle(document.querySelector('.opened .way-medal>.way-lock')).visibility==='hidden'")
     page.click("#gate .green")
-    assert page.evaluate("Roads.place()") == 1
+    assert page.locator("[data-tab=alley]").get_attribute("aria-selected") == "true" and page.locator("[data-go=staff].mm-glow").count()
     assert not errors, errors
     browser.close()
 print("화면 크기 10종에서 겹침과 넘침 없음, 자물쇠가 풀리는 장면 확인")

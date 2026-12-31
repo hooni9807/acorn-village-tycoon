@@ -678,7 +678,7 @@ window.Story = (() => {
     if (S.gold > purse && !has('farm')) T.earned += S.gold - purse
     purse = S.gold
     if (panel.open && mode === 'book' && seen !== mark()) draw()
-    if (main.inert || window.villageAccount.paused || document.querySelector('dialog[open], .journey') || document.querySelector('#roads .going')) return
+    if (main.inert || window.villageAccount.paused || document.querySelector('dialog[open], .journey')) return
     if (!T.seen) return opening()
     if (saved() && !T.end) return finale()
     // 새 마을에는 이야기가 저절로 이어지고, 예전 마을은 이야기책에서 고른다.

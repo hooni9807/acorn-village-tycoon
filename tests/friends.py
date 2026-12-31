@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     a.click(".rename")
     a.fill("#friend-name", "숲속토리")
     a.press("#friend-name", "Enter")
-    message(a, "이름을 바꿨어요")
+    message(a, "‘숲속토리’ 이름으로")
     ask(a, code(b).lower())
     message(a, "요청을 보냈어요")
     a.wait_for_selector(".pal.waiting")

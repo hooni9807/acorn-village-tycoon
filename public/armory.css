@@ -811,44 +811,6 @@ main #to-vault {
   object-fit: contain;
   aspect-ratio: auto;
 }
-.admin-gear {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 7px;
-}
-.admin-gear[hidden] {
-  display: none;
-}
-#admin .admin-item {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  min-width: 0;
-  padding: 6px 4px 8px;
-  font-size: 17px;
-  line-height: 1.05;
-  word-break: keep-all;
-}
-#admin .admin-item .equipment {
-  width: 44px;
-  filter: grayscale(0.8) opacity(0.6);
-}
-#admin .admin-item.won {
-  background: #e8f6cf;
-  border-color: #6f9f47;
-}
-#admin .admin-item.won .equipment {
-  filter: none;
-}
-#admin .admin-item.changed {
-  outline: 3px solid #e0a020;
-}
-.admin-gear .admin-all {
-  grid-column: 1 / -1;
-}
-.admin-shelves {
-  flex-wrap: wrap;
-}
 /* 낮은 세로 화면은 다음 목표 표시줄까지 한 줄에 놓이므로 그림만 남긴다. */
 @media (max-height: 720px) and (max-aspect-ratio: 6/5) {
   #to-status .chip-text,

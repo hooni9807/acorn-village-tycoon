@@ -131,7 +131,7 @@ export async function admin() {
   }
 }
 // 친구는 요청을 받은 사람이 수락해야 맺어지고, 맺은 뒤에만 서로의 접속 상태를 읽을 수 있다.
-export async function friends(notify, seed) {
+export async function friends(notify, seed, nick = (name) => name) {
   const uid = auth?.currentUser?.uid
   if (!uid) throw Error('LOGIN_REQUIRED')
   const at = (path) => ref(db, path)
@@ -140,12 +140,14 @@ export async function friends(notify, seed) {
   let stopped = false,
     session
   const publish = () => !stopped && notify(state)
+  // 이름을 정하지 않은 예전 계정도 읽기 좋은 닉네임으로 보여 준다.
+  const named = (card) => card && { ...card, name: nick(card.name) }
   const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
   const cardPath = 'friendCards/' + uid
   state.me = (await get(at(cardPath))).val()
   for (let n = 0; !state.me && n < 5; n++) {
     const code = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => alphabet[b % 32]).join('')
-    const card = { ...seed, code, name: '숲지기 ' + code.slice(0, 4) }
+    const card = { ...seed, code, name: nick('숲지기 ' + code.slice(0, 4)) }
     try {
       await update(at('/'), { [cardPath]: card, ['friendCodes/' + code]: uid })
       state.me = card
@@ -181,7 +183,7 @@ export async function friends(notify, seed) {
       onValue(
         at('friendCards/' + peer),
         (snap) => {
-          entry.card = snap.val()
+          entry.card = named(snap.val())
           publish()
         },
         lost,
@@ -217,6 +219,7 @@ export async function friends(notify, seed) {
   ])
     onValue(at(path + uid), (snap) => {
       state[key] = snap.val() || {}
+      if (key === 'requests') for (const card of Object.values(state[key])) card.name = nick(card.name)
       publish()
     })
   const online = () => {
@@ -337,7 +340,9 @@ export async function farms(notify) {
   const at = (path) => ref(db, path)
   const state = { uid, own: {}, open: {}, connected: false, offset: 0 }
   const publish = () => notify(state)
-  let trip = null
+  let trip = null,
+    hosting = null,
+    left = Promise.resolve()
   onValue(at('.info/serverTimeOffset'), (snap) => {
     state.offset = snap.val() || 0
   })
@@ -345,6 +350,7 @@ export async function farms(notify) {
     state.connected = !!snap.val()
     publish()
     // 끊긴 사이 서버가 지운 내 자리를 다시 만든다.
+    hosting = null
     if (state.connected && trip?.me) {
       const last = trip
       await onDisconnect(last.seat).remove().catch(() => {})
@@ -366,7 +372,8 @@ export async function farms(notify) {
     if (!trip) throw Error('CLOSED')
     return 'farms/' + trip.host + '/'
   }
-  async function leave() {
+  const leave = () => (left = depart())
+  async function depart() {
     const last = trip
     if (!last) return
     trip = null
@@ -376,7 +383,24 @@ export async function farms(notify) {
     await remove(last.seat).catch(() => {})
     await onDisconnect(last.seat).cancel()
   }
+  // 손님이 와 있는 동안 주인이 자기 농장 화면에 있으면 그 자리도 함께 올려 서로 보이게 한다.
+  const porch = at('farms/' + uid + '/guests/' + uid)
+  async function stand(me) {
+    if (!state.connected || trip) return
+    if (!me) {
+      if (!hosting) return
+      hosting = null
+      await remove(porch).catch(() => {})
+      return onDisconnect(porch).cancel()
+    }
+    const first = !hosting
+    hosting = me
+    await left.catch(() => {})
+    if (first) await onDisconnect(porch).remove()
+    if (hosting === me && !trip) await set(porch, { ...me, at: serverTimestamp() })
+  }
   return {
+    host: stand,
     // 문을 모두에게 연 농장만 목록에 올리고, 문을 닫으면 함께 지운다.
     async home(home) {
       online()
@@ -404,6 +428,7 @@ export async function farms(notify) {
     async enter(host, me, receive, lost) {
       online()
       await leave()
+      await stand(null)
       const farm = (await get(at('farms/' + host)).catch(() => null))?.val()
       if (!farm?.home || (host !== uid && !farm.home.gate)) throw Error('CLOSED')
       const crowd = Object.entries(farm.guests || {}).filter(

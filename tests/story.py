@@ -210,7 +210,7 @@ with sync_playwright() as pw:
             js(shut)
             for k in range(3):
                 js(f"S.story.done=Story.chapters.slice(0,{k * 4}).map(c=>c.key);S.story.met=Story.chapters[{k * 4}].key;S.story.peak=[];render()")
-                for go in ("moveTo(false)", "Roads.enter()"):
+                for go in ("moveTo(false)", "moveTo(true)"):
                     js(go)
                     look(f"표시줄 {k} {go}")
         assert not bad, bad[:40]

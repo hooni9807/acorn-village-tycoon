@@ -38,9 +38,9 @@ window.Finder = (() => {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close())
   }
   const spot = (key) => {
-    for (const [area, { spots }] of Roads.junctions.entries()) if (area !== 2 && spots[key]) return { area, b: spots[key][0], name: spots[key][1] }
+    for (const [area, { spots }] of Roads.junctions.entries()) if (spots[key]) return { area, b: spots[key][0], name: spots[key][1] }
   }
-  // 갈림길에 있는 곳: 닫힌 길이면 해금 조건을 보여 준다.
+  // 지도에 있는 곳: 닫힌 길이면 해금 조건을 보여 준다.
   const road = (key, title, arrive) => {
     const at = spot(key)
     return {
@@ -153,6 +153,7 @@ window.Finder = (() => {
     relic: (i) => Raid.room(4, { design: i }),
     gear: (i) => Raid.room(1, { tab: Raid.gear[i]?.weapon ? 0 : 1 }),
     supply: () => Raid.room(3),
+    store: (page) => window.Store.show(page),
     craft: (i) => window.Armory.show('craft', i),
     trail: (i) => window.openTrail(i),
     decor: () => $('#to-album').click(),

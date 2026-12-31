@@ -2,11 +2,11 @@
 window.Admin = (() => {
   if (window.villageAccount.preview) return { stop() {}, on: () => false }
   const panel = $('#admin')
-  const { limits, lists } = window.Records
+  const { limits, lists, counts, bag, spread } = window.Records
   const steps = (names) => names.map((name, i) => [i, name])
   const level = (max, first = '강화 전') => steps([first, ...Array.from({ length: max }, (_, i) => i + 1 + '단계')])
   // [칸 이름, 화면 이름, 고를 값 또는 더하기 버튼]
-  const groups = [
+  const wealth = [
     [
       '재화',
       [
@@ -15,9 +15,8 @@ window.Admin = (() => {
         ['쿠키', '쿠키', null, [10, 100]],
       ],
     ],
-    ['칭호', [['칭호', '대표 칭호', steps(['칭호 없음', ...window.Awards.titles])]]],
     [
-      '강화',
+      '마을 시설',
       [
         ['비옥한흙', '비옥한 흙', level(3)],
         ['화덕', '화덕', level(3)],
@@ -27,16 +26,19 @@ window.Admin = (() => {
       ],
     ],
     [
-      '토벌과 기록',
+      '누적 기록',
       [
-        ['물약', '물약', null, [1, 10]],
-        ['보호석', '보호석', null, [1, 10]],
         ['누적수확', '누적 수확'],
         ['누적납품', '누적 납품'],
         ['만족한손님', '만족한 손님'],
       ],
     ],
   ]
+  const tools = [
+    ['물약', '산딸기 물약', null, [1, 10]],
+    ['보호석', '보호석', null, [1, 10]],
+  ]
+  const honor = ['칭호', '대표 칭호', steps(['칭호 없음', ...window.Awards.titles])]
   let api,
     stopped = false,
     players = null,
@@ -44,6 +46,7 @@ window.Admin = (() => {
     query = '',
     draft = {},
     marks = {},
+    nums = {},
     hint = '',
     sent = false,
     busy = false,
@@ -52,6 +55,9 @@ window.Admin = (() => {
     toggles = [],
     shelf = 0,
     rack = 0,
+    tab = 0,
+    each = 10,
+    dials = [],
     view = {}
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
@@ -64,11 +70,41 @@ window.Admin = (() => {
   const saved = (key) => players?.[chosen]?.수정?.[key] ?? 0
   const pending = (id) => {
     const { 수정: edit = {}, 확인: seen = {} } = players?.[id] || {}
-    return [...Object.keys(limits), ...Object.keys(lists)].some((key) => edit[key] !== seen[key])
+    return [...Object.keys(limits), ...Object.keys(lists), ...Object.keys(counts)].some((key) => edit[key] !== seen[key])
   }
   // marks에는 '목록 이름:번호'마다 새로 고른 값만 담아, 그사이 달성한 것을 덮지 않는다.
   const savedBits = (key) => String(players?.[chosen]?.수정?.[key] || '').padEnd(lists[key], '0')
   const isOn = (key, id) => marks[key + ':' + id] ?? savedBits(key)[id - 1] === '1'
+  // nums에는 '목록 이름:자리'마다 새로 적은 수를 담는다. 강화 단계는 가진 장비에만 있다.
+  const savedNum = (key, i) => spread(players?.[chosen]?.수정?.[key], counts[key].size)[i]
+  const has = (key, i) => key !== '강화목록' || isOn('장비목록', i + 1)
+  const numOf = (key, i) => {
+    if (!has(key, i)) return 0
+    const text = nums[key + ':' + i]
+    if (text == null) return savedNum(key, i)
+    const plain = String(text).replace(/[,\s]/g, '')
+    return /^\d+$/.test(plain) && Number(plain) <= counts[key].max ? Number(plain) : NaN
+  }
+  // 상대의 게임이 이 칸을 아직 모르면(예전 버전이면) 고치지 않는다.
+  const known = (key) => players?.[chosen]?.확인?.[key] !== undefined
+  const turned = () =>
+    Object.keys(nums).filter((name) => {
+      const [key, i] = name.split(':')
+      return has(key, +i) && numOf(key, +i) !== savedNum(key, +i)
+    })
+  const countChanges = () =>
+    [...new Set(turned().map((name) => name.split(':')[0]))].map((key) => [key, Array.from({ length: counts[key].size }, (_, i) => (`${key}:${i}` in nums && has(key, i) ? numOf(key, i) : savedNum(key, i))).join()])
+  function setNum(key, i, n, quiet) {
+    if (!known(key)) return
+    const next = Math.max(0, Math.min(counts[key].max, n))
+    if (key === '강화목록' && !isOn('장비목록', i + 1)) {
+      if (!next) return
+      marks['장비목록:' + (i + 1)] = true // 없는 장비를 강화하면 함께 지급한다.
+    }
+    nums[key + ':' + i] = String(next)
+    if (!quiet) edited()
+  }
+  const bump = (key, i, n, quiet) => setNum(key, i, (numOf(key, i) || 0) + n, quiet)
   const moved = () =>
     Object.entries(marks).filter(([mark, on]) => {
       const [key, id] = mark.split(':')
@@ -83,9 +119,14 @@ window.Admin = (() => {
     hint = ''
     draft = {}
     marks = {}
+    nums = {}
   }
   function mark(key, ids, on) {
-    for (const id of ids) marks[key + ':' + id] = on
+    for (const id of ids) {
+      marks[key + ':' + id] = on
+      // 거두는 장비의 강화 단계는 함께 사라진다.
+      if (key === '장비목록' && !on) delete nums['강화목록:' + (id - 1)]
+    }
     edited()
   }
   // 고친 칸만 [이름, 숫자]로 돌려준다. 잘못된 값의 숫자는 NaN이다.
@@ -108,7 +149,7 @@ window.Admin = (() => {
   }
   function people() {
     const found = Object.entries(players || {})
-      .map(([id, p]) => ({ id, name: p.정보?.닉네임 || '이름 없음', code: p.정보?.친구코드 || '', level: p.정보?.레벨 || 1 }))
+      .map(([id, p]) => ({ id, name: Actors.nick(p.정보?.닉네임 || '이름 없음'), code: p.정보?.친구코드 || '', level: p.정보?.레벨 || 1 }))
       .filter((p) => (p.name + p.code).toLowerCase().includes(query.replace(/\s/g, '').toLowerCase()) || !query)
       .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
     const state = JSON.stringify([found, chosen, found.map((p) => pending(p.id))])
@@ -188,13 +229,29 @@ window.Admin = (() => {
       const n = [...savedBits(key)].filter((_, i) => isOn(key, i + 1)).length
       node.textContent = n + ' / ' + lists[key]
     }
-    const size = list.length + moved()
+    for (const { key, i, input, card, less, more } of dials) {
+      const n = numOf(key, i),
+        on = has(key, i),
+        wrongNum = Number.isNaN(n)
+      if (wrongNum) wrong.push(key === '강화목록' ? '강화 단계' : window.Armory.itemName(bag[i]))
+      if (document.activeElement !== input && !wrongNum) input.value = key === '강화목록' ? '+' + n : comma(n)
+      input.disabled = busy || !known(key) || (key === '강화목록' && !on)
+      input.ariaInvalid = wrongNum
+      if (less) less.disabled = busy || !known(key) || !n
+      if (more) more.disabled = busy || !known(key) || n >= counts[key].max
+      card.classList.toggle('filled', n > 0)
+      card.classList.toggle('changed', on && n !== savedNum(key, i))
+    }
+    for (const [node, key] of view.old) node.hidden = known(key)
+    for (const [node, key] of view.kinds) node.textContent = Array.from({ length: counts[key].size }, (_, i) => numOf(key, i)).filter((n) => n > 0).length + ' / ' + counts[key].size
+    view.tabs.forEach(([b, dirty]) => b.classList.toggle('edited', dirty()))
+    const size = list.length + moved() + turned().length
     view.save.disabled = busy || !size || wrong.length > 0
     view.save.textContent = busy ? '저장 중' : size ? size + '개 저장' : '저장'
-    view.undo.disabled = busy || !(Object.keys(draft).length + Object.keys(marks).length)
+    view.undo.disabled = busy || !(Object.keys(draft).length + Object.keys(marks).length + Object.keys(nums).length)
     const waiting = pending(chosen)
     view.note.textContent = wrong.length
-      ? wrong.map((key) => key + '에는 0부터 ' + comma(limits[key]) + '까지 숫자만 넣어 주세요.').join(' ')
+      ? [...new Set(wrong)].map((key) => key + '에는 0부터 ' + comma(limits[key] ?? (key === '강화 단계' ? counts.강화목록.max : counts.아이템목록.max)) + '까지 숫자만 넣어 주세요.').join(' ')
       : message ||
         (waiting
           ? '저장했어요. 게임을 켜면 바로 반영돼요.'
@@ -202,17 +259,17 @@ window.Admin = (() => {
             ? '게임에 반영됐어요!'
             : size
               ? hint || '저장을 눌러야 바뀌어요.'
-              : '바꿀 숫자를 눌러 고쳐 주세요.')
+              : '바꾸고 싶은 것을 고른 뒤 저장해 주세요.')
     view.note.classList.toggle('wrong', wrong.length > 0 || !!message)
   }
   async function save() {
     const list = changes()
-    if (busy || !(list.length + moved()) || list.some(([, n]) => Number.isNaN(n))) return
+    if (busy || view.save.disabled) return
     busy = true
     message = ''
     refresh()
     try {
-      await api.save(chosen, Object.fromEntries([...list, ...listChanges()]))
+      await api.save(chosen, Object.fromEntries([...list, ...listChanges(), ...countChanges()]))
       clear()
       sent = true
       document.activeElement?.blur()
@@ -294,10 +351,97 @@ window.Admin = (() => {
     pages[shelf][2]()
     el(box, 'small', '', '기록으로 달성한 칭호와 업적은 해제해도 다시 달성돼요.')
   }
-  // 장비를 바로 만들어 숲지기의 창고에 넣는다.
+  const quick = (parent, list) => {
+    const row = el(parent, 'div', 'admin-quick')
+    for (const [text, run, name] of list) {
+      const b = el(row, 'button', '', text)
+      b.type = 'button'
+      if (name) b.ariaLabel = name
+      b.onclick = () => {
+        hint = ''
+        run()
+      }
+    }
+    return row
+  }
+  function outdated(parent, key) {
+    const p = el(parent, 'p', 'admin-old', '이 숲지기가 새 버전의 게임을 한 번 켜야 고칠 수 있어요.')
+    view.old.push([p, key])
+  }
+  function dial(card, key, i, name) {
+    const input = el(card, 'input')
+    input.inputMode = 'numeric'
+    input.autocomplete = 'off'
+    input.ariaLabel = name
+    input.onfocus = () => input.select()
+    input.oninput = () => {
+      nums[key + ':' + i] = input.value.replace(/^\+/, '')
+      edited()
+    }
+    input.onblur = () => refresh()
+    const entry = { key, i, input, card }
+    dials.push(entry)
+    return entry
+  }
+  // 재료를 눌러 담는다. 한 번 누를 때 더할 수를 위에서 고른다.
+  function grantItems(body) {
+    const head = el(body, 'section', 'stat-group admin-pour')
+    const title = el(head, 'h3', '', '한 번에 담을 수')
+    view.kinds.push([el(title, 'small'), '아이템목록'])
+    outdated(head, '아이템목록')
+    const row = el(head, 'div', 'admin-each')
+    const sizes = [1, 10, 100, 1000].map((n) => {
+      const b = el(row, 'button', '', '+' + comma(n))
+      b.type = 'button'
+      b.onclick = () => {
+        each = n
+        show()
+      }
+      return [b, n]
+    })
+    const show = () => sizes.forEach(([b, n]) => (b.ariaPressed = String(n === each)))
+    show()
+    const { materials, contents, trophies } = Raid
+    const groups = [
+      ['탐험과 텃밭 재료', Object.keys(trailItems)],
+      ['놀이 재료', contents.filter((c) => c.part).map((c) => c.part[0])],
+      ['토벌과 보스 재료', [...Object.keys(materials), ...trophies.map(([k]) => k)]],
+      ['상점 물품', Object.keys(Raid.goods)],
+    ]
+    for (const [name, keys] of groups) {
+      const box = el(body, 'section', 'stat-group')
+      el(box, 'h3', '', name)
+      const grid = el(box, 'div', 'admin-items')
+      for (const k of keys) {
+        const i = bag.indexOf(k),
+          label = window.Armory.itemName(k)
+        const card = el(grid, 'div', 'admin-stock')
+        const b = el(card, 'button', 'admin-pick')
+        b.type = 'button'
+        b.append(window.Armory.itemArt(k))
+        el(b, 'span', '', label)
+        b.ariaLabel = label + ' 담기'
+        b.onclick = () => {
+          hint = label + ' +' + comma(each)
+          bump('아이템목록', i, each)
+        }
+        dial(card, '아이템목록', i, label + ' 보유 수').more = b
+      }
+      const pour = (n) => {
+        keys.forEach((k) => (n ? bump('아이템목록', bag.indexOf(k), n(), true) : setNum('아이템목록', bag.indexOf(k), 0, true)))
+        edited()
+      }
+      quick(box, [['모두 담기', () => pour(() => each), name + ' 모두 담기'], ['모두 비우기', () => pour(), name + ' 모두 비우기']])
+    }
+    const box = el(body, 'section', 'stat-group')
+    el(box, 'h3', '', '토벌 도구')
+    for (const f of tools) field(box, f)
+  }
+  // 장비를 바로 만들어 숲지기의 창고에 넣고 강화 단계를 정한다.
   function grantGear(body) {
     const box = el(body, 'section', 'stat-group')
-    heading(box, '장비 지급', '장비목록')
+    heading(box, '장비와 강화', '장비목록')
+    outdated(box, '강화목록')
     const { gear, slots, contents } = Raid
     const shelves = [['기본', gear.flatMap((g, i) => (g.crafted ? [] : [i]))], ...contents.map((c) => [c.name, c.ids])]
     const nav = el(box, 'div', 'honor-tabs admin-shelves')
@@ -313,26 +457,47 @@ window.Admin = (() => {
       }
       b.onclick = show
       for (const id of ids) {
-        const t = toggle(page, 'admin-item', '장비목록', id + 1, gear[id].name + ' 장비 지급. ' + slots[gear[id].slot])
+        const card = el(page, 'div', 'admin-arms')
+        const t = toggle(card, 'admin-item', '장비목록', id + 1, gear[id].name + ' 장비 지급. ' + slots[gear[id].slot])
         t.append(Raid.gearArt(id))
         el(t, 'span', '', gear[id].name)
         el(t, 'small', '', slots[gear[id].slot])
+        const row = el(card, 'div', 'admin-level')
+        const step = (text, n, say) => {
+          const b = el(row, 'button', '', text)
+          b.type = 'button'
+          b.ariaLabel = gear[id].name + ' 강화 ' + say
+          b.onclick = () => {
+            hint = gear[id].name + ' 강화 ' + say
+            bump('강화목록', id, n)
+          }
+          return b
+        }
+        const less = step('−', -1, '한 단계 내리기')
+        const entry = dial(row, '강화목록', id, gear[id].name + ' 강화 단계')
+        entry.card = card
+        entry.less = less
+        entry.more = step('+', 1, '한 단계 올리기')
       }
-      const all = el(page, 'button', 'admin-all', '이 묶음 모두')
-      all.type = 'button'
-      all.onclick = () => {
-        hint = ''
-        mark('장비목록', ids.map((n) => n + 1), true)
+      const mine = (run) => () => {
+        ids.filter((id) => isOn('장비목록', id + 1)).forEach(run)
+        edited()
       }
+      quick(page, [
+        ['모두 지급', () => mark('장비목록', ids.map((n) => n + 1), true), '이 묶음 모두 지급'],
+        ['모두 +5', mine((id) => bump('강화목록', id, 5, true)), '가진 장비 모두 5단계 올리기'],
+        ['강화 지우기', mine((id) => setNum('강화목록', id, 0, true)), '가진 장비 모두 0단계로'],
+      ])
       return [b, page, show]
     })
     pages[rack][2]()
-    el(box, 'small', '', '게임을 켜면 바로 장비 창고에 들어가요. 회수하면 강화한 단계도 사라져요.')
+    el(box, 'small', '', '강화 단계는 +' + counts.강화목록.max + '까지 정해요. 안 가진 장비를 올리면 함께 지급하고, 회수하면 단계도 사라져요.')
   }
   function build() {
     inputs = {}
     toggles = []
-    view = { counts: [] }
+    dials = []
+    view = { counts: [], old: [], kinds: [], tabs: [] }
     panel.replaceChildren()
     const hero = el(panel, 'div', 'grove-banner admin-banner')
     const heading = el(hero, 'div', 'grove-heading')
@@ -358,16 +523,50 @@ window.Admin = (() => {
     }
     view.list = el(body, 'div', 'admin-people')
     if (players[chosen]) {
-      for (const [title, fields] of groups) {
-        const box = el(body, 'section', 'stat-group')
-        el(box, 'h3', '', title)
-        for (const f of fields) field(box, f)
-        if (title === '칭호') {
-          grantTitles(body)
-          grantFeats(body)
-          grantGear(body)
-        }
+      const who = players[chosen].정보 || {}
+      const badge = el(body, 'div', 'admin-who')
+      el(badge, 'b', '', Actors.nick(who.닉네임 || '이름 없음'))
+      el(badge, 'small', '', 'Lv.' + (who.레벨 || 1) + ' 숲지기를 고치는 중')
+      const nav = el(body, 'div', 'admin-tabs')
+      nav.role = 'group'
+      nav.ariaLabel = '고칠 내용'
+      const near = (keys) => () => keys.some((key) => key in draft || Object.keys(marks).some((m) => m.startsWith(key + ':')) || Object.keys(nums).some((m) => m.startsWith(key + ':')))
+      const sections = [
+        ['재화·기록', () => Paint.item(0), wealth.flatMap(([, f]) => f.map(([k]) => k)), (page) => wealth.forEach(([title, fields]) => {
+          const box = el(page, 'section', 'stat-group')
+          el(box, 'h3', '', title)
+          for (const f of fields) field(box, f)
+        })],
+        ['아이템', () => window.Armory.itemArt('gem'), ['아이템목록', '물약', '보호석'], grantItems],
+        ['장비·강화', () => Raid.gearArt(7), ['장비목록', '강화목록'], grantGear],
+        ['칭호·업적', () => Paint.item(10), ['칭호', '칭호목록', '업적목록'], (page) => {
+          const box = el(page, 'section', 'stat-group')
+          el(box, 'h3', '', '대표 칭호')
+          field(box, honor)
+          grantTitles(page)
+          grantFeats(page)
+        }],
+      ]
+      const pages = sections.map(([name, art, keys, draw], i) => {
+        const b = el(nav, 'button')
+        b.type = 'button'
+        b.append(art())
+        el(b, 'span', '', name)
+        const page = el(body, 'div', 'admin-page')
+        draw(page)
+        b.onclick = () => open(i)
+        view.tabs.push([b, near(keys)])
+        return [b, page]
+      })
+      const open = (n) => {
+        tab = n
+        pages.forEach(([b, page], i) => {
+          b.ariaPressed = String(i === n)
+          page.hidden = i !== n
+        })
+        if (nav.offsetTop < panel.scrollTop) panel.scrollTop = nav.offsetTop - 8
       }
+      open(tab)
       const bar = el(panel, 'div', 'admin-bar')
       view.note = el(bar, 'p')
       view.note.role = 'status'

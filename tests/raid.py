@@ -20,11 +20,10 @@ with sync_playwright() as p:
     js('arrival=now()+600000;S.gold=20000;render()')
     for w,h in [(320,640),(390,844),(820,1100),(1366,768),(844,390)]:
         a.set_viewport_size({'width':w,'height':h})
-        assert js("""()=>{Roads.enter();Roads.show(6)
-        const b=document.querySelector('.raid-launch').getBoundingClientRect()
-        const d=document.querySelector('aside').getBoundingClientRect()
-        moveTo(true)
-        return (b.right<=d.left || b.top>=d.bottom) && b.right<=innerWidth && b.bottom<innerHeight && b.top>0}"""),(w,h)
+        assert js("""()=>{Minimap.show('raid')
+        const b=document.querySelector('[data-go=raid]').getBoundingClientRect()
+        document.querySelector('#minimap').close()
+        return b.left>=0 && b.right<=innerWidth && b.bottom<innerHeight && b.top>0}"""),(w,h)
     a.set_viewport_size({'width':390,'height':844})
     road(a, '.raid-launch')
     click('.major')
@@ -61,8 +60,8 @@ with sync_playwright() as p:
     assert '전투로 돌아가기' in a.inner_text('#raid')
     act('.major')
     assert js('[Lair.state().round,Lair.state().hp]')==before
-    # 물러나면 다음에는 처음부터 다시 싸운다.
-    a.locator('.la-tools button').first.click(); a.locator('.la-tools button').first.click()
+    # 포기하면 다음에는 처음부터 다시 싸운다. 한 번 더 물어보므로 두 번 눌러야 한다.
+    a.click('.la-exit'); a.click('.la-giveup'); a.click('.la-giveup')
     a.wait_for_selector('#raid[open]')
     assert js('Lair.mine()') is None
     act('.major')

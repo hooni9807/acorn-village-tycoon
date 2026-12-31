@@ -408,11 +408,11 @@ window.Tales = (() => {
   function tick() {
     const b = buff()
     if (T.buff && !b) T.buff = null
-    if (!coin.hidden && (now() >= gone || main.classList.contains('crossing'))) {
+    if (!coin.hidden && now() >= gone) {
       coin.hidden = true
       next = now() + wait()
     }
-    const quiet = !main.classList.contains('crossing') && !document.hidden && !main.inert && !window.lessonActive && !window.villageAccount.paused && !document.querySelector('dialog[open]')
+    const quiet = !document.hidden && !main.inert && !window.lessonActive && !window.villageAccount.paused && !document.querySelector('dialog[open]')
     if (coin.hidden && now() >= next && quiet) appear()
     const name = b && gifts.find((g) => g.key === b.key).name
     const text = b ? name + ' ' + Math.ceil((b.end - now()) / 1000) + '초' : '숲 이야기'

@@ -20,15 +20,15 @@ screens += [(f"업적 {i}", f"document.querySelector('#my-title').click();docume
 screens += [("내 정보", "document.querySelector('#to-status').click()"), ("친구", "document.querySelector('#to-friends').click()"), ("창고", "document.querySelector('#to-rest').click()")]
 screens += [("옷장", "Actors.dress()"), ("재배 수첩", "document.querySelector('#orchard')&&[...document.querySelectorAll('#business button')].find(b=>b.innerText.includes('재배 수첩')).click()"), ("계정", "document.querySelector('#account-open').click()"), ("채널", "document.querySelector('#to-party').click()")]
 screens += [(k, f"Realm.show('{k}')") for k in ("dungeon", "market", "fortune", "spa", "sled")]
-screens += [("모험의 길", "Way.show()"), ("스킬트리", "Skill.show()"), ("길 안내", "Roads.enter();Roads.atlas()"), ("친구 농장", "Visit.show()"), ("미니맵", "Minimap.show()")]
+screens += [("모험의 길", "Way.show()"), ("스킬트리", "Skill.show()"), ("친구 농장", "Visit.show()")] + [(f"지도 {i}", shut + f";Minimap.show();Minimap.turn({i},true)") for i in range(7)] + [(f"상점 {i}", f"Store.show({i})") for i in range(4)]
 cafe = "S.cafe.met=true;S.cafe.acorns=[9,9,9,9];S.cafe.queue=[{who:1,menu:0,look:0},{who:-1,menu:1,look:2}];Cafe.show();"
 screens += [(f"카페 {i}", cafe + f"document.querySelectorAll('.cf-tabs button')[{i}].click()") for i in range(4)] + [("음료 만들기", cafe + "Cafe.start(S.cafe.queue[1])")]
 kit = "Raid.gear.forEach((g,i)=>g.crafted&&Raid.give(S.raid,i));S.raid.potions=5;S.lair.wins.fill(1);"
 screens += [(f"장비 {k}", kit + f"Armory.show('{k}')") for k in ("bag", "craft", "stock")]
 screens += [("협동 토벌", kit + "S.lair.run=null;Lair.show(6,true)"), ("수호자 전투", kit + "S.lair.run=null;S.gold=99999;S.raid.progress.forEach(p=>p.wins=1);Raid.equip(S.raid,Raid.gear.findIndex(g=>g.crafted&&g.weapon));Lair.duel(4)"), ("보스 원정", kit + "S.lair.run=null;Lair.show(0)"), ("원정 전투", kit + "S.lair.run||(Lair.show(0),document.querySelector('.la-solo').click(),document.querySelector('#lair').close());Lair.show()"),
             ("원정 기술", "Lair.show();document.querySelector('.m-fight').click()"), ("원정 가방", "Lair.show();document.querySelector('.m-bag').click()")]
-screens += [("재료 찾기", "Finder.ask('gem',{title:'해오름 검',verb:'제작하러',want:{gem:99,ember:3},back:['relic',7]})")]
+screens += [("원정 쉬기", "Lair.show();document.querySelector('#lair .la-exit').click()"), ("재료 찾기", "Finder.ask('gem',{title:'해오름 검',verb:'제작하러',want:{gem:99,ember:3},back:['relic',7]})")]
 screens += [("옷과 모자", "Actors.dress();document.querySelector('.closet-tabs button:last-child').click()")]
 screens += [("dungeon 1층", "Realm.run()||Realm.descend();Realm.show('dungeon')")]
-places = [("마을", "moveTo(true)"), ("농장", "moveTo(false)")] + [(f"지도 {i}", f"Roads.enter();Roads.show({i})") for i in range(7)]
+places = [("마을", "moveTo(true)"), ("농장", "moveTo(false)")]
 sizes = ((360, 640), (412, 780), (844, 390), (1366, 768))

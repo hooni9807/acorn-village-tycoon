@@ -31,427 +31,23 @@ main #to-status {
 main footer button canvas {
   flex: none;
 }
-
-/* 갈림길 지도 */
-#roads {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  overflow: hidden;
-}
-#roads[hidden],
-.spots[hidden],
-.road-here[hidden],
-.road-tabs .dot[hidden] {
-  display: none;
-}
-#roads > canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  filter: var(--season, none);
-}
-.rain #roads > canvas {
-  filter: brightness(0.86) saturate(0.9);
-}
-.junction {
-  position: absolute;
-  inset: calc(var(--top) + clamp(84px, 9vw, 120px)) var(--edge) calc(var(--bottom) + var(--dock) + 56px);
-}
-main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
-  display: none;
-}
-#roads .spot {
-  position: absolute;
-  display: grid;
-  justify-items: center;
-  align-content: end;
-  gap: 0;
-  min-width: 0;
-  min-height: 0;
-  width: clamp(76px, min(28vw, 18.5dvh), 190px);
-  padding: 0;
-  border: none;
-  border-radius: 20px;
-  color: var(--ink);
-  background: none;
-  box-shadow: none;
-  text-shadow: none;
-  translate: -50% -56%;
-}
-#roads .spot > .was {
-  display: none;
-}
-#roads .spot :is(.spot-art, .tales-art svg, .spot-pair) {
-  width: 100%;
-  filter: drop-shadow(0 5px 2px #2f4d1b66);
-  animation: landmark 4.5s ease-in-out infinite;
-  transform-origin: 50% 94%;
-}
-#roads .spot:nth-child(even) .spot-art {
-  animation-delay: -2.2s;
-}
-#roads .spot .tales-art {
-  width: 112%;
-  display: grid;
-}
-#roads #to-rest .spot-art {
-  width: 82%;
-  margin: 0;
-}
-#roads .spot .spot-knight {
-  width: 104%;
-  background-position: 100% 100%;
-}
 .spot-pair {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-}
-#roads .spot-pair:has(> :nth-child(2):last-child) canvas {
-  width: 56%;
-}
-#roads .spot-pair canvas {
-  width: 40%;
-  margin: 0 -4%;
-}
-#roads .spot-pair canvas:nth-child(2):not(:last-child) {
-  width: 46%;
 }
 @keyframes landmark {
   50% {
     transform: scaleY(1.025) rotate(0.6deg);
   }
 }
-.spot-sign {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  margin-top: -9%;
-  padding: 5px 13px;
-  border: 3px solid var(--ink);
-  border-radius: 13px;
-  background: linear-gradient(#fff9d7, #ffdf9c);
-  box-shadow:
-    inset 0 2px #fffcdf,
-    0 3px var(--ink);
-}
-.spot-sign b {
-  font-weight: 400;
-  font-size: clamp(19px, min(5.2vw, 3dvh), 27px);
-  line-height: 1.1;
-}
-.spot-sign small {
-  font-size: clamp(16px, min(4.1vw, 2.2dvh), 19px);
-  line-height: 1.15;
-  color: #12594c;
-}
-#roads .spot .dot,
-#roads .spot:is(.news, .alert, .ongoing, [data-state='ready'], [data-state='full']):after {
-  content: '!';
-  position: absolute;
-  z-index: 2;
-  top: 4%;
-  right: 6%;
-  left: auto;
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  min-width: 0;
-  padding: 0;
-  border: 2px solid var(--ink);
-  border-radius: 50%;
-  font-size: 18px;
-  font-style: normal;
-  line-height: 1;
-  color: #fff8e2;
-  background: #cf3f1f;
-  animation: nudge 1.6s ease-in-out infinite;
-}
-#roads .spot .dot[hidden] {
-  display: none;
-}
 @keyframes nudge {
   50% {
     transform: translateY(-5px);
   }
 }
-.road-hero {
-  position: absolute;
-  z-index: 1;
-  width: clamp(56px, min(15vw, 11dvh), 96px);
-  translate: -50% -74%;
-  pointer-events: none;
-}
-.road-hero.going {
-  transition:
-    left 0.42s linear,
-    top 0.42s linear;
-}
-.road-hero .actor,
 .journey .actor {
   width: 100%;
-}
-.road-me {
-  position: absolute;
-  left: 50%;
-  top: 92%;
-  translate: -50%;
-  padding: 0 11px 2px;
-  border: 2px solid #fff4c6;
-  border-radius: 12px;
-  font-size: 16px;
-  line-height: 1.2;
-  color: #fffcef;
-  background: #14564e;
-}
-.road-hero.going .road-me {
-  display: none;
-}
-.road-tabs {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  bottom: -54px;
-  translate: -50%;
-  display: flex;
-  gap: 5px;
-  width: min(100%, 560px);
-  padding: 5px;
-  border: 3px solid var(--ink);
-  border-radius: 19px;
-  background: #f4d59a;
-  box-shadow: 0 3px 0 var(--ink);
-}
-#roads .road-tabs button {
-  position: relative;
-  flex: 1;
-  gap: 5px;
-  min-width: 0;
-  min-height: 42px;
-  padding: 2px 8px 4px;
-  border: 2px solid transparent;
-  border-radius: 13px;
-  font-size: 18px;
-  white-space: nowrap;
-  color: var(--ink);
-  background: #fff8e0;
-  box-shadow: none;
-}
-#roads .road-tabs button.on {
-  border-color: var(--ink);
-  color: #fffade;
-  background: #196259;
-}
-#roads .road-tabs button.closed :is(canvas, img) {
-  filter: grayscale(1) opacity(0.55);
-}
-#roads .road-tabs .road-help {
-  flex: 0.95;
-  border-color: #a9692e;
-  background: #ffd867;
-}
-.road-tabs :is(canvas, img) {
-  flex: none;
-  width: 25px;
-  height: 25px;
-  object-fit: contain;
-}
-.road-tabs .tab-long {
-  display: none;
-}
-.road-tabs .dot {
-  position: absolute;
-  top: -15px;
-  right: -5px;
-  min-width: 23px;
-  font-style: normal;
-}
-.road-help.hint {
-  animation: help-glow 1.5s ease-in-out infinite;
-}
-@keyframes help-glow {
-  50% {
-    box-shadow: 0 0 0 5px #fff3a8;
-  }
-}
-.road-here {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 0;
-  translate: -50%;
-  margin: 0;
-  padding: 5px 18px;
-  border-radius: 15px;
-  font-size: 20px;
-  white-space: nowrap;
-  color: #fff8df;
-  background: #2b1d33c9;
-}
-@media (min-width: 620px) and (min-height: 601px) {
-  .road-tabs .tab-long {
-    display: inline;
-  }
-  .road-tabs .tab-short {
-    display: none;
-  }
-}
-
-/* 길 안내 */
-#atlas {
-  width: min(95vw, 500px);
-  max-width: 95vw;
-  max-height: 92dvh;
-  padding: 0;
-  overscroll-behavior: contain;
-}
-.atlas-head {
-  position: sticky;
-  z-index: 3;
-  top: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px 12px;
-  color: #fff8e2;
-  border-bottom: var(--rim);
-  background: linear-gradient(#247466, #17594f);
-}
-.atlas-head canvas {
-  flex: none;
-  width: 48px;
-}
-.atlas-head > div {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-}
-.atlas-head h2 {
-  justify-content: flex-start;
-  margin: 0;
-  font-size: 26px;
-}
-.atlas-head small {
-  color: #e2f7cf;
-}
-#atlas .grove-close {
-  color: var(--ink);
-}
-.atlas-zone {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
-  padding: 11px 11px 13px;
-  border: 2px solid #b8925b;
-  border-radius: 17px;
-  background: #e6f5c4;
-}
-.atlas-zone[data-zone='alley'] {
-  background: #ffe9b8;
-}
-.atlas-zone[data-zone='crystal'] {
-  background: #d8e3ff;
-}
-.atlas-zone[data-zone='moon'] {
-  background: #e9dcfa;
-}
-.atlas-zone[data-zone='snow'] {
-  background: #e0f2fb;
-}
-.atlas-zone[data-zone='ember'] {
-  background: #fbdccb;
-}
-.atlas-zone h3 {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  margin: 0 4px 1px;
-  font-weight: 400;
-  font-size: 22px;
-}
-.atlas-now {
-  padding: 1px 10px 3px;
-  border-radius: 11px;
-  font-size: 16px;
-  color: #fffade;
-  background: #196259;
-}
-#atlas .atlas-row {
-  display: flex;
-  justify-content: flex-start;
-  gap: 11px;
-  width: 100%;
-  min-width: 0;
-  min-height: 62px;
-  margin: 0;
-  padding: 5px 11px 8px 7px;
-  text-align: left;
-}
-.atlas-pic {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 48px;
-}
-.atlas-pic > * {
-  width: 100% !important;
-  max-height: 48px;
-  margin: 0 !important;
-  object-fit: contain;
-}
-.atlas-pic .monster {
-  max-height: none;
-}
-.atlas-pic svg {
-  width: 100%;
-  max-height: 48px;
-}
-.atlas-pic .spot-pair canvas {
-  width: 50%;
-  min-width: 0;
-}
-.atlas-text {
-  white-space: normal;
-  flex: 1;
-  min-width: 0;
-}
-.atlas-text b {
-  display: block;
-  font-weight: 400;
-  font-size: 21px;
-  line-height: 1.15;
-}
-.atlas-text small {
-  display: block;
-  font-size: 16px;
-  line-height: 1.25;
-}
-.atlas-news {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 1px 8px 3px;
-  border-radius: 10px;
-  font-size: 16px;
-  color: #fff8e2;
-  background: #c53c1d;
-}
-.atlas-go {
-  flex: none;
-  font-size: 18px;
-  color: #12594c;
-}
-.atlas-go::after {
-  content: ' ›';
-}
-.atlas-row.closed .atlas-pic {
-  filter: grayscale(1) opacity(0.6);
-}
-#atlas .atlas-row.closed {
-  background: #ece4d3;
 }
 
 /* 이동 장면 */
@@ -815,10 +411,6 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
     transform: translateX(-5%);
   }
 }
-/* 땅이 멀어져도 들판이 이어지도록 하늘 그림을 아래까지 깐다 */
-[data-scene='roads'] .journey-sky {
-  height: 92%;
-}
 .journey.back :is(.journey-sky, .journey-world) {
   scale: -1 1;
 }
@@ -942,16 +534,6 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   left: -70%;
   animation-delay: -0.58s;
 }
-.ride-run .dust {
-  left: -4%;
-}
-.ride-run .dust:nth-of-type(2) {
-  animation-delay: -0.25s;
-}
-.ride-run .dust:nth-of-type(3) {
-  left: 2%;
-  animation-delay: -0.5s;
-}
 @keyframes puff {
   from {
     transform: scale(0.2);
@@ -961,92 +543,6 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
     opacity: 0;
   }
 }
-.ride-run .me {
-  rotate: 5deg;
-}
-.ride-run .actor {
-  --beat: 0.3s !important;
-}
-/* 갈림길: 열기구로 떠올랐다가 이정표 앞에 내린다 */
-.ride-balloon {
-  left: 31%;
-  z-index: 4;
-  animation: lift var(--time) ease-in-out both;
-}
-.ride-balloon .vehicle {
-  left: -55%;
-  bottom: -6%;
-  width: 210%;
-  animation: rock 1.5s ease-in-out infinite;
-}
-.ride-balloon .me {
-  left: 24%;
-  bottom: 7%;
-  width: 52%;
-  animation: rock 1.5s ease-in-out infinite;
-}
-@keyframes lift {
-  12% {
-    transform: none;
-  }
-  48%,
-  58% {
-    transform: translateY(var(--rise, -27dvh));
-  }
-  100% {
-    transform: none;
-  }
-}
-[data-scene='roads'] :is(.trip-strip.land, .trip-strip.far, .trip-strip.near) {
-  animation-name: stream-below;
-}
-@keyframes stream-below {
-  48%,
-  58% {
-    bottom: -15%;
-  }
-  to {
-    transform: translateX(calc(var(--w) * var(--go) * var(--speed, 1)));
-  }
-}
-.journey-world .trip-cloud {
-  position: absolute;
-  z-index: 2;
-  left: 108%;
-  top: 30%;
-  width: min(46vw, 34dvh);
-  animation: cross 1.7s linear both;
-}
-.journey-world .c1 {
-  z-index: 5;
-  top: 56%;
-  width: min(34vw, 26dvh);
-  animation-delay: 0.25s;
-  animation-duration: 1.2s;
-}
-.journey-world .c2 {
-  top: 42%;
-  width: min(27vw, 20dvh);
-  animation-delay: 0.45s;
-}
-.journey-world .c3 {
-  z-index: 5;
-  top: 25%;
-  width: min(56vw, 38dvh);
-  animation-delay: 0.7s;
-  animation-duration: 1.25s;
-}
-@keyframes cross {
-  to {
-    left: -60%;
-  }
-}
-/* 숲: 아기 사슴이 나란히 뛰고 나비가 앞장선다 */
-.ride-deer .pet {
-  left: -92%;
-  width: 96%;
-  animation: bound 0.52s ease-in-out infinite;
-}
 @keyframes bound {
   45% {
     transform: translateY(-24%) rotate(-6deg);
@@ -1054,28 +550,6 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
   80% {
     transform: rotate(4deg);
   }
-}
-.journey-world .trip-flutter {
-  position: absolute;
-  z-index: 4;
-  left: 60%;
-  top: 55%;
-  width: 38px;
-  animation:
-    bound 0.8s ease-in-out infinite,
-    lead 2s ease-in-out both;
-}
-.journey-world .f1 {
-  left: 72%;
-  top: 47%;
-  width: 27px;
-  animation-delay: -0.3s, 0.1s;
-}
-.journey-world .f2 {
-  left: 50%;
-  top: 43%;
-  width: 22px;
-  animation-delay: -0.5s, 0.2s;
 }
 @keyframes lead {
   from {
@@ -1089,29 +563,12 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
 [data-scene='farm'] .journey-sky:before {
   background: radial-gradient(circle at 76% 24%, #fffbd2, #ffe27a99 9%, #ffe27a33 26%, #fff0 48%);
 }
-[data-scene='alley'] .journey-sky {
-  filter: brightness(0.44) hue-rotate(34deg) saturate(1.1);
-}
-[data-scene='alley'] :is(.trip-road, .trip-strip.far, .trip-strip.near) {
-  filter: brightness(0.5) hue-rotate(28deg) saturate(0.8);
-}
-[data-scene='alley'] .land .trip-item {
-  filter: drop-shadow(0 0 20px #ffd76bb0);
-}
 
 @media (min-aspect-ratio: 6/5) {
   .between {
     --w: 72vw;
     --house: min(25vw, 42dvh);
     --rise: -20dvh;
-  }
-  .ride-balloon {
-    left: 28%;
-  }
-}
-@media (max-aspect-ratio: 6/5) {
-  .junction {
-    inset-block: calc(var(--top) + clamp(150px, 41vw, 186px)) calc(var(--bottom) + var(--dock) + 62px);
   }
 }
 @media (max-width: 760px) {
@@ -1130,62 +587,7 @@ main.crossing :is(#lots, #plots, #my-actor, #balloon, #golden, .stroller) {
     max-width: none;
   }
 }
-@media (max-aspect-ratio: 6/5) and (max-height: 720px) {
-  main.crossing #tip {
-    display: none;
-  }
-  .junction {
-    inset-block: 142px calc(var(--bottom) + var(--dock) + 60px);
-  }
-  .spot-sign {
-    border-width: 2px;
-    padding: 3px 10px;
-  }
-  .spot-sign b {
-    font-size: 18px;
-  }
-  /* 좁은 화면에서는 이름만 남긴다. 하는 일은 길 안내에 있다. */
-  .spot-sign > small {
-    display: none;
-  }
-  .road-tabs {
-    bottom: -53px;
-    padding: 3px;
-    border-width: 2px;
-  }
-  #roads .road-tabs button {
-    min-height: 40px;
-  }
-}
 @media (max-height: 600px) and (min-aspect-ratio: 6/5) {
-  .junction {
-    inset-block: 54px calc(var(--bottom) + var(--dock) + 8px);
-  }
-  #roads .spot {
-    width: min(20dvh, 104px);
-  }
-  .spot-sign {
-    border-width: 2px;
-    padding: 3px 10px;
-  }
-  .road-tabs {
-    bottom: -3px;
-    width: clamp(310px, 39%, 420px);
-    padding: 2px;
-    gap: 3px;
-  }
-  .road-tabs :is(canvas, img) {
-    width: 19px;
-    height: 19px;
-  }
-  #roads .road-tabs button {
-    gap: 3px;
-    min-height: 40px;
-    font-size: 17px;
-  }
-  .road-here {
-    display: none;
-  }
   .journey-sign small {
     display: none;
   }

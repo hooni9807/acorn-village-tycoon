@@ -56,6 +56,7 @@ const scripts = [
   'cafe',
   'armory',
   'lair',
+  'store',
   'roads',
   'minimap',
   'skill',
@@ -63,6 +64,7 @@ const scripts = [
   'story',
   'way',
   'finder',
+  'music',
   'records',
   'admin',
 ]
@@ -239,7 +241,7 @@ function profile() {
     element('player-face').replaceChildren(Actors.sprite())
     element('player-facts').replaceChildren(
       ...[
-        ['보유 골드', S.gold.toLocaleString('ko-KR')],
+        ['보유 골드', S.gold.toLocaleString('ko-KR') + '골드'],
         ['누적 납품', S.sold + '건'],
         ['캐릭터', Actors.owned() + '/' + Actors.names.length],
       ].map(([label, value]) => {

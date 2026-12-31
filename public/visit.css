@@ -797,3 +797,96 @@
   padding: 4px 12px;
   font-size: 25px;
 }
+
+/* 손님이 온 우리 농장 화면. 밭과 버튼을 가리지 않게 누를 수 없는 층에 그린다. */
+#lawn {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lawn-guest {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(54px, min(9vw, 12vh), 100px);
+  transition: transform linear 0s;
+  animation: guest-in 0.45s ease-out;
+}
+.lawn-guest .actor {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 1px 2px #fff5b6);
+}
+.lawn-guest small {
+  display: block;
+  position: relative;
+  width: max-content;
+  margin: -3px 0 0 50%;
+  translate: -50%;
+  padding: 1px 9px 3px;
+  border: 2px solid #fff4c6;
+  border-radius: 14px;
+  font-size: 16px;
+  color: #fffcef;
+  background: #a14f28;
+}
+@keyframes guest-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+#to-guest {
+  position: absolute;
+  z-index: 3;
+  left: var(--edge);
+  top: 52%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 13px 5px 4px;
+  border: 3px solid #fff0bd;
+  border-radius: 28px;
+  color: #fffbe6;
+  background: linear-gradient(#1f7a62, #125a4c);
+  box-shadow: 0 4px 0 #0c4038, 0 8px 16px #1d2a1a55;
+  animation: guest-in 0.4s ease-out;
+}
+#to-guest[hidden] {
+  display: none;
+}
+#to-guest .vi-face {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+#to-guest .vi-face .actor {
+  width: 38px;
+}
+#to-guest b {
+  font-size: 19px;
+  font-weight: 400;
+}
+#to-guest .dot {
+  position: absolute;
+  top: -10px;
+  left: 33px;
+}
+.vi-rest.vi-busy .vi-zzz {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lawn-guest,
+  #to-guest {
+    animation: none;
+  }
+}
+/* 낮은 가로 화면은 왼쪽 버튼이 가운데까지 내려오므로 구석에 둔다. */
+@media (max-height: 600px) and (orientation: landscape) {
+  #to-guest {
+    top: auto;
+    bottom: calc(var(--bottom) + var(--dock) + 8px);
+  }
+}

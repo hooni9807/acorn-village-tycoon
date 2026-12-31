@@ -419,6 +419,12 @@
           "장비목록": {
             ".validate": "newData.isString() && newData.val().matches(/^[01]{1,200}$/)"
           },
+          "강화목록": {
+            ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().matches(/^[0-9]{1,2}(,[0-9]{1,2})*$/)"
+          },
+          "아이템목록": {
+            ".validate": "newData.isString() && newData.val().length <= 1400 && newData.val().matches(/^[0-9]{1,6}(,[0-9]{1,6})*$/)"
+          },
           "$other": {
             ".validate": false
           }
@@ -474,6 +480,12 @@
           },
           "장비목록": {
             ".validate": "newData.isString() && newData.val().matches(/^[01]{1,200}$/)"
+          },
+          "강화목록": {
+            ".validate": "newData.isString() && newData.val().length <= 600 && newData.val().matches(/^[0-9]{1,2}(,[0-9]{1,2})*$/)"
+          },
+          "아이템목록": {
+            ".validate": "newData.isString() && newData.val().length <= 1400 && newData.val().matches(/^[0-9]{1,6}(,[0-9]{1,6})*$/)"
           },
           "$other": {
             ".validate": false

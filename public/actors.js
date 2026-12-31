@@ -368,6 +368,7 @@ const Actors = (() => {
     hero.style.left = x + '%'
     hero.style.top = y + '%'
     walk(hero.firstChild, dx, dy, ms)
+    dispatchEvent(new Event('actor-move'))
   }
   function navigate(x, y, ms) {
     if (document.querySelector('dialog[open]') || main.inert) return
@@ -760,6 +761,23 @@ const Actors = (() => {
     }
   }
   window.stroll = stroll
+  // 닉네임을 정하지 않은 숲지기는 친구 코드 앞 네 글자로 정해지는 이름으로 부른다. 어느 화면에서나 같은 이름이 나온다.
+  const moods = ['포근한', '반짝이는', '느긋한', '씩씩한', '졸린', '새콤한', '용감한', '다정한', '엉뚱한', '날쌘', '수줍은', '달콤한', '든든한', '명랑한', '조용한', '배고픈']
+  const kin = ['다람쥐', '고슴도치', '도토리', '꾀꼬리', '아기곰', '부엉이', '너구리', '산토끼', '청개구리', '반딧불', '솔방울', '두더지', '아기여우', '딱따구리', '버섯', '무당벌레']
+  const letters = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
+  const nickname = (code) => {
+    const [a, b, c, d] = [...code].map((x) => letters.indexOf(x))
+    return moods[(a * 7 + b) % 16] + ' ' + kin[(c * 11 + d) % 16]
+  }
+  const nick = (name) => {
+    const plain = /^숲지기 ([2-9A-HJ-NP-Z]{4})$/.exec(name || '')
+    return plain ? nickname(plain[1]) : name
+  }
+  const ideas = (n) => {
+    const list = new Set()
+    while (list.size < n) list.add(moods[Math.floor(Math.random() * 16)] + ' ' + kin[Math.floor(Math.random() * 16)])
+    return [...list]
+  }
   animateTown()
   return {
     profile,
@@ -773,6 +791,9 @@ const Actors = (() => {
     scene,
     sync,
     reward,
+    nick,
+    ideas,
+    place: () => [parseFloat(hero.style.left) || (view ? 43 : 58), parseFloat(hero.style.top) || 51],
     species: (i) => cast[i][1],
     owned: () => cast.filter((_, i) => owns(i)).length,
     names: cast.map((c) => c[0]),

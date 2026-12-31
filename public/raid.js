@@ -65,6 +65,7 @@
     forge = 0,
     design = Raid.relics[0],
     protect = false,
+    boostOn = false, // 강화석을 함께 쓸지
     flash = '',
     body
   let funds = [],
@@ -80,6 +81,10 @@
     open(null, room)
   }
   // 길찾기에서 보던 장비로 돌아온다.
+  Raid.anvil = (i) => {
+    forge = i
+    open(null, 2)
+  }
   Raid.room = (room, { design: d = design, tab: t = tab } = {}) => {
     design = d
     tab = t
@@ -247,7 +252,7 @@
         st.unlocked,
         'major',
       )
-    add(body, 'small', 'foot', '번갈아 움직이는 턴제 전투 · 물약은 두 번까지')
+    add(body, 'small', 'foot', '번갈아 움직이는 턴제 전투 · 물약은 네 병까지')
     add(body, 'small', 'foot', '이기면 ' + Raid.lootGuide)
   }
   function notice() {
@@ -329,63 +334,85 @@
       '탐험의 채집과 채굴에서 재료를 얻어요. 구매하거나 제작하면 바로 착용해요.',
     )
   }
+  // 강화할 장비의 갈래. 장신구도 무기와 방어구처럼 강화한다.
+  const racks = [
+    ['전체', () => true],
+    ['무기', (g) => g.weapon],
+    ['방어구', (g) => g.slot === 'armor' || g.slot === 'helm'],
+    ['장신구', (g) => Raid.accessories.includes(g.slot)],
+  ]
+  let rack = 0,
+    shelfTop = 0
+  const wearing = (i) => Raid.worn(R, gear[i].slot) === i
   function smith() {
-    let list = Object.keys(R.items).map(Number).filter(Raid.forgeable)
-    if (!list.length) {
+    const owned = Object.keys(R.items).map(Number).filter(Raid.forgeable).sort((a, b) => wearing(b) - wearing(a) || a - b)
+    if (!owned.length) {
       add(body, 'p', '', '장비점에서 무기나 방어구를 먼저 마련하세요.')
       btn(body, '장비점으로', () => visit(1), 'major')
       return
     }
-    if (!list.includes(forge)) forge = list[0]
+    if (!owned.includes(forge)) forge = owned[0]
+    if (!racks[rack][1](gear[forge])) rack = 0
+    const list = owned.filter((i) => racks[rack][1](gear[i]))
+    const choose = (i) => {
+      forge = i
+      protect = false
+      flash = ''
+      paint(true)
+    }
+    const nav = add(body, 'div', 'forge-racks')
+    racks.forEach(([name, test], k) => {
+      const ids = owned.filter((i) => test(gear[i]))
+      const b = btn(nav, name, () => {
+        rack = k
+        shelfTop = 0
+        choose(ids.includes(forge) ? forge : ids[0])
+      }, rack === k ? 'active' : '', ids.length > 0)
+      add(b, 'small', '', String(ids.length))
+      b.ariaPressed = String(rack === k)
+    })
     const select = add(body, 'div', 'gear-picker')
     list.forEach((i) => {
-      let b = btn(
-        select,
-        '',
-        () => {
-          forge = i
-          protect = false
-          flash = ''
-          paint()
-        },
-        i === forge ? 'selected' : '',
-      )
-      b.append(
-        itemArt(i),
-        node('small', '', '+' + R.items[i].level),
-        node('span', 'next-rate', Raid.odds(R.items[i]).success + '%'),
-      )
+      const b = btn(select, '', () => choose(i), i === forge ? 'selected' : '')
+      b.append(itemArt(i), node('small', '', '+' + R.items[i].level), node('span', 'next-rate', Raid.odds(R.items[i]).success + '%'))
+      if (wearing(i)) b.append(node('i', 'in-use', '착용'))
       b.title = equipment(i) + ' · ' + successLabel(R.items[i])
       b.ariaPressed = String(forge === i)
       b.ariaLabel = b.title
     })
+    select.scrollTop = shelfTop
+    select.onscroll = () => (shelfTop = select.scrollTop)
     const i = forge,
       item = R.items[i],
-      o = Raid.odds(item),
-      g = gear[i]
+      stones = R.materials?.stone || 0,
+      dull = Raid.odds(item).success >= 100
+    if (!stones || dull) boostOn = false
+    const o = Raid.odds(item, boostOn)
     const card = add(body, 'div', 'anvil')
     card.append(itemArt(i))
-    add(card, 'strong', '', equipment(i) + ' → +' + (item.level + 1))
-    add(
-      card,
-      'small',
-      '',
-      (g.weapon ? '공격 ' : '방어 ') +
-        Raid.attr(i, item.level) +
-        ' → ' +
-        Raid.attr(i, item.level + 1) +
-        (g.weapon ? '' : ' · 체력 +' + (g.slot === 'helm' ? 4 : 8)),
-    )
-    notice()
+    add(card, 'strong', '', gear[i].name)
+    const climb = add(card, 'div', 'climb')
+    add(climb, 'span', '', '+' + item.level)
+    add(climb, 'b', '', '+' + (item.level + 1))
+    // 다음 단계에서 달라지는 능력치를 나란히 보여 준다.
+    const change = add(card, 'dl', 'growth')
+    const after = window.Armory.numbers(i, item.level + 1)
+    window.Armory.numbers(i, item.level).forEach((text, k) => {
+      const cut = text.lastIndexOf(' ')
+      const line = add(change, 'div')
+      add(line, 'dt', '', text.slice(0, cut))
+      const value = add(line, 'dd', '', text.slice(cut + 1))
+      add(value, 'b', '', after[k].slice(cut + 1))
+    })
     if (!o.drop || !R.shards) protect = false
     const breakdown = [o.success, o.stay + (protect ? o.drop : 0), protect ? 0 : o.drop]
     const rates = add(body, 'div', 'forge-chance')
-    add(rates, 'strong', '', successLabel(item))
+    add(rates, 'strong', '', '강화 성공률 ' + o.success + '%')
     add(
       rates,
       'small',
       '',
-      item.miss >= 4 ? '확정 강화' : item.miss ? '연속 실패 보정 적용' : '다음 단계',
+      item.miss >= 4 ? '확정 강화' : boostOn ? '강화석 +20%' : item.miss ? '연속 실패 보정 적용' : '다음 단계',
     )
     const bar = add(body, 'div', 'chance-meter')
     bar.ariaHidden = 'true'
@@ -398,9 +425,16 @@
       '유지 ' + breakdown[1] + '%',
       '하락 ' + breakdown[2] + '%',
     ].forEach((t) => add(odds, 'span', '', t))
+    const aids = add(body, 'div', 'forge-aids')
+    const spark = btn(aids, '강화석 ' + (boostOn ? '켜짐' : '꺼짐') + ' · ' + stones + '개', () => {
+      boostOn = !boostOn
+      paint(true)
+    }, boostOn ? 'ward green' : 'ward', stones > 0 && !dull)
+    spark.prepend(GearArt.good('stone'))
+    spark.ariaPressed = String(boostOn)
     const shield = btn(
-      body,
-      '보호석 사용 ' + (protect ? '켜짐' : '꺼짐') + ' · 보유 ' + R.shards + '개',
+      aids,
+      '보호석 ' + (protect ? '켜짐' : '꺼짐') + ' · ' + R.shards + '개',
       () => {
         protect = !protect
         paint(true)
@@ -410,19 +444,22 @@
     )
     shield.prepend(picture(10))
     shield.ariaPressed = String(protect)
-    add(
+ // 결과는 누른 버튼 바로 위에 알린다. 화면을 옮기지 않아도 보인다.
+    const said = add(
       body,
       'p',
-      'raid-guide',
-      item.miss >= 4
+      'raid-guide forge-said',
+      flash || (item.miss >= 4
         ? '다음 강화는 반드시 성공해요.'
-        : '연속 실패 ' + item.miss + '/4 · 네 번 실패하면 다음은 확정 성공!',
+        : '연속 실패 ' + item.miss + '/4 · 네 번 실패하면 다음은 확정 성공!'),
     )
+    said.role = 'status'
+    if (flash) said.dataset.said = flash.startsWith('강화 성공') ? 'good' : 'bad'
     cashButton(
       body,
       '강화 ' + o.success + '%  ·  ' + gold(o.cost),
       () => {
-        const outcome = Raid.enhance(S, i, protect)
+        const outcome = Raid.enhance(S, i, protect, Math.random, boostOn)
         if (outcome === null) return
         let msg =
           outcome > 0
@@ -434,7 +471,8 @@
         protect = false
         commit(msg)
         const center = panel.querySelector('.anvil .equipment')
-        center?.scrollIntoView({ block: 'nearest' })
+        const chosen = panel.querySelector('.gear-picker .selected')
+        if (chosen) chosen.parentElement.scrollTop = Math.min(chosen.parentElement.scrollTop, chosen.offsetTop - chosen.parentElement.offsetTop)
         if (outcome === 1) Paint.reward(center, '+' + item.level)
         else if (!Paint.still.matches)
           center.animate([{ translate: '-5px' }, { translate: '5px' }, { translate: '0' }], {
@@ -446,7 +484,11 @@
       true,
       'major',
     )
-    add(body, 'small', 'foot', '강화 상한 없음 · +3부터 하락 가능 · 보호석은 시도마다 1개 소모')
+    add(body, 'small', 'foot', '무기, 방어구, 장신구 모두 강화해요 · 상한 없음 · +3부터 하락 가능 · 보호석과 강화석은 시도마다 1개 소모')
+    btn(body, '강화석과 보호석 사러 가기', () => {
+      panel.close()
+      window.Store.show(1)
+    }, 'to-vault')
   }
   // 제작소의 선반. 수호단 전용 장비와 놀이 재료로 만드는 세트를 한곳에서 고른다.
   const shelves = () => [{ set: '수호단', ids: Raid.relics }, ...Raid.contents]
@@ -512,7 +554,7 @@
     notice()
     const title = add(body, 'div', 'pattern-title')
     add(title, 'h3', '', item ? '보유 장비' : '필요 소재')
-    add(title, 'span', '', !item ? '제작 성공률 100%' : Raid.forgeable(i) ? successLabel(item) : '강화 없는 장신구')
+    add(title, 'span', '', item ? successLabel(item) : '제작 성공률 100%')
     const rows = add(body, 'div', 'recipe-supplies')
     for (const [key, n] of Object.entries(g.recipe)) {
       const title = window.Armory.itemName(key)
@@ -548,11 +590,10 @@
         'green',
         !equipped,
       )
-      if (Raid.forgeable(i))
-        btn(controls, '강화소로', () => {
-          forge = i
-          visit(2)
-        })
+      btn(controls, '강화소로', () => {
+        forge = i
+        visit(2)
+      })
     } else {
       const fee = Raid.craftCost(i)
       const full = Raid.canCraft(S, i)
@@ -590,6 +631,10 @@
   }
   function supplies() {
     notice()
+    btn(body, '전투 상점에서 더 많은 물품 보기', () => {
+      panel.close()
+      window.Store.show(0)
+    }, 'to-vault')
     const supplies = [
       [8, '산딸기 물약 × ' + R.potions, '전투에서 체력 절반 회복 · 한 번 출전할 때 최대 2개', 95, 'potion'],
       [
@@ -637,7 +682,7 @@
       body,
       'p',
       'raid-guide',
-      '승리한 보스는 더 강해져 돌아와요. 재도전할 때마다 체력이 50%, 위력이 20%씩 늘어요.',
+      '승리한 보스는 더 강해져 돌아와요. 재도전할 때마다 체력이 40%, 위력이 15%씩 늘어요.',
     )
   }
   save()

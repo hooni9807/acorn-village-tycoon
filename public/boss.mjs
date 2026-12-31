@@ -1,7 +1,7 @@
 // 모든 보스 전투의 턴제 규칙. 원정, 토벌, 협동 토벌, 동굴의 층 주인이 모두 이 파일로 같은 결과를 낸다.
 // 여럿이면 자리 순서대로 한 사람씩 때리고, 모두 마치면 보스가 우리를 때린다. 혼자면 빠른 쪽부터 움직인다.
-// 보스나 우리 팀이 모두 쓰러질 때까지 한 판에 끝낸다. 오래 끌면 보스가 폭주해 매 턴 막을 수 없는 피해를 준다.
-// 한 번에 줄 수 있는 피해에는 한도가 있어, 원정 보스는 아무리 강해도 혼자서 폭주 전에 쓰러뜨릴 수 없다.
+// 보스나 우리 팀이 모두 쓰러질 때까지 한 판에 끝낸다. 여럿이 오래 끌면 보스가 폭주해 매 턴 막을 수 없는 피해를 준다.
+// 혼자면 폭주가 없다. 원정 보스는 둘이 나눌 체력을 혼자 깎아야 해서 오래 걸리지만, 끝까지 버티면 이긴다.
 export const hits = 8 // 한 사람 몫의 체력을 깎는 데 드는 최소 공격 횟수
 export const wait = 32000 // 이 시간이 지나면 고르지 않은 친구를 기다리지 않는다.
 export const pause = 20000 // 여럿일 때 한 사람이 고를 수 있는 시간. 한 번 놓친 친구는 다음부터 짧게 기다린다.
@@ -145,6 +145,12 @@ export const fury = (boss) => (boss >= guardian ? 20 : 12) // 이 턴부터 폭�
 const meteor = act('운석 비', 'fire', 'magic', 96, 'all')
 const doom = act('종말의 별', 'dark', 'magic', 0, 'all', 'doom')
 
+// 혼자 싸우는 전투. 오래 끌어도 폭주하지 않고, 원정 보스는 조금 살살 때린다.
+export const alone = (st) => Object.keys(st.team).length < 2
+const gentle = 0.75
+// 전투에서 쓰는 물약. 한 사람이 쓸 수 있는 병은 모두 더해 둘, 오래 싸우는 혼자는 넷이다.
+export const brews = ['potion', 'tonic', 'dew']
+export const flasks = (st) => (alone(st) ? 4 : 2)
 const clone = (x) => JSON.parse(JSON.stringify(x))
 const clamp = (n, a, b) => Math.max(a, Math.min(b, Math.round(Number(n) || 0)))
 const alive = (st) => Object.keys(st.team).filter((k) => st.team[k].hp > 0)
@@ -171,7 +177,7 @@ export function create(boss, size, id, seed, solo) {
   const easy = boss >= guardian
   const each = b.tier * (easy ? 6 : 8)
   const max = Math.round(each * n * share[n] * (easy ? 1 : 0.9))
-  return { ...base, size: n, max, hp: max, cap: Math.floor(easy ? (each * share[n]) / 6.5 : (each * share[n] * reach[n]) / hits), power: b.power }
+  return { ...base, size: n, max, hp: max, cap: Math.floor(easy ? (each * share[n]) / 6.5 : (each * share[n] * reach[n]) / hits), power: size < 2 ? Math.round(b.power * gentle) : b.power }
 }
 export function card(p) {
   return {
@@ -188,6 +194,7 @@ export function card(p) {
     atk: clamp(p.atk, 1, 99999),
     def: clamp(p.def, 0, 99999),
     max: clamp(p.max, 1, 99999),
+    ward: clamp(p.ward, 0, 60), // 장신구와 업적이 줄여 주는 피해(%)
   }
 }
 // 갑옷이 지닌 힘
@@ -265,7 +272,7 @@ function resolve(st, live) {
   const order = alive(st).map((k) => {
     const { m } = st.picks[k],
       p = team[k]
-    const pri = m === 'guard' ? 4 : m === 'potion' || m === 'cheer' ? 3 : moves(p)[m]?.fx === 'first' ? 1 : 0
+    const pri = m === 'guard' ? 4 : brews.includes(m) || m === 'cheer' ? 3 : moves(p)[m]?.fx === 'first' ? 1 : 0
     return { k, pri, spd: speed(p), roll: dice(st) }
   })
   const foeSpeed = bosses[st.boss].speed * (st.slow ? 0.5 : 1)
@@ -352,11 +359,13 @@ function arena(st) {
       return log.push({ ...say, t: 'guard', weak: p.held > 1, away: pick.away })
     }
     p.held = 0
-    if (pick.m === 'potion') {
+    if (brews.includes(pick.m)) {
       if (st.ban) return log.push({ ...say, t: 'banned' })
       p.used = (p.used || 0) + 1
-      const n = heal(k, p.max * 0.5)
-      return log.push({ ...say, t: 'potion', heal: [[k, n, p.hp]] })
+      if (pick.m === 'tonic') p.up = 3
+      if (pick.m === 'dew') Object.assign(p, { burn: 0, para: 0, conf: 0, bomb: 0, venom: 0 })
+      const n = heal(k, p.max * { potion: 0.5, tonic: 0.1, dew: 0.3 }[pick.m])
+      return log.push({ ...say, t: 'potion', brew: pick.m === 'potion' ? undefined : pick.m, heal: [[k, n, p.hp]] })
     }
     if (pick.m === 'cheer') {
       const to = team[pick.t] ? pick.t : k,
@@ -425,7 +434,7 @@ function arena(st) {
     if (a.fx === 'doom') {
       if (st.from - st.hp >= st.doom) return void (e.t = 'saved')
       e.hurt = targets.map((k) => {
-        const n = Math.ceil(team[k].max * 0.9)
+        const n = Math.ceil(team[k].max * (alone(st) ? 0.6 : 0.9))
         hurt(k, n)
         return [k, n, team[k].hp]
       })
@@ -438,7 +447,7 @@ function arena(st) {
       if (a.to === 'all' && st.size > 2) n *= 0.85
       n = Math.max(n * 0.25, n - p.def * 0.9)
       if (st.burn && a.kind === 'phys') n *= 0.8
-      n *= (1 - (p.guard || 0)) * (st.shield ? 0.65 : 1) * (p.perk === 'veil' ? 0.8 : 1)
+      n *= (1 - (p.guard || 0)) * (st.shield ? 0.65 : 1) * (p.perk === 'veil' ? 0.8 : 1) * (1 - (p.ward || 0) / 100)
       n = p.guard === 1 ? 0 : Math.max(1, Math.round(n))
       if (n) hurt(k, n)
       if (a.fx === 'suck') gained += (st.cap * 0.24 * (1 - (p.guard || 0))) / targets.length
@@ -454,7 +463,7 @@ function arena(st) {
     if (['burn', 'para', 'sleep', 'conf', 'bomb', 'venom'].includes(a.fx))
       e.ail = targets.filter((k) => {
         const p = team[k]
-        if (p.hp <= 0 || p.guard || p[a.fx] || (a.fx !== 'bomb' && dice(st) > (a.to === 'all' ? 0.35 : 0.75))) return false
+        if (p.hp <= 0 || p.guard || p[a.fx] || (a.fx !== 'bomb' && dice(st) > (a.to === 'all' ? 0.35 : alone(st) ? 0.45 : 0.75))) return false
         p[a.fx] = { burn: 3, para: 3, sleep: 1 + Math.floor(dice(st) * 2), conf: 3, bomb: 2, venom: 3 }[a.fx]
         return true
       })
@@ -487,7 +496,7 @@ function finish(st) {
       }
       if (p.hp > 0 && p.bomb && !--p.bomb) {
         const list = alive(st).map((x) => {
-          const n = Math.round(team[x].max * (x === k ? 0.6 : 0.4))
+          const n = Math.round(team[x].max * (alone(st) ? 0.35 : x === k ? 0.6 : 0.4))
           hurt(x, n)
           return [x, n, team[x].hp]
         })
@@ -497,7 +506,7 @@ function finish(st) {
     }
     // 폭주: 턴이 갈수록 커지고 버티기로도 막을 수 없다.
     const late = st.round - fury(st.boss) + 1
-    if (st.hp && late > 0 && alive(st).length)
+    if (st.hp && late > 0 && !alone(st) && alive(st).length)
       log.push({
         who: 'b', t: 'fury',
         hurt: alive(st).map((k) => {
@@ -524,6 +533,8 @@ function finish(st) {
     p.rest = 0
     log.push({ who: k, t: 'rise', heal: [[k, p.hp, p.hp]] })
   }
+  // 혼자 오래 싸우다 기술을 다 쓰면 첫 기술을 다시 채운다.
+  if (alone(st)) for (const p of Object.values(team)) if (p.pp.every((n) => n <= 0)) p.pp[0] = 10
   st.round++
   st.from = st.hp
   for (const p of Object.values(team)) p.guard = 0
@@ -576,8 +587,8 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
     if (p.hp <= 0 || st.picks[seat] || (st.turn && st.turn !== seat)) stale()
     p.idle = 0
     if (m === 'guard') st.picks[seat] = { m }
-    else if (m === 'potion') {
-      if (st.ban || (p.used || 0) >= 2) stale()
+    else if (brews.includes(m)) {
+      if (st.ban || (p.used || 0) >= flasks(st)) stale()
       st.picks[seat] = { m }
     } else if (m === 'cheer') {
       if (!st.team[t]) stale()

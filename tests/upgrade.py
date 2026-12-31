@@ -32,6 +32,8 @@ with sync_playwright() as p:
     js('arrival=now()+600000')
     assert js('S.gold===120 && !S.forest.learned')
     click('.tools button')
+    click('#sound-switch')
+    page.keyboard.press('Escape')
     click('#to-goals')
     click('.challenge button')
     click('.plot')

@@ -395,7 +395,7 @@ function menu() {
             '</ul></section>',
         )
         .join('') +
-      '<small class="keys"><kbd>1</kbd>~<kbd>6</kbd> 하단 메뉴 <kbd>M</kbd> 미니맵 <kbd>G</kbd> 장비 창고 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
+      '<small class="keys"><kbd>1</kbd>~<kbd>6</kbd> 하단 메뉴 <kbd>M</kbd> 지도 <kbd>G</kbd> 장비 창고 <kbd>Q</kbd> 도전 <kbd>D</kbd> 꾸미기</small>'
   }
   if (page === 5) {
     let p = selected === 4 ? 160 : 280
@@ -549,6 +549,7 @@ function render() {
   window.Skill?.tick()
   window.Armory?.tick()
   window.Lair?.tick()
+  window.Store?.tick()
   window.Way?.tick()
   window.Story?.tick()
   window.Roads?.tick()

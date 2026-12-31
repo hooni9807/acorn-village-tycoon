@@ -34,7 +34,7 @@ def names(sheet, bare):
                 found |= set(re.findall(r"\.([a-zA-Z][\w-]*)", part))
     return found
 
-own = {"roads.css", "realm.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css", "armory.css", "lair.css", "skirmish.css", "finder.css"}
+own = {"roads.css", "realm.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css", "armory.css", "lair.css", "skirmish.css", "finder.css", "store.css"}
 others = set().union(*(names(s, False) for s in css if s not in own))
 clash = set().union(*(names(s, True) for s in own)) & others
 assert not clash, clash
@@ -45,7 +45,7 @@ AUDIT = """async()=>{
   const out=[], seen=e=>{const s=getComputedStyle(e);return e.offsetWidth&&s.visibility!=='hidden'&&+s.opacity>0.05}
   const texts=[...d.querySelectorAll('p,b,small,h2,h3,strong,dt,dd,li,span')].filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))
   for(const e of new Set([...d.querySelectorAll('button,input,select,a'),...texts])){
-    if(!seen(e)||getComputedStyle(e).pointerEvents==='none'||e.closest('.float,[aria-hidden=true],#chat')) continue
+    if(!seen(e)||getComputedStyle(e).pointerEvents==='none'||e.closest('.float,[aria-hidden=true],[inert],#chat')) continue
     e.scrollIntoView({block:'center',inline:'center'})
     const r=e.getBoundingClientRect(), button=e.matches('button,input,select,a')
     const spots=button?[[.5,.5],[.2,.5],[.8,.5],[.5,.25],[.5,.75]]:[[.5,.5]]

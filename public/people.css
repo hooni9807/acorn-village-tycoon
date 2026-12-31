@@ -1423,7 +1423,15 @@
   }
 }
 #player-facts {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* 골드는 자릿수가 계속 늘어나므로 한 줄을 통째로 쓴다. */
+#player-facts > :first-child {
+  grid-column: 1 / -1;
+}
+#player-facts dd {
+  overflow-wrap: anywhere;
+  font-size: clamp(19px, 5.4vw, 27px);
 }
 @media (max-width: 400px) {
   .rest-up {
@@ -1449,4 +1457,330 @@
   .admin-quick {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* 닉네임 */
+.my-code {
+  position: relative;
+}
+.my-code > .pal-face {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+}
+.my-code > .pal-face:after {
+  background: #2fb457;
+  border-color: #1f6d8a;
+}
+.my-name {
+  min-height: 58px;
+  padding-left: 70px;
+}
+.my-name > span {
+  display: grid;
+  min-width: 0;
+}
+.my-name input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+.nick-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 3px 0 5px;
+}
+#friends .nick-ideas button {
+  min-height: 40px;
+  padding: 3px 12px 6px;
+  border-color: #9fd4ea;
+  border-radius: 20px;
+  font-size: 18px;
+  color: #123d4d;
+  background: #e4f6fb;
+  box-shadow: none;
+}
+#friends .nick-ideas .nick-more {
+  color: #fff;
+  border-style: dashed;
+  background: none;
+}
+
+/* 운영자 화면의 탭, 아이템, 강화 */
+#admin {
+  width: min(620px, 95vw);
+}
+.admin-who {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 0 4px;
+}
+.admin-who b {
+  font-size: 25px;
+  font-weight: 400;
+  color: #4d2f6b;
+}
+.admin-who small {
+  font-size: 17px;
+}
+.admin-tabs {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-inline: -6px;
+  padding: 6px;
+  border-radius: 18px;
+  background: #4d2f6b;
+  box-shadow: 0 4px 10px #3a1d5033;
+}
+#admin .admin-tabs button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 5px 2px 7px;
+  border: 0;
+  border-radius: 13px;
+  font-size: 17px;
+  line-height: 1.1;
+  color: #eadcfa;
+  background: none;
+  box-shadow: none;
+}
+#admin .admin-tabs button[aria-pressed='true'] {
+  color: #3e2359;
+  background: linear-gradient(#fff6d8, #ffe2a0);
+}
+#admin .admin-tabs :is(canvas, svg, .equipment, [class$='art']) {
+  width: 28px;
+  height: 28px;
+}
+.admin-tabs .edited::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #e8761c;
+}
+.admin-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+.admin-page[hidden],
+.admin-old[hidden] {
+  display: none;
+}
+.admin-old {
+  margin: 0 0 8px;
+  padding: 8px 12px 10px;
+  border-radius: 12px;
+  font-size: 18px;
+  color: #7a3514;
+  background: #ffe2bd;
+}
+.admin-each {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+#admin .admin-each button {
+  padding-inline: 1px;
+  min-height: 46px;
+  font-size: 20px;
+}
+#admin .admin-each button[aria-pressed='true'] {
+  color: #fffbdc;
+  background: #6b469a;
+}
+.admin-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.admin-stock,
+.admin-arms {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 15px;
+  background: #ecdcb6;
+}
+.admin-stock.filled {
+  background: #cfe3a6;
+}
+:is(.admin-stock, .admin-arms).changed {
+  background: #ffce63;
+}
+#admin .admin-pick {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 2px 5px;
+  border: 0;
+  border-radius: 12px 12px 4px 4px;
+  font-size: 17px;
+  line-height: 1.1;
+  background: #fffaf0;
+  box-shadow: none;
+}
+#admin .admin-pick:active :is(.icon, svg, canvas, [class$='art']) {
+  scale: 1.14;
+}
+#admin .admin-pick :is(canvas, svg, [class$='art']) {
+  width: 42px;
+  height: 42px;
+}
+#admin :is(.admin-stock, .admin-level) input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 2px 4px 4px;
+  border: 0;
+  border-radius: 4px 4px 12px 12px;
+  font: inherit;
+  font-size: 20px;
+  text-align: center;
+  color: var(--ink);
+  background: #fff;
+}
+#admin .admin-stock input {
+  margin-top: 3px;
+}
+#admin :is(.admin-stock, .admin-level) input[aria-invalid='true'] {
+  color: #a3221a;
+  background: #ffe0d8;
+}
+.admin-level {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  gap: 3px;
+  margin-top: 4px;
+}
+#admin .admin-level button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 23px;
+  color: #fff;
+  background: #6b469a;
+  box-shadow: none;
+}
+#admin .admin-level button:disabled {
+  color: #ae9ac0;
+  background: #e1d5ea;
+}
+#admin .admin-level input {
+  border-radius: 8px;
+}
+#admin .admin-level input:disabled {
+  color: #93836c;
+  background: #f6ecd4;
+}
+.admin-gear {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 7px;
+}
+.admin-gear[hidden] {
+  display: none;
+}
+#admin .admin-item {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 4px 8px;
+  font-size: 17px;
+  line-height: 1.05;
+  word-break: keep-all;
+}
+#admin .admin-item .equipment {
+  width: 44px;
+  filter: grayscale(0.8) opacity(0.6);
+}
+#admin .admin-item.won {
+  background: #e8f6cf;
+  border-color: #6f9f47;
+}
+#admin .admin-item.won .equipment {
+  filter: none;
+}
+#admin .admin-item.changed {
+  outline: 3px solid #e0a020;
+}
+.admin-gear .admin-all {
+  grid-column: 1 / -1;
+}
+.admin-shelves {
+  flex-wrap: wrap;
+}
+#admin .admin-gear {
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  margin-top: 9px;
+}
+.admin-gear .admin-quick {
+  grid-column: 1 / -1;
+  margin: 3px 0 0;
+}
+#admin .admin-arms .admin-item {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+#admin .admin-arms .admin-item.changed {
+  outline: 0;
+}
+#admin .admin-arms .admin-item .equipment {
+  width: 54px;
+}
+@media (max-width: 400px) {
+  #admin .admin-each button {
+    font-size: 17px;
+    letter-spacing: -0.03em;
+  }
+  #admin .admin-tabs button {
+    font-size: 16px;
+    letter-spacing: -0.04em;
+  }
+  #admin .admin-gear {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .my-code > .pal-face {
+    display: none;
+  }
+  .my-name {
+    padding-left: 0;
+  }
+}
+#admin .admin-shelves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#admin .admin-shelves button {
+  flex: 1 0 auto;
+  padding-inline: 11px;
+  font-size: 17px;
 }

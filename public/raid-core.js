@@ -77,6 +77,13 @@ const Raid = (() => {
     ember: { name: '태양불씨', chance: 30 },
     scale: { name: '달빛 비늘', chance: 30 },
   }
+  // 상점에서만 파는 물품. 숲 재료와 섞이지 않게 materials 칸에 함께 담는다.
+  const goods = {
+    stone: { name: '강화석', tip: '강화 성공률이 20% 올라요' },
+    tonic: { name: '용기 물약', tip: '힘을 끝까지 끌어올려요' },
+    dew: { name: '새벽이슬', tip: '체력 30%를 채우고 나쁜 상태를 씻어요' },
+  }
+  const prices = { potion: 95, tonic: 220, dew: 160, shard: 550, stone: 480 }
   const equipmentChance = 3
   gear.push(
     {
@@ -124,8 +131,16 @@ const Raid = (() => {
     }
   }
   const attr = (i, level) => gear[i].base + level * ({ weapon: 4, armor: 2, helm: 1 }[gear[i].slot] || 0)
-  // 장신구는 강화하지 않는다.
-  const forgeable = (i) => ['weapon', 'armor', 'helm'].includes(gear[i]?.slot)
+  // 장신구는 강화할수록 지닌 효과가 커진다. 단계에 끝이 없어도 효과는 2.5배를 넘지 않는다.
+  const grown = (level) => 1 + (1.5 * level) / (level + 10)
+  const powers = (i, level = 0) => Object.fromEntries(Object.entries(gear[i].power || {}).map(([k, n]) => [k, Math.round(n * grown(level) * 100) / 100]))
+  const forgeable = (i) => !!gear[i]
+  // 운영자가 강화 단계를 정한다. 쌓인 실패는 지운다.
+  function setLevel(R, i, n) {
+    if (!R.items[i]) return false
+    R.items[i] = { ...R.items[i], level: n, miss: 0 }
+    return true
+  }
   function stats(R) {
     const a = R.armor,
       w = R.weapon,
@@ -136,6 +151,8 @@ const Raid = (() => {
           (1 + api.boost('hp') / 100),
       ),
       attack: w === -1 ? 0 : Math.round(attr(w, R.items[w].level) * (1 + api.boost('attack') / 100)),
+      // 받는 피해 감소(%)는 절반을 조금 넘기까지만 쌓인다.
+      ward: Math.min(60, api.boost('guard')),
       defense: (a === -1 ? 0 : attr(a, R.items[a].level)) + (h === -1 ? 0 : attr(h, R.items[h].level)),
     }
   }
@@ -148,7 +165,7 @@ const Raid = (() => {
   const enough = (bag, recipe) => Object.entries(recipe).every(([key, n]) => bag[key] >= n)
   const craftCost = (i) => gear[i].fee ?? Math.ceil(gear[i].price * 0.35)
   function stock(S, key) {
-    return (materials[key] || api.parts[key] ? S.raid.materials?.[key] : S.forest.items[key]) || 0
+    return (materials[key] || goods[key] || api.parts[key] ? S.raid.materials?.[key] : S.forest.items[key]) || 0
   }
   const canCraft = (S, i) => Object.entries(gear[i].recipe).every(([k, n]) => stock(S, k) >= n)
   function acquire(S, i, method) {
@@ -216,25 +233,47 @@ const Raid = (() => {
     return true
   }
   // 연속 네 번 실패하면 다음 시도는 반드시 성공한다. 장비별로 따로 기록한다.
-  function odds(item) {
+  // 강화석을 쓰면 성공률이 20% 오른다.
+  function odds(item, stone = false) {
     const { level: n, miss } = item
-    const success = miss >= 4 ? 100 : Math.min(100, Math.max(24, 100 - 10 * n) + miss * 8)
+    const success = miss >= 4 ? 100 : Math.min(100, Math.max(24, 100 - 10 * n) + miss * 8 + (stone ? 20 : 0))
     const drop = n < 3 ? 0 : Math.min(100 - success, Math.min(34, 8 + 2 * n))
     return { cost: 85 + 50 * n + 14 * n * n, success, drop, stay: 100 - success - drop }
   }
-  function enhance(S, i, protect = false, random = Math.random) {
+  function enhance(S, i, protect = false, random = Math.random, stone = false) {
     const R = S.raid,
       item = R.items[i]
     if (!item || !forgeable(i)) return null
-    let o = odds(item)
+    const plain = odds(item),
+      o = odds(item, stone)
     if (protect && (!o.drop || !R.shards)) return null
+    if (stone && (plain.success >= 100 || !R.materials?.stone)) return null
     if (!cost(S, o.cost)) return null
     if (protect) R.shards--
+    if (stone) R.materials.stone--
     const roll = random() * 100
     const change = roll < o.success ? 1 : roll < o.success + o.stay || protect ? 0 : -1
     item.level += change
     item.miss = change === 1 ? 0 : item.miss + 1
     return change
+  }
+  // 상점의 값. 열 개를 한꺼번에 사면 한 개 값을 깎아 준다. 세트 재료는 등급이 높을수록 비싸다.
+  function price(k, n = 1) {
+    const c = api.contents?.find((x) => x.part?.[0] === k)
+    const one = c ? 60 + 60 * c.rank : prices[k]
+    return one ? one * (n >= 10 ? n - Math.floor(n / 10) : n) : 0
+  }
+  function buy(S, k, n = 1) {
+    const R = S.raid,
+      sum = price(k, n)
+    if (!sum || !Number.isSafeInteger(n) || n < 1 || !cost(S, sum)) return false
+    if (k === 'potion') R.potions += n
+    else if (k === 'shard') R.shards += n
+    else {
+      R.materials ??= {}
+      R.materials[k] = (R.materials[k] || 0) + n
+    }
+    return true
   }
   function supply(S, k) {
     const R = S.raid
@@ -272,11 +311,16 @@ const Raid = (() => {
     // 놀이마다 얻는 재료. gear.js에서 채운다.
     parts: {},
     forgeable,
+    powers,
+    setLevel,
     worn,
     unequip,
     give,
     relics,
     materials,
+    goods,
+    price,
+    buy,
     equipmentChance,
     lootGuide:
       '추가 보상 · 무기와 방어구 각 ' +

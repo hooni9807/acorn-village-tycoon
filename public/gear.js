@@ -240,7 +240,7 @@
   function effects(R) {
     const sum = {}
     const add = (list) => Object.entries(list).forEach(([k, n]) => (sum[k] = (sum[k] || 0) + n))
-    for (const i of wearing(R)) if (gear[i].power) add(gear[i].power)
+    for (const i of wearing(R)) add(Raid.powers(i, R.items[i]?.level))
     contents.forEach((c, group) => {
       const n = pieces(R, group)
       c.steps.forEach((step, k) => n >= step && add(c.bonus[k]))
