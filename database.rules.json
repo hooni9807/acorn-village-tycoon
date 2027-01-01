@@ -210,7 +210,7 @@
             ".validate": "newData.val() === now"
           },
           "boss": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 16 && newData.val() % 1 === 0"
           },
           "stage": {
             ".validate": "newData.isString() && newData.val().matches(/^(gather|fight|over)$/)"

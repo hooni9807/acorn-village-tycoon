@@ -1,7 +1,7 @@
 // 모든 보스 전투의 턴제 규칙. 원정, 토벌, 협동 토벌, 동굴의 층 주인이 모두 이 파일로 같은 결과를 낸다.
 // 여럿이면 자리 순서대로 한 사람씩 때리고, 모두 마치면 보스가 우리를 때린다. 혼자면 빠른 쪽부터 움직인다.
 // 보스나 우리 팀이 모두 쓰러질 때까지 한 판에 끝낸다. 여럿이 오래 끌면 보스가 폭주해 매 턴 막을 수 없는 피해를 준다.
-// 혼자면 폭주가 없다. 원정 보스는 둘이 나눌 체력을 혼자 깎아야 해서 오래 걸리지만, 끝까지 버티면 이긴다.
+// 월드 보스 외에는 혼자면 폭주가 없다. 원정 보스는 둘이 나눌 체력을 혼자 깎아야 해서 오래 걸리지만, 끝까지 버티면 이긴다.
 export const hits = 8 // 한 사람 몫의 체력을 깎는 데 드는 최소 공격 횟수
 export const wait = 32000 // 이 시간이 지나면 고르지 않은 친구를 기다리지 않는다.
 export const pause = 20000 // 여럿일 때 한 사람이 고를 수 있는 시간. 한 번 놓친 친구는 다음부터 짧게 기다린다.
@@ -51,15 +51,15 @@ const effects = {
   heal: '모두의 체력을 22% 채워요',
   shield: '두 턴 동안 모두가 받는 피해를 35% 줄여요',
 }
-// 기술: 이름, 속성, 갈래, 위력, 명중률, 쓸 수 있는 횟수
+// 기술: 이름, 속성, 갈래, 위력, 명중률
 export function moves(card) {
   const [, kind, names, fx] = styles[card.kind] || styles.blade
   const calm = ['up', 'mark', 'cheer', 'heal', 'shield'].includes(fx)
   return [
-    { name: names[0], type: card.type, kind, pow: 50, acc: 100, pp: 20 },
-    { name: names[1], type: card.type, kind, pow: 85, acc: 85, pp: 6 },
-    { name: names[2], type: card.sub, kind: other[kind], pow: 55, acc: 100, pp: 12 },
-    { name: names[3], type: card.sub, kind, pow: calm ? 0 : fx === 'slow' || fx === 'soften' ? 40 : 45, acc: 100, pp: calm ? 4 : 6, fx, tip: effects[fx] },
+    { name: names[0], type: card.type, kind, pow: 50, acc: 100 },
+    { name: names[1], type: card.type, kind, pow: 85, acc: 85 },
+    { name: names[2], type: card.sub, kind: other[kind], pow: 55, acc: 100 },
+    { name: names[3], type: card.sub, kind, pow: calm ? 0 : fx === 'slow' || fx === 'soften' ? 40 : 45, acc: 100, fx, tip: effects[fx] },
   ]
 }
 
@@ -140,8 +140,28 @@ export const bosses = [
     rage: act('왕의 불길', 'fire', 'magic', 92, 'all'),
   },
 ]
+
+// 월드 보스는 원정과 같은 전투방에서 싸우되, 인원에 맞춰 생명력과 피해 상한을 정한다.
+export const world = bosses.length
+const titans = [
+  ['사령왕 모르간','네크로맨서','망자의 성역','leaf',21000,425,48,'망령의 손','혼령 쇄도','영혼 결박','para','백귀야행','영혼 결박은 마비를 걸어요. 결박을 버틴 뒤 불과 어둠으로 반격하세요.'],
+  ['혈마 진무극','혈마','적월의 단상','fire',30000,560,74,'혈풍참','붉은 검무','흡혈마공','suck','혈해무량','흡혈마공으로 생명력을 빼앗아요. 버티기로 피해와 흡혈을 함께 줄이세요.'],
+  ['뇌검장군 카이','뇌검장군','폭풍의 해협','water',42000,740,78,'뇌광 발도','창뢰 난무','빙뢰 봉인','sleep','천뢰일섬','빙뢰 봉인에 잠들면 차례를 놓쳐요. 봉인을 막고 숲 속성으로 반격하세요.'],
+  ['소림 금강대사','소림 무승','금강 절벽','rock',57000,925,33,'나한권','사자후','금강진각','para','대력금강장','금강진각은 전원을 마비시킬 수 있어요. 느린 장법보다 먼저 보호 기술을 쓰세요.'],
+  ['태양의 발키리','발키리','백야의 성소','light',76000,1180,80,'성창 돌진','여명의 날개','현혹의 광륜','conf','천상의 심판','혼란은 자신의 체력을 깎아요. 광륜을 막고 바위와 어둠으로 반격하세요.'],
+  ['공허제 녹티스','공허제','검은 왕좌','dark',99000,1520,88,'파멸의 칙령','공허의 별비','영겁의 저주','venom','개기일식','독이 쌓이면 이슬로 씻어 내세요. 절반부터 개기일식이 이어지니 회복을 아껴 두세요.'],
+]
+for (const [name,short,place,type,hp,power,speed,claw,wave,seal,fx,burst,tip] of titans) {
+  bosses.push({
+    name,short,place,type,hp,power,speed,tip,tier:Math.ceil(hp/20),
+    acts:[act(claw,type,'phys',57),act(wave,type,'magic',45,'all'),act('별의 쇄도',strong[type][0],'magic',52)],
+    sign:act(seal,type,'magic',89,'all',fx),
+    rage:act(burst,type,'phys',104,'all'),
+  })
+}
+export const worldHp = (i, size) => Math.round(bosses[i].hp * size * share[size])
 export const guardian = 6 // 이 번호부터는 토벌의 수호자다.
-export const fury = (boss) => (boss >= guardian ? 20 : 12) // 이 턴부터 폭주한다.
+export const fury = (boss) => (boss >= world ? 24 : boss >= guardian ? 20 : 12) // 이 턴부터 폭주한다.
 const meteor = act('운석 비', 'fire', 'magic', 96, 'all')
 const doom = act('종말의 별', 'dark', 'magic', 0, 'all', 'doom')
 
@@ -168,6 +188,11 @@ export function create(boss, size, id, seed, solo) {
   const b = bosses[boss]
   if (!b) throw Error('STALE')
   const base = { id, boss, seed: seed | 0, stage: 'gather', round: 0, team: {}, picks: {}, plan: [], ban: 0, burn: 0, slow: 0, soft: 0, mark: 0, shield: 0, doom: 0, turn: '', beat: 0, log: [] }
+  if (boss >= world) {
+    const n = clamp(size, 1, 6)
+    const max = worldHp(boss,n)
+    return { ...base, size:n, max, hp:max, cap:Math.ceil(max/(13*n)), power:b.power }
+  }
   if (solo) {
     const max = clamp(solo.max, 1, 1e6)
     return { ...base, size: 1, solo: 1, max, hp: max, cap: Math.ceil(max * 0.2), power: clamp(solo.power, 1, 1e6) }
@@ -229,7 +254,7 @@ function plan(st) {
     st.plan.push({ i: 'sign', to: target(b.sign) })
     return
   }
-  if (ratio(st) < 0.34 && r % 3 === 0) {
+  if (ratio(st) < (st.boss >= world ? 0.5 : 0.34) && r % 3 === 0) {
     st.plan.push({ i: 'rage', to: 'all' })
     return
   }
@@ -386,7 +411,6 @@ function arena(st) {
     }
     if (p.para && dice(st) < 0.25) return log.push({ ...say, t: 'para' })
     const mv = moves(p)[pick.m]
-    p.pp[pick.m]--
     if (p.conf > 0) {
       p.conf--
       if (dice(st) < 0.34) {
@@ -508,7 +532,7 @@ function finish(st) {
     }
     // 폭주: 턴이 갈수록 커지고 버티기로도 막을 수 없다.
     const late = st.round - fury(st.boss) + 1
-    if (st.hp && late > 0 && !alone(st) && alive(st).length)
+    if (st.hp && late > 0 && (!alone(st) || st.boss >= world) && alive(st).length)
       log.push({
         who: 'b', t: 'fury',
         hurt: alive(st).map((k) => {
@@ -535,8 +559,6 @@ function finish(st) {
     p.rest = 0
     log.push({ who: k, t: 'rise', heal: [[k, p.hp, p.hp]] })
   }
-  // 혼자 오래 싸우다 기술을 다 쓰면 첫 기술을 다시 채운다.
-  if (alone(st)) for (const p of Object.values(team)) if (p.pp.every((n) => n <= 0)) p.pp[0] = 10
   st.round++
   st.from = st.hp
   for (const p of Object.values(team)) p.guard = 0
@@ -554,7 +576,7 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
   if (action.do === 'open') {
     if (prev && prev.stage !== 'over' && !(prev.stage === 'gather' && now - prev.since > wait)) stale()
     // 회차에 맞춘 값은 내 기기에서 혼자 싸울 때만 받는다.
-    const solo = uid === 'me' && action.boss >= guardian ? action.solo : null
+    const solo = uid === 'me' && action.boss >= guardian && action.boss < world ? action.solo : null
     const st = create(action.boss, size, String(action.id).slice(0, 24), action.seed, solo)
     st.since = now
     st.team[seat] = join(action.card, uid)
@@ -597,7 +619,7 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
       st.picks[seat] = { m, t: String(t) }
     } else {
       const mv = moves(p)[m]
-      if (!mv || p.pp[m] <= 0) stale()
+      if (!Number.isInteger(m) || !mv) stale()
       st.picks[seat] = { m }
     }
   } else if (action.do === 'hurry') {
@@ -626,7 +648,7 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
 }
 function join(values, uid) {
   const p = card({ ...values, uid })
-  return { ...p, up: p.perk === 'ready' ? 1 : 0, hp: p.max, pp: moves(p).map((m) => m.pp) }
+  return { ...p, up: p.perk === 'ready' ? 1 : 0, hp: p.max }
 }
 // 방에 저장하는 모양. 규칙이 읽을 숫자만 밖으로 꺼내고 나머지는 글자로 묶는다.
 export const pack = (st) => ({ boss: st.boss, stage: st.stage, round: st.round, hp: st.hp, max: st.max, data: JSON.stringify(st) })

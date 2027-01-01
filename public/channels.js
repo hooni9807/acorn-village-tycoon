@@ -258,6 +258,7 @@ function camp(root, hunt) {
     'green cooperate',
     connected,
   )
+  if (!hunt && (!st || st.stage === 'over')) button(box, '월드 보스', () => window.Lair.openWorld(), 'cooperate', connected)
   el(box, 'small', 'fine', '한 명이 행동을 고르면 기다렸다가 한꺼번에 움직여요. ' + (hunt ? '이기면 모두 ' + Raid.lootGuide : '혼자서는 이길 수 없어요.'))
 }
 addEventListener('chat-say', (e) => {

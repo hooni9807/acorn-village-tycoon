@@ -128,6 +128,8 @@ window.BossArt = (() => {
   const guardian = draws.length
   aura.push('#9ee05a', '#7fd8ff', '#ffcf4a', '#c06bff', '#ff7434')
   for (let i = 0; i < 5; i++) spots.push([[52, 46]])
+  aura.push('#8fea96','#ff7946','#6bdcff','#f1aa61','#ffe99b','#bd78ff')
+  for (let i = 0; i < 6; i++) spots.push([[48,45]])
   function beast(i) {
     const e = document.createElement('span')
     e.className = 'la-beast guardian beast-' + (guardian + i)
@@ -166,7 +168,7 @@ window.BossArt = (() => {
     portrait.alt = ''
     portrait.className = 'la-portrait'
     portrait.onerror = () => {
-      const old = fallback(i)
+      const old = fallback(i >= 11 ? 5 : i)
       if (i >= guardian) e.classList.add('guardian')
       e.replaceChildren(...old.childNodes)
     }

@@ -27,19 +27,19 @@ window.ExpeditionFX = (() => {
     }
     return cache.get(name)
   }
-  function prepare(i) {
+  function prepare(i, world = false) {
     if (!sheets[i]) return
     asset(sheets[i][0]+'.png')
-    asset('strike-'+i+'.webp')
+    if (!world) asset('strike-'+i+'.webp')
   }
   const tau = Math.PI * 2
   const clamp = t => Math.max(0,Math.min(1,t))
-  function start({id,name,big,from,targets,body,move,unit,add}) {
+  function start({id,name,big,from,targets,body,move,unit,add,world = false}) {
     const [wind,flight,back,rise,angle,reach] = poses[id]
     const ready = wind + (big ? 170 : 0)
     const hit = ready + flight
     const span = hit + 400
-    const dash = /내려치기|움켜쥐기|깨물기|휘두르기|물어뜯기|주먹|베기/.test(name)
+    const dash = /내려치기|움켜쥐기|깨물기|휘두르기|물어뜯기|주먹|베기|혈풍참|발도|일섬|나한권|금강장|돌진|검무/.test(name)
     const dx = dash ? (targets[0].x-from.x)*reach : -16*unit
     const dy = dash ? (targets[0].y-from.y)*reach : -4*unit
     const key = (ms,x,y,r) => ({offset:ms/span,transform:'translate('+x+'px,'+y+'px) rotate('+r+'deg)'})
@@ -50,8 +50,8 @@ window.ExpeditionFX = (() => {
       key(hit+210,dx*.35,dy*.3-rise*.25,angle*.2), key(span,0,0,0)
     ],span,'cubic-bezier(.42,0,.25,1)')
     const portrait = body.querySelector('.la-portrait')
-    const pose = asset('strike-'+id+'.webp')
-    if (portrait && pose.naturalWidth) {
+    const pose = !world && asset('strike-'+id+'.webp')
+    if (portrait && pose?.naturalWidth) {
       const layer = pose.cloneNode()
       layer.className = 'la-portrait la-strike'
       layer.alt = ''
@@ -62,7 +62,10 @@ window.ExpeditionFX = (() => {
       if (anim) anim.onfinish = anim.oncancel = () => layer.remove()
       else layer.remove()
     }
-    const palette = /독|악몽|가스|홀리는|종말/.test(name) ? ['#942cce','#f2adff']
+    const palette = world ? [
+      ['#cf6322','#ffdf75'],['#347aff','#cceeff'],['#c00827','#ff7385'],
+      ['#0fbc75','#b1ffd9'],['#fca924','#fffac9'],['#7422dd','#e9afff'],
+    ][id] : /독|악몽|가스|홀리는|종말/.test(name) ? ['#942cce','#f2adff']
       : /번개|빛 가루|달빛/.test(name) ? ['#56bcff','#fff3a3'] : colors[id]
     add('expedition',0,0,{id,name,big,from,targets,unit,ready,hit,palette,life:hit+610,clock:performance.now()})
     return hit

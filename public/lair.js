@@ -5,6 +5,92 @@ window.Lair = (() => {
   const D = (S.lair ??= { wins: [0, 0, 0, 0, 0, 0], tries: [0, 0, 0, 0, 0, 0], run: null, paid: [] })
   D.guard ??= [0, 0, 0, 0, 0] // 협동 토벌에서 이긴 횟수
   const { elements, gear } = Raid
+  // 월드 보스는 일반 원정 진도와 별개로 기록한다.
+  const worldStart = 11
+  const attackArt = i => i >= worldStart ? [3,2,1,0,4,5][i-worldStart] : i
+  D.world ??= Array(6).fill(0)
+  let worldPick = worldStart + Math.max(0, D.world.findIndex(n => !n))
+  if (D.world.every(Boolean)) worldPick = worldStart + 5
+  function prize(i) {
+    const rank = i - worldStart + 1
+    const firstWin = !D.world[rank-1]
+    return { gold: rank*25000*(firstWin ? 2 : 1), shards: rank+3, stones: rank*3, first:firstWin }
+  }
+  function worldLoot(st, won) {
+    const got = { id:st.id }
+    if (won) {
+      Object.assign(got, prize(st.boss))
+      D.world[st.boss-worldStart]++
+      S.gold += got.gold
+      S.raid.shards += got.shards
+      const stock = (S.raid.materials ??= {})
+      stock.stone = (stock.stone || 0) + got.stones
+    }
+    D.paid = [...D.paid, got].slice(-24)
+    save()
+    render()
+  }
+  function openWorld() {
+    if (panel.open) return
+    if (!link && D.run?.stage === 'over') D.run = null
+    show(worldPick, 'world')
+  }
+  function worldLobby() {
+    const index = boss-worldStart, page = Math.floor(index/2), b = bosses[boss]
+    const gift = prize(boss), wins = D.world[index]
+    worldPick = boss
+    const select = i => { boss = i; warning = ''; paint() }
+    refresh('world', () => {
+      header('월드 보스', (link ? '원정대 ' + link.live.length + '명' : '솔로 · 협동 원정') + '  /  최고 난이도')
+      const root = el(panel,'div','la-page wb-page')
+      root.style.setProperty('--aura',BossArt.aura[boss])
+      const pages = el(root,'nav','wb-pages')
+      pages.ariaLabel = '월드 보스 페이지'
+      for (let p=0;p<3;p++) {
+        const tab = button(pages,'',(p+1)+'페이지',()=>select(worldStart+p*2))
+        tab.ariaPressed = String(page===p)
+      }
+      const scene = el(root,'section','wb-scene')
+      backdrop(scene,boss)
+      scene.append(BossArt.sprite(boss))
+      el(scene,'small','wb-record',wins ? '격파 '+wins+'회' : '첫 승리 골드 2배')
+      const title = el(scene,'div','wb-name')
+      el(title,'small','','0'+(index+1)+'  ·  '+b.place)
+      el(title,'h3','',b.name)
+      el(title,'b','wb-health','HP  '+comma(rule.worldHp(boss,Math.max(1,link?.live.length || 1))))
+      const pair = el(root,'div','wb-pair')
+      for (let i=worldStart+page*2;i<worldStart+page*2+2;i++) {
+        const pick = button(pair,'',null,()=>select(i))
+        pick.ariaPressed = String(boss===i)
+        pick.append(BossArt.sprite(i))
+        el(pick,'span','',bosses[i].short)
+        pick.append(badge(bosses[i].type))
+      }
+      const info = el(root,'section','wb-info')
+      const stats = el(info,'div','wb-stats')
+      el(stats,'b','','권장 공격 '+comma(b.tier))
+      el(stats,'span','','내 공격 '+comma(Raid.stats(S.raid).attack))
+      const weak = el(stats,'span','','약점 ')
+      weakness(b.type).forEach(k=>weak.append(badge(k)))
+      el(info,'strong','',b.sign.name+'  ·  '+b.rage.name)
+      el(info,'p','',b.tip)
+      el(info,'small','','체력 절반 아래에서 광역기 추가 · 24턴부터 폭주')
+      const loot = el(root,'div','wb-prize')
+      for (const [k,name,n] of [['coin','골드',gift.gold],['stone','강화석',gift.stones],['shard','보호석',gift.shards]]) {
+        const item = el(loot,'span')
+        item.append(GearArt.good(k),name+' '+comma(n))
+      }
+      if (warning) el(root,'p','la-warn',warning).role='status'
+      const acts = el(root,'div','wb-actions')
+      if (armed()) button(acts,'wb-start',link?'함께 도전':'혼자 도전',start,!sending)
+      if (!link) button(acts,'','원정대 모집',()=>{
+        panel.close()
+        if (!$('#party').open) $('#to-party').click()
+        dispatchEvent(new CustomEvent('raid-party'))
+      })
+      button(acts,'',armed()?'장비 창고':'무기 마련',()=>{panel.close();window.Armory.show()})
+    })
+  }
   const first = 6 // boss.mjs의 guardian과 같다. 이 번호부터는 토벌의 수호자다.
   const bosses = []
   let rule,
@@ -51,7 +137,7 @@ window.Lair = (() => {
   const clock = () => Date.now() + (link?.offset || 0)
   const state = () => (link ? shared : D.run)
   const seat = () => (link ? link.seat : '0')
-  const unlocked = (i) => (i === 0 || i === first ? true : i > first ? S.raid.progress[i - first - 1].wins > 0 || D.guard[i - first - 1] > 0 : D.wins[i - 1] > 0)
+  const unlocked = (i) => (i === 0 || i === first || i >= worldStart ? true : i > first ? S.raid.progress[i - first - 1].wins > 0 || D.guard[i - first - 1] > 0 : D.wins[i - 1] > 0)
   // 받침이 있는지. 숫자는 읽는 소리로 가린다.
   const has = (word) => (/\d$/.test(word) ? +'013678'.includes(word.at(-1)) : (word.charCodeAt(word.length - 1) - 0xac00) % 28 ? 1 : 0)
   const subject = (word) => word + (has(word) ? '이' : '가')
@@ -166,6 +252,7 @@ window.Lair = (() => {
       won = st.end === 'win'
     const tally = S.feats.tally
     tally.weak = (tally.weak || 0) + (me.weak || 0)
+    if (i >= worldStart) return worldLoot(st, won)
     if (i >= first) return spoils(st, i - first, won)
     D.tries[i]++
     const gold = won ? 400 + 300 * i : Math.round(120 * (i + 1) * Math.min(1, (me.dealt || 0) / st.max))
@@ -266,16 +353,16 @@ window.Lair = (() => {
       if (D.run.stage === 'over') D.run = null
       else alone = true
     }
-    guild = !!hunt
+    guild = hunt === true
     // 다른 목록의 보스를 보고 있었다면 아직 이기지 못한 첫 보스로 옮긴다.
-    if (guild !== boss >= first) {
+    if (hunt !== 'world' && (boss >= worldStart || guild !== (boss >= first))) {
       const list = guild ? D.guard.map((n, i) => n || S.raid.progress[i].wins) : D.wins,
         next = list.findIndex((n) => !n)
       boss = (guild ? first : 0) + (next < 0 ? list.length - 1 : next)
     }
     menu = ''
     warning = ''
-    leaving = false
+    leaving = hunt === 'world' && state()?.stage === 'over'
     drawn = ''
     const st = state()
     // 닫아 둔 사이의 장면은 건너뛴다. 막 시작한 전투는 등장 장면부터 보여 준다.
@@ -295,6 +382,7 @@ window.Lair = (() => {
     if (st?.stage === 'fight' || (st?.stage === 'over' && drawn === 'fight:' + st.id)) return battle(st)
     if (st?.stage === 'over' && !leaving) return ending(st)
     if (st?.stage === 'gather') return gather(st)
+    if (boss >= worldStart) return worldLobby()
     lobby()
   }
   const refresh = (key, make) => {
@@ -323,7 +411,10 @@ window.Lair = (() => {
   const backdrop = (parent, i) => {
     const land = el(parent, 'div', 'la-land land-' + i)
     land.style.setProperty('--aura', BossArt.aura[i])
-    if (i >= first) el(land, 'b', 'la-scenery')
+    if (i >= worldStart) {
+      land.classList.add('wb-land')
+      land.style.backgroundImage = 'url(art/expedition/arena-' + [0,4,1,2,3,5][i-worldStart] + '.webp)'
+    } else if (i >= first) el(land, 'b', 'la-scenery')
     for (let k = 0; k < 12; k++) el(land, 'i').style.cssText = `left:${(k * 37) % 100}%;animation-delay:${-k * 0.8}s;animation-duration:${5 + (k % 5)}s`
     return land
   }
@@ -351,7 +442,7 @@ window.Lair = (() => {
       if (wins) el(scene, 'span', 'la-won', '승리 ' + wins)
       const list = el(page, 'div', 'la-list' + (guild ? ' five' : ''))
       bosses.forEach((x, i) => {
-        if (guild !== i >= first) return
+        if (i >= worldStart || guild !== (i >= first)) return
         const t = button(list, unlocked(i) ? '' : 'shade', null, () => {
           boss = i
           warning = ''
@@ -476,7 +567,7 @@ window.Lair = (() => {
       won = st.end === 'win',
       got = D.paid.find((p) => p.id === st.id)
     refresh('over:' + st.id, () => {
-      header(won ? (st.boss >= first ? '토벌 성공!' : '원정 성공!') : '다음을 기약해요', b.name + ' · ' + st.round + '턴')
+      header(won ? (st.boss >= worldStart ? '월드 보스 격파!' : st.boss >= first ? '토벌 성공!' : '원정 성공!') : '다음을 기약해요', b.name + ' · ' + st.round + '턴')
       const page = el(panel, 'div', 'la-page')
       const scene = el(page, 'section', 'la-show ' + (won ? 'win' : 'lose') + (st.solo ? ' solo' : ''))
       backdrop(scene, st.boss)
@@ -509,6 +600,7 @@ window.Lair = (() => {
           s.append(art)
           el(s, 'b', '', text)
         }
+        if (got.stones) add(GearArt.good('stone'), '강화석 +' + got.stones)
         if (got.n) add(GearArt.part(got.part), Raid.parts[got.part].name + ' +' + got.n)
         if (got.gold) add(Paint.item(0), '+' + won2(got.gold))
         const shards = st.boss >= first ? got.shards : won ? 1 + Math.floor(st.boss / 2) : 0
@@ -555,8 +647,8 @@ window.Lair = (() => {
       button(acts, '', '보스 고르기', () => {
         leaving = true
         if (!link) D.run = null
-        guild = st.boss >= first
-        boss = won && ![5, bosses.length - 1].includes(st.boss) ? st.boss + 1 : st.boss
+        guild = st.boss >= first && st.boss < worldStart
+        boss = won && ![5, worldStart - 1, bosses.length - 1].includes(st.boss) ? st.boss + 1 : st.boss
         save()
         paint()
       })
@@ -668,7 +760,7 @@ window.Lair = (() => {
     ui.pad = el(ui.cam, 'i', 'la-pad')
     const foe = (ui.foe = el(ui.cam, 'div', 'la-foe'))
     el(foe, 'i', 'la-wrath')
-    if (!still()) ExpeditionFX.prepare(st.boss)
+    if (!still()) ExpeditionFX.prepare(attackArt(st.boss), st.boss >= worldStart)
     ui.beast = BossArt.sprite(st.boss)
     foe.append(ui.beast)
     const team = (ui.team = el(ui.cam, 'div', 'la-team size-' + Object.keys(st.team).length))
@@ -696,6 +788,10 @@ window.Lair = (() => {
     el(top, 'b', '', b.name).id = 'lair-label'
     ui.round = el(top, 'small')
     const bar = el(box, 'div', 'la-bar foe')
+    if (st.boss >= worldStart) {
+      box.classList.add('wb-box')
+      ui.health = el(bar,'span','wb-numbers')
+    }
     ui.late = el(bar, 'i', 'late')
     ui.life = el(bar, 'i')
     const trait = el(box, 'div', 'la-trait')
@@ -861,6 +957,7 @@ window.Lair = (() => {
   // 체력과 상태를 지금 값으로 맞춘다.
   function setFoe(hp, st) {
     const part = hp / st.max
+    if (ui.health) ui.health.textContent = comma(hp) + ' / ' + comma(st.max)
     ui.shown = hp
     ui.life.style.width = ui.late.style.width = 100 * part + '%'
     ui.life.parentNode.dataset.low = part < 0.34
@@ -906,7 +1003,7 @@ window.Lair = (() => {
     if (turnOf(st)) turnTo(st.turn, !playing)
     countdown(st)
     const list = []
-    const calm = rule.alone(st) ? 99 : rule.fury(st.boss) - st.round // 혼자면 폭주하지 않는다.
+    const calm = rule.alone(st) && st.boss < worldStart ? 99 : rule.fury(st.boss) - st.round
     if (calm <= 0) list.push(['폭주', '#c4203c'])
     else if (calm <= 3) list.push(['폭주까지 ' + calm + '턴', '#a8432e'])
     if (rule.ratio(st) < 0.34 && st.hp > 0) list.push(['분노', '#d23f3f'])
@@ -982,14 +1079,13 @@ window.Lair = (() => {
     if (menu === 'fight') {
       const grid = el(ui.command, 'div', 'la-moves')
       rule.moves(p).forEach((mv, m) => {
-        const b = button(grid, '', null, () => choose(m), p.pp[m] > 0 && !sending)
+        const b = button(grid, '', null, () => choose(m), !sending)
         b.style.setProperty('--type', elements[mv.type][1])
         b.append(badge(mv.type))
         const t = el(b, 'span')
         el(t, 'b', '', mv.name)
         const fit = mv.pow ? rule.match(mv.type, bosses[st.boss].type) : 1
 el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약점! ' : fit < 1 ? '덜 통해요 · ' : '') + (mv.kind === 'phys' ? '힘 ' : '마력 ') + mv.pow + (mv.acc < 100 ? ' · 명중 ' + mv.acc : '') : mv.tip)
-        el(b, 'em', '', p.pp[m] + '/' + mv.pp)
         if (mv.tip) b.title = mv.tip
       })
       back()
@@ -1647,12 +1743,12 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       return rest(900)
     }
     const act = [...b.acts, b.sign].find((a) => a?.name === e.name) || b.rage
-    if (st.boss < first && targets.length && !rush) {
+    if ((st.boss < first || st.boss >= worldStart) && targets.length && !rush) {
       const hit = ExpeditionFX.start({
-        id: st.boss, name: e.name, big, from: foeAt(act.limb),
+        id: attackArt(st.boss), world: st.boss >= worldStart, name: e.name, big, from: foeAt(act.limb),
         targets: targets.map(heroAt), body: ui.beast, move, unit: unit(), add,
       })
-      noise(hit*.68, [320,1250,640,960,250,1700][st.boss], .11, 'bandpass')
+      noise(hit*.68, [320,1250,640,960,250,1700][attackArt(st.boss)], .11, 'bandpass')
       await rest(hit)
       if (big) {
         thud(1.4)
@@ -1940,6 +2036,11 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
   launch.id = 'to-lair'
   launch.onclick = () => show()
   main.append(launch)
+  const gate = button($('.quests'), 'world-gate', '월드 보스', openWorld)
+  gate.id = 'to-world-boss'
+  gate.setAttribute('aria-controls','lair')
+  gate.setAttribute('aria-haspopup','dialog')
+  gate.prepend(BossArt.sprite(worldStart+5))
   let next = 0
   function tick() {
     // 기다리는 시간과 친구의 선택을 1초마다 새로 보여 준다.
@@ -1949,5 +2050,5 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     if (!panel.open || playing) return
     if (link && ['gather', 'fight'].includes(shared?.stage)) update()
   }
-  return { bosses, show, connect, duel, cave, resume, drop, mine, tick, wins: () => D.wins.reduce((a, b) => a + b, 0), kinds: () => D.wins.filter(Boolean).length, unlocked, state, ready: loading, busy: () => playing, skip: () => (rush = true) }
+  return { bosses, show, openWorld, connect, duel, cave, resume, drop, mine, tick, wins: () => D.wins.reduce((a, b) => a + b, 0), kinds: () => D.wins.filter(Boolean).length, unlocked, state, ready: loading, busy: () => playing, skip: () => (rush = true) }
 })()
