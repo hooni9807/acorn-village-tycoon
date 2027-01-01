@@ -55,12 +55,12 @@
     icon.ariaHidden = 'true'
     return icon
   }
-  const itemArt = (i, level = R.items[i]?.level) => GearLight.icon(GearArt.item(i), i, level)
+  const itemArt = (i, level = R.items[i]?.level, grade = R.items[i]?.grade) => GearLight.icon(GearArt.item(i,grade), i, level)
   Raid.art = picture
   Raid.gearArt = itemArt
   const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
   function equipment(i) {
-    return i < 0 ? '미착용' : gear[i].name + ' +' + R.items[i].level
+    return i < 0 ? '미착용' : [Raid.title(R.items[i]),gear[i].name,'+'+R.items[i].level].filter(Boolean).join(' ')
   }
   const launch = btn($('.quests'), '토벌', open, 'raid-launch')
   launch.prepend(itemArt(0))
@@ -414,7 +414,7 @@
     const display = add(card,'div','forge-display')
     display.append(itemArt(i))
     const caption = add(card,'div','forge-caption')
-    add(caption,'small','',Raid.slots[gear[i].slot]+(wearing(i)?' · 착용 중':''))
+    add(caption,'small','',Raid.title(item)+' '+Raid.slots[gear[i].slot]+(wearing(i)?' · 착용 중':''))
     add(caption, 'strong', '', gear[i].name)
     const climb = add(caption, 'div', 'climb')
     const current = add(climb, 'span', '', '+' + item.level)
@@ -453,6 +453,8 @@
       '유지 ' + breakdown[1] + '%',
       '하락 ' + breakdown[2] + '%',
     ].forEach((t) => add(odds, 'span', '', t))
+    const {three,five}=Raid.great
+    add(chance,'small','asc-odds','성공 시  +1 '+(100-three-five)+'%   ·   대성공 +3 '+three+'%   ·   초대성공 +5 '+five+'%')
     const aidLabel = add(body,'div','market-heading')
     add(aidLabel,'b','','강화 보조')
     add(aidLabel,'small','','사용 시 1개씩 소모')
@@ -491,7 +493,7 @@
         : '연속 실패 ' + item.miss + '/4 · 네 번 실패하면 다음은 확정 성공!'),
     )
     said.role = 'status'
-    if (flash) said.dataset.said = flash.startsWith('강화 성공') ? 'good' : 'bad'
+    if (flash) said.dataset.said = flash.includes('성공') ? 'good' : 'bad'
     cashButton(
       body,
       '강화 ' + o.success + '%  ·  ' + gold(o.cost),
@@ -500,7 +502,7 @@
         if (outcome === null) return
         let msg =
           outcome > 0
-            ? '강화 성공!'
+            ? (outcome===5?'초대성공! +5':outcome===3?'대성공! +3':'강화 성공! +1')+' · 현재 +'+item.level
             : outcome === 0
               ? '강화 실패 · 단계 유지'
               : '강화 실패 · 1단계 하락'
@@ -508,7 +510,7 @@
         protect = false
         commit(msg)
         const center = panel.querySelector('.anvil .equipment')
-        if (outcome === 1) {
+        if (outcome > 0) {
           Paint.reward(center, '+' + item.level)
           GearLight.celebrate(center)
         } else if (!Paint.still.matches)
@@ -587,6 +589,10 @@
       if (R.items[id]) add(b, 'em', '', Raid.worn(R, gear[id].slot) === id ? '착용' : '보유')
       else if (craftable(id)) add(b, 'i', 'ar-new', '!')
     }
+    if (now.part) btn(body,'희귀 · 레전드 · 초월 제작과 확률표  ›',()=>{
+      panel.close()
+      window.Armory.ascend(i)
+    },'asc-link')
     const hero = add(body, 'div', 'relic-show ' + (g.art || 'crafted'))
     if (g.crafted) {
       hero.style.setProperty('--tone', g.colors[0])

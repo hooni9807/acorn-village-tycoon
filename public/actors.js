@@ -84,13 +84,14 @@ const Actors = (() => {
     [6, '#f4faff', '#9eacd5'],
   ]
   // 앞 두 자리는 무기, 뒤 열네 자리는 방어구와 장신구. 00은 빈 슬롯이다.
-  const gearCode = () => String(S.raid.weapon + 1).padStart(2,'0') + Outfit.snapshot(S.raid)
+  const gearCode = () => Outfit.encode(S.raid,'weapon') + Outfit.snapshot(S.raid)
   const lookKey = (p) => [p.icon,p.wear,p.kit || '',p.glints || ''].join(':')
   function visitor(p) {
     const code = typeof p.kit === 'string' && /^[0-9]{16}$/.test(p.kit) ? p.kit : ''
     return {
       icon:p.icon, wear:p.wear, glints:p.glints,
-      townWeapon:code ? Number(code.slice(0,2))-1 : -1,
+      townWeapon:Outfit.decode(code.slice(0,2),'weapon').id,
+      townGrade:Outfit.decode(code.slice(0,2),'weapon').grade,
       outfit:code.slice(2),
     }
   }
@@ -102,16 +103,16 @@ const Actors = (() => {
     else actor.dataset.townSelf = next.dataset.townSelf
   }
   function townLook() {
-    return { ...profile(), outfit: Outfit.snapshot(S.raid), glints: GearLight.snapshot(S.raid), townWeapon: S.raid.weapon }
+    return { ...profile(), outfit: Outfit.snapshot(S.raid), glints: GearLight.snapshot(S.raid), townWeapon: S.raid.weapon, townGrade:S.raid.items[S.raid.weapon]?.grade }
   }
   function townKey() {
     const p = townLook()
-    return [p.icon,p.wear,p.outfit,p.townWeapon,p.glints].join(':')
+    return [p.icon,p.wear,p.outfit,p.townWeapon,p.townGrade,p.glints].join(':')
   }
   function sprite(look) {
-    const { icon, wear, pet, outfit, townWeapon, glints } = look?.kit ? visitor(look) : look ?? townLook()
+    const { icon, wear, pet, outfit, townWeapon, townGrade, glints } = look?.kit ? visitor(look) : look ?? townLook()
     const levels = GearLight.read(glints)
-    const weapon = Outfit.weapon(townWeapon,levels.weapon)
+    const weapon = Outfit.weapon(townWeapon,levels.weapon,townGrade)
     const [i, fur, dark] = companions[pet] || [+icon, ...(cast[icon] || cast[0]).slice(2)]
     const kit = outfit ? Outfit.layers(outfit,levels) : null
     const [shirt, cap, trinket] = [...(wear || '010')].map(Number)

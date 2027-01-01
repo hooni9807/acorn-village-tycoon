@@ -1,9 +1,9 @@
 // 시간과 비용은 게임용 수치다. 성장 시각은 구버전 저장과 호환되도록 S.trees에 둔다.
 const Orchard = (() => {
   const seeds = [
-    { name: '산도토리', tag: '기본종', cost: 0, count: 2, time: 42, risk: 35 },
-    { name: '푸른참', tag: '내병종', cost: 12, count: 3, time: 39, risk: 10 },
-    { name: '금빛왕', tag: '다수확종', cost: 26, count: 5, time: 54, risk: 55 },
+    { name: '산도토리', tag: '기본종', cost: 0, count: 4, time: 42, risk: 35 },
+    { name: '푸른참', tag: '내병종', cost: 12, count: 5, time: 39, risk: 10 },
+    { name: '금빛왕', tag: '다수확종', cost: 26, count: 7, time: 54, risk: 55 },
   ]
   const threats = [
     { name: '진딧물', clue: '새잎이 말리고 끈적여요', prevent: '천적 풀기', treat: '해충 씻기' },

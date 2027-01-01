@@ -158,7 +158,9 @@ window.GearArt = (() => {
     e.ariaHidden = 'true'
     return e
   }
-  const item = (i) => i >= 0 && i < 58
+  const item = (i,grade=S.raid.items[i]?.grade) => grade===3 && gear[i]?.ascArt
+    ? relic(gear[i].ascArt,'equipment relic-art asc-relic')
+    : i >= 0 && i < 58
     ? relic('gear-' + i, 'equipment relic-art')
     : tag('g' + i, () => draw(i), 'equipment relic-art')
   const material = (k) => tag('p' + k, () => wrap(lumps[k](...parts[k].colors), '-3 -3 106 106'), 'part-art')

@@ -134,7 +134,7 @@ window.Finder = (() => {
     else if (part?.from === 'boss') list = [['lair' + part.boss, '원정에서 이기면 받아요']]
     else if (part) {
       list = [[play[part.from], part.how + ' 나와요', part.chance < 1 ? Math.round(part.chance * 100) + '%' : '']]
-      if (part.from === 'garden') list.push(['ranch', '달걀이나 우유를 받으면 나와요', '50%'])
+      if (part.from === 'garden') list.push(['ranch', '달걀이나 우유를 받으면 나와요', '확정'])
     }
     list = list.map(([key, how, tag]) => ({ key, how, tag, ...places[key] }))
     // 그날의 상점에 나온 재료만 안내한다.

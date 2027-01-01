@@ -204,7 +204,7 @@ window.Port = (() => {
       const info = el(row, 'div', 'sea-info')
       el(info, 'strong', '', route.title)
       const duration = faster(route.time * (state.beacon >= 1 ? 0.8 : 1), 'voyage')
-      const qty = 3 + Number(state.beacon >= 3) + (pack ? 2 : 0)
+      const qty = 5 + Number(state.beacon >= 3) + (pack ? 2 : 0)
       if (v) {
         el(info, 'small', '', route.item + ' × ' + v.qty + (ready(i) ? ' · 귀항 완료' : ''))
         if (ready(i)) btn(row, '화물 받기', () => collect(i, false), true, 'green unload')

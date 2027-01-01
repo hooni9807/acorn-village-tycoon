@@ -154,7 +154,7 @@ window.Lair = (() => {
       s = Raid.stats(R)
     return {
       uid: link?.uid || 'me', ...Actors.profile(), outfit: Outfit.snapshot(R), glints: GearLight.snapshot(R), level: window.Status.level(), honor: window.Awards.equipped(),
-      gear: R.weapon < 0 ? 199 : R.weapon, kind: g.kind, type: g.element, sub: g.second, perk: gear[R.armor]?.perk || '', atk: Math.max(10, s.attack), def: s.defense, max: s.max, ward: s.ward,
+      ascended: R.items[R.weapon]?.grade===3, gear: R.weapon < 0 ? 199 : R.weapon, kind: g.kind, type: g.element, sub: g.second, perk: gear[R.armor]?.perk || '', atk: Math.max(10, s.attack), def: s.defense, max: s.max, ward: s.ward,
     }
   }
   const armed = () => S.raid.weapon >= 0
@@ -774,7 +774,7 @@ window.Lair = (() => {
       body.append(actor)
       const arm = el(body, 'span', 'la-arm arm-' + p.kind)
       if (!still()) WeaponFX.prepare(p.gear)
-      if (gear[p.gear]) arm.append(Raid.gearArt(p.gear, GearLight.read(p.glints).weapon))
+      if (gear[p.gear]) arm.append(Raid.gearArt(p.gear, GearLight.read(p.glints).weapon,p.ascended?3:0))
       const shield = el(body, 'span', 'la-shield')
       const tags = el(h, 'span', 'la-ails')
       Actors.tag(h, p)

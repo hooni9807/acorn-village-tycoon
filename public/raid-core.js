@@ -130,10 +130,29 @@ const Raid = (() => {
       fee: [0, 65, 160, 320, 600][i] + p.wins * (i + 1) * 60,
     }
   }
-  const attr = (i, level) => gear[i].base + level * ({ weapon: 4, armor: 2, helm: 1 }[gear[i].slot] || 0)
-  // 장신구는 강화할수록 지닌 효과가 커진다. 단계에 끝이 없어도 효과는 2.5배를 넘지 않는다.
+  // 등급과 별 보너스를 미리보기와 실제 전투에서 함께 사용한다.
+  const gradeBonus = (item,values,step) => values[item?.grade||0]+Math.max(0,(api.stars?.(item)||0)-1)*step
+  const attr = (i, level, item) => {
+    const slot=gear[i].slot
+    const bonus=slot==='weapon' ? gradeBonus(item,[0,30,115,420],160)
+      : slot==='armor' ? gradeBonus(item,[0,20,85,270],64)
+      : slot==='helm' ? gradeBonus(item,[0,12,45,140],32) : 0
+    return gear[i].base + level * ({weapon:4, armor:2, helm:1}[slot] || 0) + bonus
+  }
+  const vitality = (i,level,item) => gear[i].slot==='armor'
+    ? 20+level*8+gradeBonus(item,[0,120,480,1800],420)
+    : 10+level*4+gradeBonus(item,[0,60,240,900],210)
   const grown = (level) => 1 + (1.5 * level) / (level + 10)
-  const powers = (i, level = 0) => Object.fromEntries(Object.entries(gear[i].power || {}).map(([k, n]) => [k, Math.round(n * grown(level) * 100) / 100]))
+  function powers(i,level=0,item) {
+    const power={...gear[i].power}
+    if(gear[i].power && item?.grade) {
+      const extra=gradeBonus(item,[0,4,10,18],2)
+      power.attack=(power.attack||0)+extra
+      power.hp=(power.hp||0)+extra
+      power.guard=(power.guard||0)+gradeBonus(item,[0,1,3,8],.5)
+    }
+    return Object.fromEntries(Object.entries(power).map(([k,n])=>[k,Math.round(n*grown(level)*100)/100]))
+  }
   const forgeable = (i) => !!gear[i]
   // 운영자가 강화 단계를 정한다. 쌓인 실패는 지운다.
   function setLevel(R, i, n) {
@@ -147,13 +166,13 @@ const Raid = (() => {
       h = R.wear?.helm ?? -1
     return {
       max: Math.round(
-        (100 + (a === -1 ? 0 : 20 + R.items[a].level * 8) + (h === -1 ? 0 : 10 + R.items[h].level * 4)) *
+        (100 + (a === -1 ? 0 : vitality(a,R.items[a].level,R.items[a])) + (h === -1 ? 0 : vitality(h,R.items[h].level,R.items[h]))) *
           (1 + api.boost('hp') / 100),
       ),
-      attack: w === -1 ? 0 : Math.round(attr(w, R.items[w].level) * (1 + api.boost('attack') / 100)),
+      attack: w === -1 ? 0 : Math.round(attr(w, R.items[w].level, R.items[w]) * (1 + api.boost('attack') / 100)),
       // 받는 피해 감소(%)는 절반을 조금 넘기까지만 쌓인다.
       ward: Math.min(60, api.boost('guard')),
-      defense: (a === -1 ? 0 : attr(a, R.items[a].level)) + (h === -1 ? 0 : attr(h, R.items[h].level)),
+      defense: (a === -1 ? 0 : attr(a, R.items[a].level, R.items[a])) + (h === -1 ? 0 : attr(h, R.items[h].level, R.items[h])),
     }
   }
   function cost(S, n) {
@@ -165,7 +184,7 @@ const Raid = (() => {
   const enough = (bag, recipe) => Object.entries(recipe).every(([key, n]) => bag[key] >= n)
   const craftCost = (i) => gear[i].fee ?? Math.ceil(gear[i].price * 0.35)
   function stock(S, key) {
-    return (materials[key] || goods[key] || api.parts[key] ? S.raid.materials?.[key] : S.forest.items[key]) || 0
+    return (materials[key] || goods[key] || api.parts[key] || api.modes?.some(c=>c.keys.includes(key)) ? S.raid.materials?.[key] : S.forest.items[key]) || 0
   }
   const canCraft = (S, i) => Object.entries(gear[i].recipe).every(([k, n]) => stock(S, k) >= n)
   function acquire(S, i, method) {
@@ -234,6 +253,7 @@ const Raid = (() => {
   }
   // 연속 네 번 실패하면 다음 시도는 반드시 성공한다. 장비별로 따로 기록한다.
   // 강화석을 쓰면 성공률이 20% 오른다.
+  const great = { three: 18, five: 5 }
   function odds(item, stone = false) {
     const { level: n, miss } = item
     const success = miss >= 4 ? 100 : Math.min(100, Math.max(24, 100 - 10 * n) + miss * 8 + (stone ? 20 : 0))
@@ -252,9 +272,10 @@ const Raid = (() => {
     if (protect) R.shards--
     if (stone) R.materials.stone--
     const roll = random() * 100
-    const change = roll < o.success ? 1 : roll < o.success + o.stay || protect ? 0 : -1
+    const jump = roll / o.success * 100
+    const change = roll < o.success ? (jump < great.five ? 5 : jump < great.three + great.five ? 3 : 1) : roll < o.success + o.stay || protect ? 0 : -1
     item.level += change
-    item.miss = change === 1 ? 0 : item.miss + 1
+    item.miss = change > 0 ? 0 : item.miss + 1
     return change
   }
   // 상점의 값. 열 개를 한꺼번에 사면 한 개 값을 깎아 준다. 세트 재료는 등급이 높을수록 비싸다.
@@ -336,8 +357,8 @@ const Raid = (() => {
     fresh,
     status,
     stats,
-    attr,
-    odds,
+    attr, vitality,
+    odds, great,
     acquire,
     equip,
     enhance,

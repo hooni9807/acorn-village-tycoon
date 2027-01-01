@@ -1,7 +1,19 @@
 // 전투 카드에는 슬롯 순서대로 장비 번호만 담는다. 외부 문자열은 그림에 삽입하지 않는다.
 window.Outfit = (() => {
   const slots = ['armor', 'helm', 'neck', 'ear', 'ring', 'belt', 'badge']
-  const snapshot = (R) => slots.map((slot) => String(Raid.worn(R, slot) + 1).padStart(2, '0')).join('')
+  // 외형 코드 60~95는 기존 슬롯의 초월 버전. 저장 장비 번호는 바꾸지 않는다.
+  const astral = Raid.modes.flatMap(c=>c.ids)
+  function encode(R,slot) {
+    const id=Raid.worn(R,slot)
+    const n=R.items[id]?.grade===3?astral.indexOf(id):-1
+    return String(n<0?id+1:60+n).padStart(2,'0')
+  }
+  function decode(code,slot) {
+    const n=Number(code)
+    const id=n>=60?astral[n-60]:n-1
+    return {slot,id:Raid.gear[id]?.slot===slot?id:-1,grade:n>=60?3:0}
+  }
+  const snapshot = R=>slots.map(slot=>encode(R,slot)).join('')
   const line = '#301d36',
     gold = '#ffcc61',
     white = '#fff5cd'
@@ -222,8 +234,7 @@ window.Outfit = (() => {
   function layers(code, levels = {}) {
     if (!code || !/^\d{14}$/.test(code)) return null
     const ids = slots.map((slot, k) => {
-      const i = Number(code.slice(2 * k, 2 * k + 2)) - 1
-      return Raid.gear[i]?.slot === slot ? i : -1
+      return decode(code.slice(2*k,2*k+2),slot).id
     })
     if (ids.every((i) => i < 0)) return null
     const [suit, hat, neck, ear, ring, belt, badge] = ids
@@ -312,14 +323,14 @@ window.Outfit = (() => {
     fan: [40, 51, 83, 28],
   }
   const special = { 54: [70, 86, 14, 156], 46: [57, 20, 86, -14], 27: [57, 22, 80, -17], 48: [69, 17, 81, -22] }
-  function weapon(id, level) {
+  function weapon(id, level, grade) {
     const item = Raid.gear[id]
     if (!Number.isInteger(id) || !item?.weapon) return null
     const [size, gx, gy, angle] = special[id] || grips[item.kind] || grips.blade
     const orb = item.kind === 'orb'
     const tint = Raid.elements[item.element]?.[1] || gold
     const image = (x, y, rotation, width, px, py, cls) => {
-      const art = `<image href="art/expedition/gear-${id}.webp" x="${(-width * px) / 100}" y="${(-width * py) / 100}" width="${width}" height="${width}"/>`
+      const art = `<image href="art/expedition/${grade===3 && item.ascArt ? item.ascArt : 'gear-'+id}.webp" x="${(-width * px) / 100}" y="${(-width * py) / 100}" width="${width}" height="${width}"/>`
       return `<g class="town-weapon ${cls}" transform="translate(${x} ${y})"><g class="town-grip"><g transform="rotate(${rotation})">${GearLight.weapon(art, id, level, width, px, py)}</g></g></g>`
     }
     const hand = (side) => {
@@ -344,9 +355,8 @@ window.Outfit = (() => {
   }
   function equipment(code) {
     return ['weapon', ...slots].map((slot, k) => {
-      const id = Number(code.slice(k * 2, k * 2 + 2)) - 1
-      return { slot, id: Raid.gear[id]?.slot === slot ? id : -1 }
+      return decode(code.slice(k*2,k*2+2),slot)
     })
   }
-  return { snapshot, layers, weapon, equipment }
+  return { snapshot, layers, weapon, equipment, encode, decode }
 })()

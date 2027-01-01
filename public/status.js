@@ -51,7 +51,7 @@ window.Status = (() => {
   }
   function gear(id, empty) {
     const item = S.raid.items[id]
-    return item ? Raid.gear[id].name + (item.level ? ' +' + item.level : '') : empty
+    return item ? (Raid.title(item) ? Raid.title(item)+' ' : '') + Raid.gear[id].name + (item.level ? ' +' + item.level : '') : empty
   }
   function effects() {
     const honor = window.Awards.equipped()

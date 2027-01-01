@@ -213,34 +213,93 @@
     c.steps ??= [2, 3]
   })
 
-  // 놀이 한 번에 재료를 얼마나 얻는지 정한다. 운이 없어도 확률이 쌓여 반드시 나온다.
-  function drop(S, key, times = 1, random = Math.random) {
-    const c = contents.find((x) => x.key === key && x.part)
-    if (!c || times <= 0) return 0
-    const R = S.raid,
-      [part, , chance] = c.part
-    R.materials ??= {}
-    R.luck ??= {}
-    let n = 0
-    if (chance >= 1) n = Math.floor(chance * times)
-    else
-      for (let i = 0; i < Math.min(50, times); i++) {
-        R.luck[part] = (R.luck[part] || 0) + chance
-        if (random() < chance || R.luck[part] >= 1.999) {
-          n++
-          R.luck[part] = 0
-        }
+  // 생활 모드의 기본 소재와 별개로 매 보상마다 한 등급을 추첨한다.
+  const grades = ['일반','희귀','레전드','초월']
+  const rates = [60,26,11,3]
+  const seals = ['새싹의 심장','월하의 구슬','숲의 숨결','심층의 나침반','풍요의 문장','황금 로스터','파도의 등불','축제의 훈장','심연의 열쇠','성운의 시계','빙정의 날개','화산의 향로']
+  const yields = [2,3,2,3,4,4,6,8,5,12,4,10]
+  const modes = contents.filter(c=>c.part)
+  modes.forEach((c,j)=>{
+    c.seal=seals[j]
+    c.amount=yields[j]
+    c.keys=grades.map((_,n)=>n ? c.part[0]+'_'+n : c.part[0])
+    c.part[2]=c.amount
+    parts[c.part[0]].chance=1
+    c.ids.forEach((i,col)=>gear[i].ascArt='asc-'+col+'-'+j)
+  })
+  const source = i => modes[gear[i]?.group]
+  const stars = item => item?.grade===3 ? 1+Math.floor(Math.log2(item.copies || 1)) : 0
+  const title = item => item?.grade ? grades[item.grade]+(item.grade===3?' ★'+stars(item):'') : ''
+  function harvest(S,key,times=1,random=Math.random) {
+    const c=modes.find(x=>x.key===key)
+    if(!c || !Number.isSafeInteger(times) || times<=0) return []
+    const R=S.raid, stock=R.materials ??= {}
+    const qty=c.amount*(R.seals?.[key]?2:1)
+    const counts=[qty*times,0,0,0]
+    for(let j=0;j<times;j++){
+      let roll=random()*100
+      for(let n=0;n<rates.length;n++){
+        if(roll<rates[n]) { counts[n]+=qty; break }
+        roll-=rates[n]
       }
-    if (n) R.materials[part] = (R.materials[part] || 0) + n
-    return n
+    }
+    return counts.flatMap((n,j)=>{
+      if(!n)return []
+      const k=c.keys[j]
+      stock[k]=(stock[k]||0)+n
+      return [[k,n]]
+    })
   }
+  function drop(S,key,times,random) {
+    return harvest(S,key,times,random)[0]?.[1] || 0
+  }
+  function spend(S,needs,fee=0) {
+    const bag=S.raid.materials
+    if(!bag || S.gold<fee || needs.some(([key,n])=>!(bag[key]>=n))) return false
+    for(const [key,n] of needs) bag[key]-=n
+    S.gold-=fee
+    S.raid.spent+=fee
+    return true
+  }
+  function sealRecipe(c){return [[c.keys[1],6],[c.keys[2],2]]}
+  function seal(S,c) {
+    if(!modes.includes(c)||S.raid.seals?.[c.key]||!spend(S,sealRecipe(c)))return false
+    ;(S.raid.seals ??= {})[c.key]=true
+    return true
+  }
+  function refine(S,c,tier,n=1) {
+    if(!modes.includes(c)||![1,2].includes(tier)||!Number.isSafeInteger(n)||n<1)return false
+    if(!spend(S,[[c.keys[tier],4*n]]))return false
+    const k=c.keys[tier+1], bag=S.raid.materials
+    bag[k]=(bag[k]||0)+n
+    return true
+  }
+  function plan(S,i,tier) {
+    const c=source(i), item=S.raid.items[i]
+    if(!c || ![1,2,3].includes(tier))return null
+    const grade=item?.grade||0
+    const room=tier===3 ? 512-(item?.copies||0) : Number(grade<tier)
+    const key=c.keys[tier], amount=[0,4,2,1][tier],fee=[0,1500,6000,20000][tier]
+    const max=Math.max(0,Math.min(room,Math.floor(S.gold/fee),Math.floor((S.raid.materials?.[key]||0)/amount)))
+    return {key,amount,fee,max,room}
+  }
+  function shape(S,i,tier,n=1) {
+    const p=plan(S,i,tier)
+    if(!p||!Number.isSafeInteger(n)||n<1||n>p.max||!spend(S,[[p.key,n*p.amount]],p.fee*n))return false
+    const item=S.raid.items[i] ??= {level:0,miss:0}
+    item.grade=tier
+    // 합성을 마친 장비는 1성 환산 수량의 각 비트가 해당 성급 1개를 나타낸다.
+    if(tier===3)item.copies=(item.copies||0)+n
+    return true
+  }
+  Object.assign(Raid,{grades,rates,modes,source,stars,title,harvest,sealRecipe,seal,refine,plan,shape})
   // 입은 장비의 세트별 개수와 효과 합계
   const wearing = (R) => Object.keys(slots).map((s) => Raid.worn(R, s)).filter((i) => i >= 0)
   const pieces = (R, group) => wearing(R).filter((i) => gear[i].group === group).length
   function effects(R) {
     const sum = {}
     const add = (list) => Object.entries(list).forEach(([k, n]) => (sum[k] = (sum[k] || 0) + n))
-    for (const i of wearing(R)) add(Raid.powers(i, R.items[i]?.level))
+    for (const i of wearing(R)) add(Raid.powers(i, R.items[i]?.level, R.items[i]))
     contents.forEach((c, group) => {
       const n = pieces(R, group)
       c.steps.forEach((step, k) => n >= step && add(c.bonus[k]))

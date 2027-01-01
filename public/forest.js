@@ -349,10 +349,10 @@
             : chance < 0.5
               ? 'trout'
               : 'fish'
-        gain(k)
-        F.catch++
+        gain(k,2)
+        F.catch += 2
         recordTask('fish')
-        result(names[k] + ' 한 마리를 낚았어요!' + lucky(k))
+        result(names[k] + ' 두 마리를 낚았어요!' + lucky(k))
       },
       'cta',
     )
@@ -421,7 +421,7 @@
             F.energy = Math.max(0, F.energy - 1)
             return result('돌벌레를 피해 달렸어요. 기력 1 추가 소모!')
           }
-          const n = 1 + Number(travelsWith(1)) + F.tools[1] + Math.floor(F.depth / 5)
+          const n = 3 + Number(travelsWith(1)) + F.tools[1] + Math.floor(F.depth / 5)
           gain(rock.k, n)
           recordTask('mine')
           result(names[rock.k] + ' +' + n + lucky(rock.k))
@@ -470,7 +470,7 @@
         '',
         () => {
           if (now() < F.gate) return
-          const n = 2 + Number(travelsWith(2)) + F.tools[2] + (season() === i ? 1 : 0)
+          const n = 4 + Number(travelsWith(2)) + F.tools[2] + (season() === i ? 1 : 0)
           F.gate = now() + 3500
           Actors.act('gather')
           recordTask('gather')
@@ -493,7 +493,7 @@
   const crops = ['carrot', 'corn', 'pumpkin']
   function garden(p) {
     strip(p, crops)
-    text(p, '계절 작물은 두 배로 수확해요. 겨울에는 모두 두 배예요.')
+    text(p, '기본 4개, 제철 작물은 6개를 수확해요. 겨울에는 모두 6개예요.')
     F.beds.forEach((bed, i) => {
       if (bed) {
         let b = row(
@@ -530,7 +530,7 @@
                   now() +
                   ([15000, 24000, 36000][j] / (F.rebuilt >= 2 ? 2 : 1)) *
                     (travelsWith(3) ? 0.7 : 1),
-                qty: season() === j || season() === 3 ? 4 : 2,
+                qty: season() === j || season() === 3 ? 6 : 4,
               }
               result(names[k] + ' 씨앗을 심었어요.')
             },
@@ -569,11 +569,11 @@
             return result('배부르게 먹고 쉬고 있어요.')
           }
           if (now() >= t) {
-            gain(k, 2)
+            gain(k, 4)
             F.animals[i] = -1
             Actors.act('gather')
             recordTask('ranch')
-            result(names[k] + ' +2' + lucky(k))
+            result(names[k] + ' +4' + lucky(k))
           }
         },
         !t ? S.gold >= cost : t === -1 ? get('herb') > 0 : true,
@@ -585,7 +585,7 @@
         btn.dataset.verb = '받기'
       }
     })
-    text(p, '먹이는 이끼숲에서 채집해요. 한 번 먹이면 두 개씩 얻어요.')
+    text(p, '먹이는 이끼숲에서 채집해요. 한 번 먹이면 네 개씩 얻어요.')
   }
   const recipes = [
     ['pie', { egg: 1, milk: 1, berry: 2, pumpkin: 1 }],

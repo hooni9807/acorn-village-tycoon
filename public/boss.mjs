@@ -214,6 +214,7 @@ export function card(p) {
     ...(typeof p.glints === 'string' && /^[0-9]{1,16}(,[0-9]{1,16}){7}$/.test(p.glints) ? { glints: p.glints } : {}),
     level: clamp(p.level, 1, 999),
     honor: clamp(p.honor, 0, 99),
+    ...(p.ascended===true ? {ascended:true} : {}),
     gear: clamp(p.gear, 0, 199),
     kind: styles[p.kind] ? p.kind : 'blade',
     type: strong[p.type] ? p.type : 'leaf',
