@@ -495,6 +495,7 @@ window.Armory = (() => {
       el(meter,'small','','같은 세트 초월 2개 착용 시 날개와 오라 · 3개는 문장과 광륜 추가')
       el(meter,'small','','완성 세트 우선 · 세트 내 가장 낮은 성급으로 표시')
       el(meter,'small','','보스전에서 세트마다 궁극기 해금 · 3개 착용 시 궁극기 위력과 피해 상한 15% 증가')
+      el(meter,'small','','궁극기 후 내 차례 3번 동안 변신 · 재사용 시 갱신 · 쓰러지면 해제')
       const bar=el(meter,'progress')
       bar.max=next.copies
       bar.value=copies

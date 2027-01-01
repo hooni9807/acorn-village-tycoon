@@ -990,12 +990,24 @@ window.Lair = (() => {
       return e
     }))
   }
+  function transformHero(u,form) {
+    const key=form ? [form.ultimate,form.stars,form.complete].join(':') : ''
+    if (key===(u.formKey || '')) return
+    u.costume?.clear()
+    u.costume=form ? SetCinema.dress(u.actor,form) : null
+    u.formKey=key
+    u.h.classList.toggle('la-awake',!!form)
+    if(form) u.h.style.setProperty('--form-light',StarArt.palette(form.stars)[0])
+    else u.h.style.removeProperty('--form-light')
+  }
   function sync(st) {
     ui.round.textContent = st.round + '턴째'
     setFoe(st.hp, st)
     for (const [k, p] of Object.entries(st.team)) {
       setHero(k, p.hp)
+      transformHero(ui.heroes[k],p.form)
       const list = Object.keys(ails).filter((x) => p[x] > 0).map((x) => ails[x])
+      if (p.form) list.unshift(['변신 '+p.form.turns+'턴','#7342a4'])
       if (p.up) list.push(['힘 +' + p.up, '#e2572f'])
       if (p.hp <= 0) list.push([(p.rest || 0) + 1 + '턴 뒤 일어나요', '#7a6a72'])
       chips(ui.heroes[k].tags, list)
@@ -1017,7 +1029,7 @@ window.Lair = (() => {
     if (st.slow) list.push(['느려짐', '#5a8ac0'])
     if (st.soft) list.push(['갑옷 깨짐', '#a3672e'])
     if (st.mark) list.push(['급소 노출', '#d23f58'])
-    if (st.shield) list.push(['우리 팀 장막', '#2f9a77'])
+    if (st.shield) list.push(['팀 장막 '+(35+(st.shieldStars || 0)*1.5)+'%', '#2f9a77'])
     chips(ui.foeState, list)
     ui.skip.hidden = true
   }
@@ -1083,6 +1095,15 @@ window.Lair = (() => {
     })
     if (menu === 'fight') {
       const grid = el(ui.command, 'div', 'la-moves')
+      if(p.form) {
+        const f=p.form
+        const state=el(grid,'div','la-awake-status')
+        const crest=el(state,'img')
+        crest.src=StarArt.src(f.stars)
+        crest.alt=''
+        el(state,'span','',Raid.modes[f.ultimate].set+' '+f.stars+'성 · 변신 '+f.turns+'턴')
+        el(state,'strong','','위력 ×'+rule.formPower(f).toFixed(2))
+      }
       const choices = rule.moves(p).map((mv,m)=>({mv,m}))
       choices.sort((a,b)=>Number(!!b.mv.stars)-Number(!!a.mv.stars))
       choices.forEach(({mv,m}) => {
@@ -1099,7 +1120,7 @@ window.Lair = (() => {
           const power=el(b,'span','la-ult-power')
           power.append(badge(mv.type))
           el(power,'small','',({drain:'흡혈',first:'선제',soften:'약화',slow:'둔화',burn:'화상'})[mv.fx]+' '+mv.pow)
-          b.title=mv.tip+' · 위력 '+mv.pow+' · 피해 상한 '+Math.round(mv.ceiling*100)+'%'
+          b.title='다음 내 차례부터 3턴 변신 · '+mv.tip+' · 위력 '+mv.pow+' · 피해 상한 '+Math.round(mv.ceiling*100)+'%'
           b.ariaLabel=set+' '+mv.stars+'성 궁극기 '+mv.name+' '+b.title
           return
         }
@@ -1111,6 +1132,11 @@ window.Lair = (() => {
         const fit = mv.pow ? rule.match(mv.type, bosses[st.boss].type) : 1
 el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약점! ' : fit < 1 ? '덜 통해요 · ' : '') + (mv.kind === 'phys' ? '힘 ' : '마력 ') + mv.pow + (mv.acc < 100 ? ' · 명중 ' + mv.acc : '') : mv.tip)
         if (mv.tip) b.title = mv.tip
+        if (p.form) {
+          b.classList.add('la-form-move')
+          if (mv.fx==='heal') t.lastElementChild.textContent='팀 회복 '+(22+p.form.stars*1.5)+'%'
+          if (mv.fx==='shield') t.lastElementChild.textContent='피해 감소 '+(35+p.form.stars*1.5)+'%'
+        }
       })
       back()
     } else if (menu === 'bag') {
@@ -1637,7 +1663,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     })
     else if (e.m === 1 || e.m === 3) await banner(e.name, name + '의 기술', face(), 'mine', e.type)
     speak(name + '의 ' + e.name + '!')
-    const custom = WeaponFX.has(p.gear) && !rush
+    const custom = (e.form || WeaponFX.has(p.gear)) && !rush
     const support = e.dmg == null && !e.miss
     if (!custom && support) return buff(e, st)
     const at = foeAt(),
@@ -1654,14 +1680,18 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     }
     if (e.stars) {
       if (!rush && panel.open) {
-        const form=SetCinema.dress(u.actor,e)
-        try {
-          await UltimateFX.play({
-            e,p,u,unit:c,from:heroAt(k),to:at,move,rest,land,add,swish,thud,
-            skip:()=>rush || !panel.open || !u.h.isConnected,
-          })
-        } finally { form.clear() }
+        transformHero(u,e)
+        await UltimateFX.play({
+          e,p,u,unit:c,from:heroAt(k),to:at,move,rest,land,add,swish,thud,
+          skip:()=>rush || !panel.open || !u.h.isConnected,
+        })
       } else await land(1)
+    } else if (e.form && !rush) {
+      await UltimateFX.awaken({
+        e,p,u,unit:c,from:heroAt(k),to:at,move,rest,land,add,swish,thud,
+        buff:()=>buff(e,st),skip:()=>rush || !panel.open || !u.h.isConnected,
+      })
+      if(support || rush || !panel.open)return
     } else if (custom) {
       await WeaponFX.play({
         p, e, u, unit: c, heroAt, foeAt, move, rest, lunge, retreat, add, land,
@@ -2048,7 +2078,14 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
             }
           }
           const calm = ui.shown / st.max >= 0.34
+          const player=e.who!=='b' && acts.includes(e.t) && ui.heroes[e.who]
+          if(player) {
+            const [ultimate,stars,complete]=e.form || []
+            transformHero(player,stars ? {ultimate,stars,complete:!!complete} : null)
+          }
           await scene(e, st)
+          if(player && !e.stars && e.form?.[3]===1)transformHero(player,null)
+          for(const [k,,hp] of e.hurt || [])if(hp<=0)transformHero(ui.heroes[k],null)
           if (calm && ui.shown > 0 && ui.shown / st.max < 0.34) await wrath(st)
           await rest(110)
         }

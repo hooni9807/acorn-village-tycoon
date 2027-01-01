@@ -2069,3 +2069,22 @@ body:has(> #turn-call.waiting) #tip {
   .la-moves:has(.la-ultimate) {max-height:36dvh;gap:5px}
   .la-moves:has(.la-ultimate) button {min-height:44px}
 }
+
+.la-awake-status {
+  grid-column:1/-1;display:flex;align-items:center;gap:6px;
+  background:linear-gradient(110deg,#30203e,#64366a,#281837);
+  border:1px solid #e9c377;border-radius:12px;color:#fff4d7;
+  font-size:15px;line-height:1.15;padding:4px 9px
+}
+.la-awake-status img {width:27px;height:27px}
+.la-awake-status strong {margin-left:auto;color:#ffe08a;font-weight:400;white-space:nowrap}
+.la-moves .la-form-move {
+  border-color:#fddc87;
+  box-shadow:0 2px #54274f,inset 0 0 0 2px #fff3cf,inset 0 0 13px #db92e760
+}
+.la-awake .asc-form {filter:drop-shadow(0 0 3px var(--form-light))}
+.la-awake .la-ails span:first-child {border-color:var(--form-light)}
+@media(prefers-reduced-motion:no-preference) {
+  .la-awake .asc-form {animation:awakening 380ms ease-out;transform-origin:50px 65px}
+  @keyframes awakening {from{opacity:.2;transform:scale(1.42)}to{opacity:1;transform:scale(1)}}
+}

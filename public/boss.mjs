@@ -96,16 +96,25 @@ function setMoves(p) {
     })
 }
 
+export const formPower = f => (1.35 + f.stars * .16) * (f.complete ? 1.15 : 1)
 export function moves(card) {
   const [, kind, names, fx] = styles[card.kind] || styles.blade
   const calm = ['up', 'mark', 'cheer', 'heal', 'shield'].includes(fx)
-  return [
+  const normal = [
     { name: names[0], type: card.type, kind, pow: 50, acc: 100 },
     { name: names[1], type: card.type, kind, pow: 85, acc: 85 },
     { name: names[2], type: card.sub, kind: other[kind], pow: 55, acc: 100 },
     { name: names[3], type: card.sub, kind, pow: calm ? 0 : fx === 'slow' || fx === 'soften' ? 40 : 45, acc: 100, fx, tip: effects[fx] },
-    ...setMoves(card),
   ]
+  if (card.form?.turns > 0) {
+    const {stars,complete} = card.form
+    const boost = formPower(card.form)
+    for (const move of normal) {
+      move.pow = Math.round(move.pow * boost)
+      move.ceiling = (1.1 + stars * .13) * (complete ? 1.15 : 1)
+    }
+  }
+  return [...normal,...setMoves(card)]
 }
 
 // 행동: 이름, 속성, 위력, 대상, 덧붙는 효과, 그림에서 움직이는 팔다리 번호
@@ -413,6 +422,7 @@ function arena(st) {
   const hurt = (k, n) => {
     const p = team[k]
     p.hp = Math.max(0, p.hp - Math.max(1, Math.round(n)))
+    if (!p.hp) delete p.form
     if (!p.hp) Object.assign(p, { rest: 2, burn: 0, para: 0, sleep: 0, conf: 0, bomb: 0, venom: 0, up: 0 })
   }
   const heal = (k, n) => {
@@ -421,10 +431,21 @@ function arena(st) {
     p.hp = Math.min(p.max, p.hp + Math.max(1, Math.round(n)))
     return p.hp - before
   }
+  // 본인의 행동만 한 턴으로 센다. 발동/재발동은 새 상태를 부여하므로 제외한다.
   function mine(k) {
+    const p=team[k], before=p.form
+    actHero(k)
+    if (before && p.form===before && --before.turns<=0) delete p.form
+  }
+  function actHero(k) {
     const p = team[k],
       pick = st.picks[k]
     const say = { who: k }
+    // 전투 재생이 네트워크보다 늦더라도 마지막 변신 공격까지 정확하게 그린다.
+    if(p.form) {
+      const {ultimate,stars,complete,turns}=p.form
+      say.form=[ultimate,stars,Number(complete),turns]
+    }
     if (p.sleep > 0) {
       p.sleep--
       return log.push({ ...say, t: 'sleep', wake: !p.sleep })
@@ -470,16 +491,22 @@ function arena(st) {
       }
     }
     const e = { ...say, t: 'move', m: pick.m, name: mv.name, type: mv.type }
-    if (mv.stars) Object.assign(e,{ultimate:mv.group,stars:mv.stars,complete:mv.count===3})
+    if (mv.stars) {
+      Object.assign(e,{ultimate:mv.group,stars:mv.stars,complete:mv.count===3})
+      p.form={ultimate:e.ultimate,stars:e.stars,complete:e.complete,turns:3}
+    }
     log.push(e)
     const { fx } = mv
     if (!mv.pow) {
       e.fx = fx
       if (fx === 'up') p.up = Math.min(3, (p.up || 0) + 2)
       if (fx === 'mark') st.mark = 2
-      if (fx === 'shield') st.shield = 2
+      if (fx === 'shield') {
+        st.shield = 2
+        st.shieldStars = Math.max(st.shieldStars || 0,p.form?.stars || 0)
+      }
       if (fx === 'cheer') for (const x of alive(st)) team[x].up = Math.min(3, (team[x].up || 0) + 1)
-      if (fx === 'heal') e.heal = alive(st).map((x) => [x, heal(x, team[x].max * 0.22), team[x].hp])
+      if (fx === 'heal') e.heal = alive(st).map((x) => [x, heal(x, team[x].max * (0.22 + (p.form?.stars || 0)*.015)), team[x].hp])
       return
     }
     if (dice(st) * 100 >= mv.acc) return void (e.miss = 1)
@@ -524,7 +551,7 @@ function arena(st) {
       if (a.to === 'all' && st.size > 2) n *= 0.85
       n = Math.max(n * 0.25, n - p.def * 0.9)
       if (st.burn && a.kind === 'phys') n *= 0.8
-      n *= (1 - (p.guard || 0)) * (st.shield ? 0.65 : 1) * (p.perk === 'veil' ? 0.8 : 1) * (1 - (p.ward || 0) / 100)
+      n *= (1 - (p.guard || 0)) * (st.shield ? 0.65 - .015*(st.shieldStars || 0) : 1) * (p.perk === 'veil' ? 0.8 : 1) * (1 - (p.ward || 0) / 100)
       n = p.guard === 1 ? 0 : Math.max(1, Math.round(n))
       if (n) hurt(k, n)
       if (a.fx === 'suck') gained += (st.cap * 0.24 * (1 - (p.guard || 0))) / targets.length
@@ -593,6 +620,7 @@ function finish(st) {
         }),
       })
     for (const x of ['burn', 'slow', 'soft', 'mark', 'shield']) if (st[x] > 0) st[x]--
+    if (!st.shield) delete st.shieldStars
   }
   if (!st.hp) st.end = 'win'
   else if (!alive(st).length) st.end = 'down'
