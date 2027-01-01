@@ -769,7 +769,7 @@ function drawWaiting(root) {
       'div',
       'party-seat' + (me ? ' mine' : '') + (i === 0 ? ' leader' : p.ready ? ' confirmed' : ''),
     )
-    card.append(Actors.sprite(p))
+    card.append(me ? Actors.sprite() : Actors.sprite(p))
     el(card, 'span', '', titleFor(k, p) + (me ? ' · 나' : ''))
     el(card, 'small', '', i === 0 ? '★ 방장' : p.ready ? '✓ 준비 완료' : '준비 중')
   }
@@ -861,7 +861,7 @@ function drawRoom(root) {
       : kinds.includes(p.place)
         ? '같이 놀기'
         : '농장에 놀러 가기'
-    person.append(Actors.sprite(p))
+    person.append(mine ? Actors.sprite() : Actors.sprite(p))
     const honor = window.Awards?.title(p.honor)
     if (honor) el(person, 'em', 'member-title', honor)
     el(person, 'span', '', titleFor(key, p) + (mine ? ' · 나' : ''))

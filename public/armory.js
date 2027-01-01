@@ -119,6 +119,7 @@ window.Armory = (() => {
     return power(Raid.powers(i, level))
   }
   function commit(msg, i) {
+    Actors.syncEquipment()
     flash = msg
     if (i != null) pick = i
     count()
@@ -159,7 +160,7 @@ window.Armory = (() => {
     const stage = el(side, 'div', 'ar-stage')
     const doll = el(stage, 'div', 'ar-doll')
     Actors.tag(doll)
-    const model = Actors.sprite({ ...Actors.profile(), outfit: Outfit.snapshot(R) })
+    const model = Actors.sprite()
     const turn = button(doll, 'ar-turn', '↻', () => {
       sideView = !sideView
       face()

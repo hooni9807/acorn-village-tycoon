@@ -198,6 +198,27 @@ window.Outfit = (() => {
     41: dot(0, 0, 6, '#2795d6') + edge('M0 -5V5M-4 -3L4 3M-4 3L4 -3', '#fff', 1.8),
     57: path('M-5 2L-4 9L0 6L4 9L5 2Z', '#cf394a') + dot(0, 0, 6, '#4936a4') + star(0, 0, 0.96),
   }
+  function rearHelmet(id) {
+    if (id === 19)
+      return (
+        path('M19 33Q21 6 50 7Q79 7 81 33Z', '#eb9a32', 2.4) +
+        edge('M37 12L34 28M63 12L66 28', '#ffcf57', 3) +
+        path('M17 27H83V34H17Z', '#9e532b') +
+        path('M43 26H57V34H43Z', gold)
+      )
+    if (id === 16)
+      return (
+        path('M16 52Q4 12 50 8Q97 13 84 55Q56 76 16 52', '#407649', 2.4) +
+        edge('M50 10Q42 44 52 61', '#92bb5e', 2) +
+        path('M50 17Q39 13 40 4Q52 4 50 17', '#a6cf62')
+      )
+    if (id === 45)
+      return (
+        path('M20 53L10 8L29 18Q50 2 71 18L90 8L80 53L50 61Z', '#493752', 2.3) +
+        both(edge('M15 17L25 29L29 50L50 56', gold, 2.6) + edge('M36 23L40 40L50 47', '#ff6b33', 2))
+      )
+    return helmet(id, false)
+  }
   function layers(code) {
     if (!code || !/^\d{14}$/.test(code)) return null
     const ids = slots.map((slot, k) => {
@@ -237,10 +258,65 @@ window.Outfit = (() => {
       hat: hat >= 0,
       neck: neck >= 0,
       armored: suit >= 0 || neck >= 0 || belt >= 0 || badge >= 0,
+      back: {
+        cape: mantle(suit, false),
+        body:
+          armor(suit, false) +
+          (belt >= 0
+            ? path('M29 75Q50 81 71 75V81Q50 88 29 81Z', '#6a3936', 1.8) + edge('M31 78Q50 83 69 78', gold)
+            : ''),
+        head: rearHelmet(hat) + (ear >= 0 ? group(82, 48, 1, jewels[ear], 'kit-drop') : ''),
+      },
       side: view(true),
       front: view(false),
       ring: ring < 0 ? '' : group(0, 0, 0.75, path('M-7 -2H7V3H-7Z', gold, 1.4) + jewels[ring], 'kit-ring'),
     }
   }
-  return { snapshot, layers }
+  // 손잡이 위치는 원화 폭·높이의 백분율. 회전은 손잡이를 기준으로 한다.
+  const grips = {
+    blade: [59, 15, 85, -19],
+    great: [70, 13, 87, -25],
+    axe: [57, 16, 84, -13],
+    spear: [68, 17, 83, -22],
+    hammer: [58, 15, 85, -17],
+    scythe: [62, 26, 84, -14],
+    bow: [49, 46, 52, -10],
+    staff: [64, 16, 84, -20],
+    cannon: [44, 30, 77, 6],
+    orb: [31, 50, 50, 0],
+    pan: [44, 87, 13, 166],
+    fan: [40, 51, 83, 28],
+  }
+  const special = { 54: [70, 86, 14, 156], 46: [57, 20, 86, -14], 27: [57, 22, 80, -17], 48: [69, 17, 81, -22] }
+  function weapon(id) {
+    const item = Raid.gear[id]
+    if (!Number.isInteger(id) || !item?.weapon) return null
+    const [size, gx, gy, angle] = special[id] || grips[item.kind] || grips.blade
+    const orb = item.kind === 'orb'
+    const tint = Raid.elements[item.element]?.[1] || gold
+    const image = (x, y, rotation, width, px, py, cls) => {
+      const art = `<image href="art/expedition/gear-${id}.webp" x="${(-width * px) / 100}" y="${(-width * py) / 100}" width="${width}" height="${width}"/>`
+      return `<g class="town-weapon ${cls}" transform="translate(${x} ${y})"><g class="town-grip"><g transform="rotate(${rotation})">${art}</g></g></g>`
+    }
+    const hand = (side) => {
+      const x = side ? 68 : 73
+      const grip = orb
+        ? ''
+        : group(x, 73, 1, path('M-5 -3Q0 -6 5 -3V3Q0 7 -5 3Z', '#80452d', 1.5) + edge('M-4 -1L4 1', gold, 2))
+      return (
+        image(orb ? x + 14 : x, orb ? 56 : 73, angle + (side ? 6 : 0), size, gx, gy, orb ? 'town-orb' : 'town-held') +
+        gripWrap(grip)
+      )
+    }
+    function gripWrap(g) {
+      return g ? '<g class="town-glove">' + g + '</g>' : ''
+    }
+    const reverse = id === 54 || id === 24
+    const backAngle = orb ? 0 : reverse ? 178 : item.kind === 'fan' ? 42 : -5
+    const strap = path('M30 62L36 57L68 82L62 86Z', '#60343b', 1.6) + edge('M33 61L64 83', '#d99751', 1.3)
+    const back = strap + image(50, 63, backAngle, Math.min(size, 59), 50, 50, 'town-pack') + gem(48, 66, 0.86, tint)
+    const stowed = image(23, 59, orb ? 0 : backAngle - 65, Math.min(size, 54), 50, 50, 'town-stowed')
+    return { front: hand(false), side: hand(true), back, stowed }
+  }
+  return { snapshot, layers, weapon }
 })()

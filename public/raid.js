@@ -114,6 +114,7 @@
     paint()
   }
   function commit(msg = '') {
+    Actors.syncEquipment()
     flash = msg
     beep()
     save()

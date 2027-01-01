@@ -336,7 +336,7 @@ window.Visit = (() => {
       let w = walkers.get(id)
       if (!w) {
         const node = el(stage, 'div', 'vi-walker' + (self ? ' vi-me' : ''))
-        const actor = Actors.sprite(p)
+        const actor = self ? Actors.sprite() : Actors.sprite(p)
         node.append(actor)
         el(node, 'small', '', '')
         w = { node, actor, x: p.x, y: p.y, tx: p.x, ty: p.y, step: p.step, look: p.icon + p.wear }
@@ -344,7 +344,7 @@ window.Visit = (() => {
       }
       if (w.look !== p.icon + p.wear) {
         w.look = p.icon + p.wear
-        const next = Actors.sprite(p)
+        const next = self ? Actors.sprite() : Actors.sprite(p)
         w.actor.replaceWith(next)
         w.actor = next
       }

@@ -56,6 +56,7 @@ window.Store = (() => {
     return b
   }
   function commit(msg, mark) {
+    Actors.syncEquipment()
     flash = msg
     beep()
     save()

@@ -754,3 +754,38 @@ main:not(.town) #my-actor:has([data-pose]:not([data-pose=''])):after {
 @keyframes kit-toss { from { rotate: -14deg; } to { rotate: 25deg; } }
 @keyframes kit-billow { from { rotate: -2deg; } to { rotate: 6deg; } }
 @keyframes kit-rush { from { rotate: 9deg; } to { rotate: 28deg; } }
+
+/* 마을 장비는 캐릭터와 같은 SVG 좌표계에서 손잡이를 축으로 움직인다. */
+.actor .town-weapon {
+  pointer-events: none;
+  filter: drop-shadow(0 1.6px 1px #25132f70);
+}
+.actor .town-grip { transform-origin: 0 0; }
+.actor .town-weapon image { image-rendering: auto; }
+.actor .town-stowed, .actor.town-armed[data-pose='attack'] .prop-attack {
+  display: none;
+}
+.actor.town-armed:is([data-pose='water'],[data-pose='mine'],[data-pose='plant'],[data-pose='fish'],[data-pose='gather']) :is(.town-held,.town-orb,.town-glove) {
+  display: none;
+}
+.actor.town-armed:is([data-pose='water'],[data-pose='mine'],[data-pose='plant'],[data-pose='fish'],[data-pose='gather']) .town-stowed {
+  display: inline;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .actor .town-orb .town-grip { animation: town-orbit 2.3s ease-in-out infinite alternate; }
+  .actor .town-held .town-grip { animation: town-rest 2.6s ease-in-out infinite alternate; }
+  .actor[data-pose='walk'] .town-held .town-grip { animation: town-stride var(--beat,.54s) ease-in-out infinite; }
+  .actor[data-pose='walk'] .town-pack .town-grip { animation: town-pack-step var(--beat,.54s) ease-in-out infinite; }
+  .actor[data-pose='attack'] .town-held .town-grip { animation: town-swing .42s ease-out both; }
+}
+@keyframes town-orbit {
+  from { transform: translateY(2px) rotate(-6deg); }
+  to { transform: translateY(-5px) rotate(8deg); filter: drop-shadow(0 0 3px #ffed99); }
+}
+@keyframes town-rest { from { rotate: -2deg; } to { rotate: 3deg; } }
+@keyframes town-stride {
+  0%,100% { transform: rotate(-6deg); }
+  50% { transform: translateY(-2px) rotate(10deg); }
+}
+@keyframes town-pack-step { 50% { transform: translateY(-2px) rotate(4deg); } }
+@keyframes town-swing { 28% { rotate: -57deg; } 56%,65% { rotate: 67deg; } 100% { rotate: 0deg; } }

@@ -55,6 +55,7 @@ const Actors = (() => {
     }
     if (changed) save()
     if (first) refresh()
+    else syncEquipment()
     wardrobeTick?.()
   }
   function buy(i) {
@@ -82,7 +83,16 @@ const Actors = (() => {
     [9, '#a77962', '#623f38'],
     [6, '#f4faff', '#9eacd5'],
   ]
-  function sprite({ icon, wear, pet, outfit } = profile()) {
+  function townLook() {
+    return { ...profile(), outfit: Outfit.snapshot(S.raid), townWeapon: S.raid.weapon }
+  }
+  function townKey() {
+    const p = townLook()
+    return [p.icon,p.wear,p.outfit,p.townWeapon].join(':')
+  }
+  function sprite(look) {
+    const { icon, wear, pet, outfit, townWeapon } = look ?? townLook()
+    const weapon = Outfit.weapon(townWeapon)
     const [i, fur, dark] = companions[pet] || [+icon, ...(cast[icon] || cast[0]).slice(2)]
     const kit = outfit ? Outfit.layers(outfit) : null
     const [shirt, cap, trinket] = [...(wear || '010')].map(Number)
@@ -307,33 +317,35 @@ const Actors = (() => {
           <g class="eyes">${oval(65, sideEye, 4, 5, ink) + oval(66, sideEye - 2, 1.6, 1.8, 'white')}</g>
           ${hats[hat] + accessories[charm]}${kit?.side.head || ''}
         </g>
-      ${kit?.side.chain || ''}</g></g>`
+      ${kit?.side.chain || ''}${weapon?.side || ''}</g></g>`
     const back = `<g class="view-back">
-      ${heel(39, 'far', dark) + heel(61, 'near', dark)}
+      ${kit?.back.cape || ''}${heel(39, 'far', dark) + heel(61, 'near', dark)}
       <g class="torso">
         ${coat + paw(30, 'far') + paw(70, 'near')}
-        <g class="head-turn">
+        ${kit?.back.body || ''}<g class="head-turn">
           <g class="ear-flex">${i === 8 ? earBack[i] : pair(earBack[i])}</g>
           ${path('M18 48C18 14 82 14 82 48C86 76 14 76 18 48', fur, 3) + backMarks[i] + path('M19 50Q49 68 81 50Q75 74 26 61', '#73373422', 0) + hats[hat]}
-          ${charm === 2 ? `<g transform="translate(-28 0)">${blossom}</g>` : ''}
+          ${kit?.back.head || ''}${charm === 2 ? `<g transform="translate(-28 0)">${blossom}</g>` : ''}
         </g>
-        ${path('M37 67Q50 62 63 67V80Q50 85 37 80Z', '#b96a38', 2) + path('M37 67H63L61 73Q50 76 39 73Z', '#fcbd59', 2) + oval(50, 73, 2.6, 3, '#fff1a8', 1)}
+        ${kit?.armored || weapon ? '' : path('M37 67Q50 62 63 67V80Q50 85 37 80Z', '#b96a38', 2) + path('M37 67H63L61 73Q50 76 39 73Z', '#fcbd59', 2) + oval(50, 73, 2.6, 3, '#fff1a8', 1)}
       </g>
-      <g class="tail rear">${i === 4 ? '' : backTail}</g></g>`
+      <g class="tail rear">${i === 4 ? '' : backTail}</g>${weapon?.back || ''}</g>`
     // SVG는 위 고정 도안과 팔레트로만 구성한다.
     const wrap = document.createElement('span')
     wrap.className = kit ? (kit.armored ? 'actor outfitted armored' : 'actor outfitted') : 'actor'
+    if (weapon) wrap.classList.add('town-armed')
+    if (!look) wrap.dataset.townSelf = townKey()
     wrap.ariaHidden = 'true'
     wrap.innerHTML = `<svg viewBox="0 0 100 100" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
       ${oval(50, 91, 30, 5, '#39202d40')}
-      ${side}${back}<g class="view-front">${kit?.front.cape || ''}
+      ${side}${back}<g class="view-front">${weapon?.stowed || ''}${kit?.front.cape || ''}
       <g class="tail">${tails[i]}</g>
       ${heel(39, 'far', dark) + heel(61, 'near', dark)}
       <g class="torso">${coat + pair(oval(42, 73, 2, 2, cream)) + (kit?.front.body || '') + paw(29, 'far') + paw(71, 'near')}
       <g class="face"><g class="ear-flex">${i === 8 ? ears[i] : pair(ears[i])}</g>
       ${path('M18 48C18 14 82 14 82 48C86 76 14 76 18 48', fur, 3) + masks[i] + path('M20 54Q50 74 80 54C73 72 27 72 20 54', '#8b443821', 0) + pair(oval(28, 54, 5, 2.6, pink))}
       <g class="eyes">${eyes}</g>${mouth + hats[hat] + charms[charm]}${kit?.front.head || ''}</g>
-      ${kit?.front.chain || ''}${kit?.front.pin || ''}
+      ${kit?.front.chain || ''}${kit?.front.pin || ''}${weapon?.front || ''}
       ${tools.map(([key, d]) => `<g class="tool prop-${key}">${d + oval(62, 76, 6, 5, fur, 2.4)}</g>`).join('')}
       </g></g></svg>`
     return wrap
@@ -429,8 +441,23 @@ const Actors = (() => {
     parent.append(e)
     return e
   }
+  // SVG 내부만 교체한다. 이동 중인 노드와 동작 타이머를 보존한다.
+  let lastLook = ''
+  function syncEquipment() {
+    const key = townKey()
+    if (key === lastLook) return
+    lastLook = key
+    for (const actor of document.querySelectorAll('.actor[data-town-self]')) {
+      if (actor.dataset.townSelf === key) continue
+      const next = sprite()
+      actor.replaceChildren(...next.childNodes)
+      for (const cls of ['armored','outfitted','town-armed']) actor.classList.toggle(cls,next.classList.contains(cls))
+      actor.dataset.townSelf = key
+    }
+  }
   let worn = ''
   setInterval(() => {
+    syncEquipment()
     const key = [window.Status?.level(), window.Awards?.equipped()].join()
     if (key === worn || !window.Status) return
     worn = key
@@ -787,6 +814,8 @@ const Actors = (() => {
   animateTown()
   return {
     profile,
+    syncEquipment,
+    townKey,
     sprite,
     tag,
     walk,
