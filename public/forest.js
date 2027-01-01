@@ -131,6 +131,10 @@
     scenery = ''
     feedback = ''
   }
+  // 재료 안내에서 지도로 복귀하면 closePanel을 거치지 않고 닫힐 수도 있다.
+  panel.addEventListener('close', () => {
+    if (!panel.open && lesson < 0 && !window.lessonActive) dispose()
+  })
   panel.addEventListener('cancel', (e) => {
     e.preventDefault()
     closePanel()

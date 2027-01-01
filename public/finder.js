@@ -179,6 +179,8 @@ window.Finder = (() => {
   // 돌아갈 화면의 이름과 그 창
   const vaultArt = '<img src="art/expedition/vault.webp" alt="">'
   const roofs = {
+    meal: ['주방', '#cafe'],
+    limit: ['장비 창고', '#vault', vaultArt],
     relic: ['제작소', '#raid[data-room="4"]'],
     gear: ['장비점', '#raid[data-room="1"]'],
     supply: ['보급소', '#raid[data-room="3"]'],
@@ -211,7 +213,9 @@ window.Finder = (() => {
     if (place.shut?.()) return place.refuse()
     // 떠날 때 가진 양을 적어 두었다가, 하나도 모으지 않고 돌아오면 찾기도 거둔다.
     const start = S.hunt?.title === job.title && Number.isFinite(S.hunt.start) ? S.hunt.start : gathered(job.want)
-    S.hunt = { ...job, want: { ...job.want }, k, at: place.key, start }
+    // 재료를 바꾸거나 다른 획득처로 이동해도 최초 출발 지도를 유지한다.
+    const origin = (job === S.hunt && job.origin) || window.Minimap.origin()
+    S.hunt = { ...job, want: { ...job.want }, k, at: place.key, start, origin }
     save()
     open = true
     whole = false
@@ -220,6 +224,7 @@ window.Finder = (() => {
     root.remove()
     travel(place)
     seat()
+    destination = root.closest('dialog[open]')
     draw(true)
     fold(3600)
   }
@@ -305,7 +310,7 @@ window.Finder = (() => {
     draw()
   })
   // 접어 두어도 늘 남는 뒤로 단추
-  const back = button(root, 'fd-back', null, () => home())
+  const back = button(root, 'fd-back', null, backToMap)
   const ring = el(knob, 'span', 'fd-ring')
   const count = el(knob, 'b')
   const card = el(root, 'section', 'fd-card')
@@ -329,19 +334,43 @@ window.Finder = (() => {
       nestle()
     }, time)
   }
+  // 휴대폰 뒤로가기와 Esc도 도착한 창을 실제로 닫았을 때만 출발 지도로 연결한다.
+  // 튜토리얼, 전투 중 나가기 확인, 다른 팝업의 취소 처리는 그대로 둔다.
+  let destination = null
+  document.addEventListener('cancel', e => {
+    const hunt = S.hunt
+    if (!hunt || !destination || e.target !== destination || window.lessonActive) return
+    const leaving = destination
+    setTimeout(() => {
+      if (hunt === S.hunt && !leaving.open && !document.querySelector('dialog[open]')) backToMap()
+    }, 0)
+  }, true)
   function stop() {
+    destination = null
+    clearTimeout(folding)
     delete S.hunt
     open = whole = false
     save()
     draw()
   }
+  function backToMap() {
+    if (!S.hunt) return
+    const origin = S.hunt.origin
+    stop()
+    clear()
+    beep()
+    window.Minimap.restore(origin)
+  }
   function home() {
-    const { back, gear, want, start } = S.hunt
+    if (!S.hunt) return
+    destination = null
+    const { back, gear, want, start, origin } = S.hunt
     if (!lacking(want).length || gathered(want) <= start) delete S.hunt
     open = false
     save()
     beep()
     clear()
+    if (typeof origin?.town === 'boolean' && origin.town !== view) moveTo(origin.town)
     homes[back[0]](back[1],back[2])
     seen = ''
     draw()
@@ -384,17 +413,17 @@ window.Finder = (() => {
     knob.ariaLabel = name(h.k) + ' ' + own + ' / ' + need + ' · ' + (open ? '접기' : '펼치기')
     knob.ariaExpanded = String(open)
     card.hidden = !open
-    const [roof, , pic] = roofs[h.back[0]]
-    back.innerHTML = arrow + (pic || '')
-    el(back, 'span', '', roof)
-    back.title = back.ariaLabel = roof + '로 돌아가기'.replace(/^로/, last(roof) && last(roof) !== 8 ? '으로' : '로')
+    const [roof] = roofs[h.back[0]]
+    back.innerHTML = arrow
+    el(back, 'span', '', '지도')
+    back.title = back.ariaLabel = '출발한 지도로 돌아가기'
     back.classList.toggle('full', !rest.length)
     const held2 = card.contains(document.activeElement)
     card.replaceChildren()
     if (!open) return
     const place = places[h.at]
     const top = el(card, 'div', 'fd-top')
-    const way = button(top, 'fd-back', null, home)
+    const way = button(top, 'fd-back', null, backToMap)
     way.innerHTML = back.innerHTML
     way.ariaLabel = back.ariaLabel
     const said = el(top, 'div')
@@ -417,6 +446,7 @@ window.Finder = (() => {
     const acts = el(card, 'div', 'fd-acts')
     if (!rest.length) button(acts, 'green', h.verb + ' 돌아가기', home)
     else {
+      button(acts, 'fd-source', roof + ' 열기', home)
       if (full) button(acts, 'green', '다음 · ' + name(rest[0]), () => fetch(rest[0], h))
       else if (sources(h.k).length > 1) button(acts, 'green', '다른 곳 보기', () => ask(h.k, h))
       else button(acts, 'green', '다시 가기', () => fetch(h.k, h))
@@ -534,5 +564,5 @@ window.Finder = (() => {
   }
   tick()
 
-  return { flag, places, sources, visit, fetch, ask, chip, chips, lacking, held, name, art, best, tick, stop, home, kinds: () => Object.keys({ ...basic, ...Raid.parts }) }
+  return { flag, places, sources, visit, backToMap, fetch, ask, chip, chips, lacking, held, name, art, best, tick, stop, home, kinds: () => Object.keys({ ...basic, ...Raid.parts }) }
 })()

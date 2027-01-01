@@ -643,3 +643,7 @@ body:has(.journey, #blocked[open], #gate[open], #finder[open], #lair .la-field) 
     animation: none;
   }
 }
+
+#hunt .fd-acts:has(.fd-source) {flex-wrap:wrap}
+#hunt .fd-acts:has(.fd-source) button {flex:1 1 98px;white-space:normal;word-break:keep-all;font-size:16px}
+#hunt .fd-acts .fd-source {color:#5e371e;background:linear-gradient(#fff9df,#f5d495);border-color:#996036}

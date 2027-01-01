@@ -258,11 +258,38 @@ window.Minimap = (() => {
     e.style.top = y + '%'
   }
 
+  // 닫을 때 지도 DOM을 비우므로 페이지 이름과 페이지 안의 위치만 기억한다.
+  let lastMap = { tab: 'whole', top: 0 }
+  function remember() {
+    if (!panel.open || !pager?.isConnected) return
+    const page = pager.children[sheet]
+    if (!page) return
+    const scroller = sheet ? page : page.querySelector('.mm-scroll')
+    lastMap = { tab: tabs.children[sheet].dataset.tab, top: scroller.scrollTop }
+  }
+  panel.addEventListener('scroll', remember, true)
+  panel.addEventListener('click', remember, true)
+  panel.addEventListener('cancel', remember)
+  function origin() {
+    remember()
+    return { ...lastMap, town: view }
+  }
+  function restore(from) {
+    if (typeof from?.town === 'boolean' && from.town !== view) moveTo(from.town)
+    const key = villages.find(([k]) => k === from?.tab)?.[0]
+    show(key || 'whole')
+    const page = pager.children[sheet]
+    const scroller = sheet ? page : page.querySelector('.mm-scroll')
+    scroller.scrollTop = Number.isFinite(from?.top) ? Math.max(0, from.top) : 0
+    remember()
+  }
+
   // ── 이동 ─────────────────────────────────
   function travel(key) {
     const place = find(key)
     // 잠긴 곳은 지도를 연 채로 여는 조건을 알려 준다.
     if (place && Way.shut(place.b)) return place.b.click()
+    remember()
     if (!place && key === here()) return panel.close()
     panel.close()
     beep()
@@ -431,6 +458,7 @@ window.Minimap = (() => {
   }
   function flag(i) {
     sheet = i
+    remember()
     ;[...tabs.children].forEach((t, k) => {
       t.setAttribute('aria-selected', String(k === i))
       t.tabIndex = k === i ? 0 : -1
@@ -454,6 +482,7 @@ window.Minimap = (() => {
     if (!panel.open) panel.showModal()
     paint()
     turn(glow, true)
+    remember()
     const card = key && pager.querySelector(`[data-go="${key}"]`)
     if (card) card.classList.add('mm-glow')
     ;(card || tabs.children[glow]).focus({ preventScroll: true })
@@ -481,5 +510,5 @@ window.Minimap = (() => {
     turn(sheet, true)
   })
   addEventListener('way', () => panel.open && show())
-  return { show, turn, spots: Object.keys(spots), villages: villages.map(([k]) => k), travel }
+  return { show, turn, origin, restore, spots: Object.keys(spots), villages: villages.map(([k]) => k), travel }
 })()
