@@ -661,6 +661,7 @@ window.Lair = (() => {
     ui.pad = el(ui.cam, 'i', 'la-pad')
     const foe = (ui.foe = el(ui.cam, 'div', 'la-foe'))
     el(foe, 'i', 'la-wrath')
+    if (!still()) ExpeditionFX.prepare(st.boss)
     ui.beast = BossArt.sprite(st.boss)
     foe.append(ui.beast)
     const team = (ui.team = el(ui.cam, 'div', 'la-team size-' + Object.keys(st.team).length))
@@ -1149,9 +1150,19 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     before = at
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
     c.clearRect(0, 0, w, h)
-    bits = bits.filter((b) => (b.t += dt) < b.life)
+    bits = bits.filter((b) => {
+      if (b.k === 'expedition') {
+        b.t = Math.max(0,at-b.clock)*pace
+        return !rush && b.t < b.life
+      }
+      return (b.t += dt) < b.life
+    })
     for (const b of bits) {
       if (b.t < 0) continue
+      if (b.k === 'expedition') {
+        ExpeditionFX.draw(c,b)
+        continue
+      }
       const p = b.t / b.life,
         left = 1 - p
       if (b.to) {
@@ -1615,32 +1626,45 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       return rest(900)
     }
     const act = [...b.acts, b.sign].find((a) => a?.name === e.name) || b.rage
-    const node = act.limb != null ? ui.beast.querySelector(`[data-part="${act.limb}"]`) : null
-    // 웅크렸다가 덮친다. 물리 공격은 직접 달려들고, 마법은 기운을 모은다.
-    const goal = targets.length === 1 ? heroAt(targets[0]) : spot(ui.team, 0.6, 0.45)
-    const at = foeAt(act.limb)
-    move(ui.foe, [{ transform: 'none' }, { transform: 'scale(1.07,.93) translateX(10px)' }, { transform: 'none' }], 380)
-    if (act.kind === 'phys') {
-      if (!node && act.limb != null) ring(at.x, at.y, 54, BossArt.aura[st.boss])
-      await rest(240)
-      const dx = (goal.x - at.x) * 0.62,
-        dy = (goal.y - at.y) * 0.62
-      noise(260, 900, 0.14, 'bandpass')
-      move(ui.foe, [{ translate: '0 0' }, { translate: `${-dx * 0.12}px ${-dy * 0.12}px`, offset: 0.2 }, { translate: `${dx}px ${dy}px`, offset: 0.5 }, { translate: `${dx * 0.9}px ${dy * 0.9}px`, offset: 0.66 }, { translate: '0 0' }], 720, 'cubic-bezier(.5,0,.5,1)')
-      if (node) move(node, [{ transform: 'none' }, { transform: 'rotate(-16deg) scale(1.15)' }, { transform: 'rotate(12deg) scale(1.2)' }, { transform: 'none' }], 640)
-      await rest(330)
-      for (const k of targets) {
-        const h = heroAt(k)
-        for (let i = 0; i < 3; i++) slash(h.x + (i * 13 - 13) * unit(), h.y + (i * 9 - 9) * unit(), 78, 2.5, tint[e.type][0], -1, 260)
+    if (st.boss < first && targets.length && !rush) {
+      const hit = ExpeditionFX.start({
+        id: st.boss, name: e.name, big, from: foeAt(act.limb),
+        targets: targets.map(heroAt), body: ui.beast, move, unit: unit(), add,
+      })
+      noise(hit*.68, [320,1250,640,960,250,1700][st.boss], .11, 'bandpass')
+      await rest(hit)
+      if (big) {
+        thud(1.4)
+        quake(12)
       }
-      if (big) await Promise.all(targets.map((k) => cast(e.type, heroAt(k), 1.1)))
     } else {
-      for (let i = 0; i < 30; i++) add('gather', at.x, at.y, { a: rand(0, TAU), size: rand(40, 120) * unit(), life: rand(220, 420), col: tint[e.type][i % 2] })
-      ring(at.x, at.y, 90, tint[e.type][0])
-      await rest(330)
-      for (const k of targets) add('orb', 0, 0, { from: at, to: heroAt(k), fast: 1, trail: e.type, life: 260, size: 16 * unit(), col: tint[e.type][1] })
-      await rest(250)
-      await Promise.all(targets.map((k) => cast(e.type, heroAt(k), big ? 1.4 : 0.95)))
+      const node = act.limb != null ? ui.beast.querySelector(`[data-part="${act.limb}"]`) : null
+      // 웅크렸다가 덮친다. 물리 공격은 직접 달려들고, 마법은 기운을 모은다.
+      const goal = targets.length === 1 ? heroAt(targets[0]) : spot(ui.team, 0.6, 0.45)
+      const at = foeAt(act.limb)
+      move(ui.foe, [{ transform: 'none' }, { transform: 'scale(1.07,.93) translateX(10px)' }, { transform: 'none' }], 380)
+      if (act.kind === 'phys') {
+        if (!node && act.limb != null) ring(at.x, at.y, 54, BossArt.aura[st.boss])
+        await rest(240)
+        const dx = (goal.x - at.x) * 0.62,
+          dy = (goal.y - at.y) * 0.62
+        noise(260, 900, 0.14, 'bandpass')
+        move(ui.foe, [{ translate: '0 0' }, { translate: `${-dx * 0.12}px ${-dy * 0.12}px`, offset: 0.2 }, { translate: `${dx}px ${dy}px`, offset: 0.5 }, { translate: `${dx * 0.9}px ${dy * 0.9}px`, offset: 0.66 }, { translate: '0 0' }], 720, 'cubic-bezier(.5,0,.5,1)')
+        if (node) move(node, [{ transform: 'none' }, { transform: 'rotate(-16deg) scale(1.15)' }, { transform: 'rotate(12deg) scale(1.2)' }, { transform: 'none' }], 640)
+        await rest(330)
+        for (const k of targets) {
+          const h = heroAt(k)
+          for (let i = 0; i < 3; i++) slash(h.x + (i * 13 - 13) * unit(), h.y + (i * 9 - 9) * unit(), 78, 2.5, tint[e.type][0], -1, 260)
+        }
+        if (big) await Promise.all(targets.map((k) => cast(e.type, heroAt(k), 1.1)))
+      } else {
+        for (let i = 0; i < 30; i++) add('gather', at.x, at.y, { a: rand(0, TAU), size: rand(40, 120) * unit(), life: rand(220, 420), col: tint[e.type][i % 2] })
+        ring(at.x, at.y, 90, tint[e.type][0])
+        await rest(330)
+        for (const k of targets) add('orb', 0, 0, { from: at, to: heroAt(k), fast: 1, trail: e.type, life: 260, size: 16 * unit(), col: tint[e.type][1] })
+        await rest(250)
+        await Promise.all(targets.map((k) => cast(e.type, heroAt(k), big ? 1.4 : 0.95)))
+      }
     }
     await wounded(e, st)
     if (e.suck) {

@@ -2015,3 +2015,11 @@ body:has(> #turn-call.waiting) #tip {
   .la-gallery .la-list { padding: 8px; gap: 5px; }
   .la-gallery .la-list .la-beast { width: min(52px,100%); }
 }
+
+.la-foe > .la-beast { position: relative; }
+.la-foe .la-portrait.la-strike {
+  position: absolute;
+  inset: 0;
+  animation: none;
+  opacity: 0;
+}
