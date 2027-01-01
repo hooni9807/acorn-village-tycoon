@@ -308,7 +308,7 @@ progress::-moz-progress-bar {
 }
 
 .honor-toast {
-  inset: auto auto 21% 50%;
+  inset: 6px auto auto 6px;
   margin: 0;
   overflow: visible;
 }

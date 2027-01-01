@@ -55,6 +55,7 @@ const scripts = [
   'set-cinema',
   'actors',
   'pace',
+  'perch',
   'chat',
   'dock',
   'awards',

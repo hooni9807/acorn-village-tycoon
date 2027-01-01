@@ -459,19 +459,16 @@
   position: fixed;
   z-index: 8;
   pointer-events: none;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 21%;
   width: max-content;
   max-width: 96%;
-  padding: 11px 18px;
+  padding: 6px 14px 8px;
   border-radius: 13px;
   background: #193c4f;
   border: 3px solid #ffd460;
   box-shadow: 0 4px #532d22;
   text-align: center;
   color: #fff1bb;
-  font-size: clamp(17px, 5.3vw, 25px);
+  font-size: clamp(17px, 4.4vw, 21px);
 }
 #party .member-title {
   grid-column: 1/-1;

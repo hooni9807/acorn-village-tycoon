@@ -160,6 +160,7 @@ window.Finder = (() => {
     supply: () => Raid.room(3),
     store: (page) => window.Store.show(page),
     craft: (i) => window.Armory.show('craft', i),
+    part: (slot) => window.Armory.browse(slot),
     asc: (i,tier) => window.Armory.ascend(i,tier),
     trail: (i) => window.openTrail(i),
     decor: () => $('#to-album').click(),
@@ -388,7 +389,7 @@ window.Finder = (() => {
     for (const d of document.querySelectorAll('dialog[open]')) if (!stack.includes(d)) stack.push(d)
     const top = stack.at(-1) || document.body
     // 만들 곳에 돌아와 있으면 화면이 이미 재료를 보여 주므로 숨긴다.
-    root.classList.toggle('home', !!top.matches({ relic: '#raid[data-room="4"]', gear: '#raid[data-room="1"]', supply: '#raid[data-room="3"]', craft: '#vault', decor: '#journal' }[S.hunt.back[0]] || 'none'))
+    root.classList.toggle('home', !!top.matches({ relic: '#raid[data-room="4"]', gear: '#raid[data-room="1"]', supply: '#raid[data-room="3"]', craft: '#vault', part: '#vault', decor: '#journal' }[S.hunt.back[0]] || 'none'))
     if (root.parentNode === top) return
     top.append(root)
     inside.disconnect()
