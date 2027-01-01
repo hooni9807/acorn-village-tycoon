@@ -2020,3 +2020,27 @@
   padding-inline: 11px;
   font-size: 17px;
 }
+
+#admin .gm-desk [hidden],#admin .admin-page [hidden]{display:none}
+#admin .gm-tabs{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px 0;gap:6px;box-shadow:none;background:transparent}
+#admin .gm-tabs button{min-width:0;font-size:15px;padding:5px 1px;white-space:normal}
+#admin .gm-tabs button :is(svg,.meal-art,canvas,.equipment,.part-art){width:34px;height:34px}
+#admin .gm-tabs button[aria-pressed=true]{background:#28635a;color:#fff3c5}
+#admin .gm-cards{margin:8px 0;max-height:min(32dvh,355px);padding:4px;overflow:auto;overscroll-behavior:contain;grid-template-columns:repeat(auto-fill,minmax(91px,1fr))}
+#admin .gm-cards .admin-stock{background:#eed8a9;display:flex;padding:2px}
+#admin .gm-cards .admin-pick{border-radius:12px;border:2px solid transparent;box-shadow:none;font-size:15px}
+#admin .gm-cards .admin-pick[aria-pressed=true]{border-color:#2f735e;background:#daefbd;color:#23493c}
+#admin .gm-cards .admin-pick small{margin:0;font-size:13px}
+#admin .gm-cards .admin-pick .equipment{width:44px;height:44px}
+#admin .gm-search{margin:8px 0;min-height:40px;font-size:16px}
+#admin .gm-upgrade{display:grid;gap:4px;min-width:0}
+#admin .gm-upgrade select{min-height:35px;font:inherit;font-size:14px;border-radius:8px;background:#fff4d8;color:#472538;width:100%;min-width:0;border:1px solid #b9854b}
+#admin .gm-seal{grid-column:1/-1;display:flex;gap:9px;align-items:center;justify-content:center}
+#admin .gm-seal img{width:36px;height:36px}
+#admin .gm-desk .stat-group{margin:7px 0;padding:6px}
+#admin .gm-desk :is(select,input){box-sizing:border-box}
+#admin .gm-grid button{min-width:0;white-space:normal;font-size:15px}
+#admin .gm-desk output:empty{display:none}
+#admin .gm-desk output{padding:8px 12px;background:#dbebbc;border-radius:10px}
+#admin .gm-desk .gm-grid select{margin:0}
+@media(max-width:425px){#admin .gm-desk{padding:6px}#admin .gm-cards{grid-template-columns:repeat(3,minmax(0,1fr))}#admin .gm-cards .admin-pick{font-size:14px}}

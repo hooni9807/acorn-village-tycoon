@@ -239,16 +239,20 @@ window.Outfit = (() => {
       ranks[slot] = grade===3 ? levels.stars?.[slot] || 1 : 0
       return id
     })
-    const plate = (art,id,n,slot) => StarArt.worn(GearLight.plate(art,id,n,slot),ranks[slot],id,slot)
+    const divine=(id,slot)=>ranks[slot] && levels.myth?.[slot] && Raid.relicFor(id)
+    const plate = (art,id,n,slot,side=false) => divine(id,slot)
+      ? GearLight.plate(MythArt.worn(id,ranks[slot],side),id,n,slot)
+      : StarArt.worn(GearLight.plate(art,id,n,slot),ranks[slot],id,slot)
     const jewel = (art,id,n,x,y) => {
       const slot = Raid.gear[id]?.slot
+      if(art && divine(id,slot))return GearLight.jewel(MythArt.jewel(id,ranks[slot],x,y),id,n,x,y)
       return StarArt.worn(GearLight.jewel(art,id,n,x,y),ranks[slot],id,slot,x,y)
     }
     if (ids.every((i) => i < 0)) return null
     const [suit, hat, neck, ear, ring, belt, badge] = ids
     function view(side) {
       const x = side ? 55 : 50
-      let body = plate(armor(suit, side), suit, levels.armor, 'armor')
+      let body = plate(armor(suit, side), suit, levels.armor, 'armor',side)
       if (belt >= 0)
         body += jewel(
           path('M29 74Q50 81 71 74V82Q50 89 29 82Z', belt === 51 ? '#932644' : '#614039', 2) +
@@ -282,7 +286,7 @@ window.Outfit = (() => {
         pin: jewel(pin, badge, levels.badge, side ? 29 : 64, 65),
         chain: jewel(chain, neck, levels.neck, x, 69),
         head:
-          plate(helmet(hat, side), hat, levels.helm, 'helm') +
+          plate(helmet(hat, side), hat, levels.helm, 'helm',side) +
           jewel(earring, ear, levels.ear, side ? 23 : 18, 50),
       }
     }
@@ -331,14 +335,15 @@ window.Outfit = (() => {
     fan: [40, 51, 83, 28],
   }
   const special = { 54: [70, 86, 14, 156], 46: [57, 20, 86, -14], 27: [57, 22, 80, -17], 48: [69, 17, 81, -22] }
-  function weapon(id, level, grade, stars) {
+  function weapon(id, level, grade, stars, myth) {
     const item = Raid.gear[id]
     if (!Number.isInteger(id) || !item?.weapon) return null
-    const [size, gx, gy, angle] = special[id] || grips[item.kind] || grips.blade
+    const divine = myth && grade===3 && Raid.relicFor(id)
+    const [size, gx, gy, angle] = divine ? MythArt.grip(id) : special[id] || grips[item.kind] || grips.blade
     const orb = item.kind === 'orb'
     const tint = Raid.elements[item.element]?.[1] || gold
     const image = (x, y, rotation, width, px, py, cls) => {
-      const art = `<image href="art/expedition/${grade===3 && item.ascArt ? item.ascArt : 'gear-'+id}.webp" x="${(-width * px) / 100}" y="${(-width * py) / 100}" width="${width}" height="${width}"/>` +
+      const art = divine ? `<g transform="translate(${-width*px/100} ${-width*py/100}) scale(${width/100})">${MythArt.weapon(id,stars)}</g>` : `<image href="art/expedition/${grade===3 && item.ascArt ? item.ascArt : 'gear-'+id}.webp" x="${(-width * px) / 100}" y="${(-width * py) / 100}" width="${width}" height="${width}"/>` +
         (grade===3 ? `<g transform="translate(${-width*px/100} ${-width*py/100}) scale(${width/100})">${StarArt.ornament(id,stars||1)}</g>` : '')
       return `<g class="town-weapon ${cls}" transform="translate(${x} ${y})"><g class="town-grip"><g transform="rotate(${rotation})">${GearLight.weapon(art, id, level, width, px, py)}</g></g></g>`
     }
@@ -355,7 +360,7 @@ window.Outfit = (() => {
     function gripWrap(g) {
       return g ? '<g class="town-glove">' + g + '</g>' : ''
     }
-    const reverse = id === 54 || id === 24
+    const reverse = !divine && (id === 54 || id === 24)
     const backAngle = orb ? 0 : reverse ? 178 : item.kind === 'fan' ? 42 : -5
     const strap = path('M30 62L36 57L68 82L62 86Z', '#60343b', 1.6) + edge('M33 61L64 83', '#d99751', 1.3)
     const back = strap + image(50, 63, backAngle, Math.min(size, 59), 50, 50, 'town-pack') + gem(48, 66, 0.86, tint)

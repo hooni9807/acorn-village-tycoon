@@ -30,8 +30,9 @@ window.Armory = (() => {
   const name = (i) => (R.items[i]?.myth?'신화 ':'')+(Raid.stars(R.items[i])?'★'+Raid.stars(R.items[i])+' ':'')+gear[i].name + (R.items[i]?.level ? ' +' + R.items[i].level : '')
   // 재료 이름과 그림은 숲 재료, 토벌 소재, 놀이 재료를 한곳에서 찾는다.
   const quality = k => Number(String(k).split('_')[1]) || 0
-  const itemName = (k) => window.Kitchen?.extras[k]?.[0] || Raid.mythDrops.find(r=>r.key===k)?.name || (quality(k) && parts[k.split('_')[0]] ? Raid.grades[quality(k)]+' '+parts[k.split('_')[0]].name : parts[k]?.name || Raid.materials[k]?.name || Raid.goods[k]?.name || trailItems[k])
+  const itemName = (k) => (/^meal\d+$/.test(k)?Kitchen.recipes[+k.slice(4)]?.name:null) || window.Kitchen?.extras[k]?.[0] || Raid.mythDrops.find(r=>r.key===k)?.name || (quality(k) && parts[k.split('_')[0]] ? Raid.grades[quality(k)]+' '+parts[k.split('_')[0]].name : parts[k]?.name || Raid.materials[k]?.name || Raid.goods[k]?.name || trailItems[k])
   function itemArt(k) {
+    if(/^meal\d+$/.test(k))return Kitchen.plate(Kitchen.recipes[+k.slice(4)])
     if(window.Kitchen?.extras[k])return Kitchen.plate(Kitchen.recipes[k==='wildcap'?6:7])
     const relic=Raid.mythDrops.find(r=>r.key===k)
     if(relic)return Raid.relicArt(relic)
@@ -669,9 +670,14 @@ window.Armory = (() => {
       const caption=el(gallery,'div','star-caption')
       caption.setAttribute('aria-live','polite')
       const choices=el(gallery,'div','star-choices')
+      let divine=!!item?.myth,preview=have||1
+      const toggle=button(gallery,'my-preview','신화 외형',()=>{divine=!divine;show(preview)})
       const show=j=>{
-        display.replaceChildren(GearArt.item(i,tier,j))
-        caption.textContent='외형 미리보기  ·  '+j+'성 '+StarArt.label(j)+(have===j?'  (현재)':'')
+        preview=j
+        toggle.ariaPressed=String(divine)
+        toggle.textContent=divine?'초월 외형 보기':'신화 외형 보기'
+        display.replaceChildren(GearArt.item(i,tier,j,divine))
+        caption.textContent=(divine?'신화':'초월')+'  ·  '+j+'성 '+(divine?MythArt.label(i,j):StarArt.label(j))+(have===j && divine===!!item?.myth?'  (현재)':'')
         Array.from(choices.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k+1)))
       }
       for(let j=1;j<=10;j++){

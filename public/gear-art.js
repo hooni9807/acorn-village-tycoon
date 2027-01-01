@@ -163,15 +163,9 @@ window.GearArt = (() => {
     : i >= 0 && i < 58
     ? relic('gear-' + i, 'equipment relic-art')
     : tag('g' + i, () => draw(i), 'equipment relic-art')
-  function item(i,grade=S.raid.items[i]?.grade,stars){
-    const node=baseItem(i,grade,stars)
-    if(grade===3 && S.raid.items[i]?.myth){
-      const r=Raid.relicFor(i)
-      node.classList.add('myth-icon')
-      node.style.setProperty('--jewel',r.color)
-      node.append(Raid.relicArt(r))
-    }
-    return node
+  function item(i,grade=S.raid.items[i]?.grade,stars,myth=!!S.raid.items[i]?.myth){
+    if(grade===3 && myth && Raid.relicFor(i))return MythArt.icon(i,stars||Raid.stars(S.raid.items[i])||1)
+    return baseItem(i,grade,stars)
   }
   const material = (k) => tag('p' + k, () => wrap(lumps[k](...parts[k].colors), '-3 -3 106 106'), 'part-art')
   const illustrated = new Set(["leaf","pearl","sap","core","wheat","syrup","coral","ribbon","rune","star","frost","steam"])

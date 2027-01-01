@@ -9,21 +9,23 @@ window.GearLight = (() => {
         if (i < 0 || Raid.gear[i]?.slot !== s) return 0
         const n = level(R.items[i]?.level)
         const rank = Raid.stars(R.items[i])
-        // 기존 8칸 형식 유지. 앞자리 0 + 성급 두 자리 + 강화 단계
+        // 성급 뒤에 00을 붙인 신화 표식은 구버전에서 강화 수치의 앞자리 0으로 읽힌다.
+        if(rank && R.items[i].myth && Raid.relicFor(i))return '0'+String(rank).padStart(2,'0')+'00'+n
         return rank && String(n).length <= 13 ? '0'+String(rank).padStart(2,'0')+n : n
       })
       .join(',')
   }
   function read(code) {
     const values = typeof code === 'string' && /^[0-9]{1,16}(,[0-9]{1,16}){7}$/.test(code) ? code.split(',') : []
-    const stars = {}
+    const stars = {}, myth = {}
     const result = Object.fromEntries(slots.map((slot,i) => {
       const raw = values[i] || '0'
       const tagged = /^0(0[1-9]|10)\d+$/.test(raw)
+      myth[slot] = tagged && /^00\d+$/.test(raw.slice(3))
       stars[slot] = tagged ? Number(raw.slice(1,3)) : 0
       return [slot, level(Number(tagged ? raw.slice(3) : raw))]
     }))
-    return {...result, stars}
+    return {...result, stars, myth}
   }
   const colors = [
     '',

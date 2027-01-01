@@ -441,6 +441,12 @@ function drawBook(html, actions) {
     b.onclick = actions[i] || (() => book.close())
     if (i === focus) b.focus({ preventScroll: true })
   })
+  if(page===7 && window.Skill)window.Skill.controls(book.querySelector('.work-controls'))
+  if(page===0 && window.Skill){
+    const slot=document.createElement('div')
+    book.querySelector('.stamps').after(slot)
+    window.Skill.shippingButton(slot)
+  }
   // 모자란 도토리와 쿠키는 바로 얻으러 갈 수 있다.
   const lines = [...book.querySelectorAll('.row small')]
   if (page === 0)

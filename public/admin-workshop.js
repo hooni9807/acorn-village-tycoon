@@ -1,7 +1,7 @@
 // 운영자 본인에게만 적용한다. 다른 계정의 저장 요청과 섞지 않는다.
 window.AdminWorkshop=(()=>{
   const comma=n=>n.toLocaleString("ko-KR")
-  let opened=false,index=0,category=0,selected=0,amount=1,message=''
+  let section=0,opened=false,index=0,category=0,selected=0,amount=1,message=''
   function mount(root){
     if(!window.Admin?.on?.())return
     const R=S.raid
@@ -18,8 +18,8 @@ window.AdminWorkshop=(()=>{
     el(box,'summary','내 계정 · 즉시 제작과 아이템 추가')
     el(box,'small','내 창고에 즉시 저장돼요. 재료와 골드는 소비하지 않아요.')
     const out=el(box,'output',message)
-    const select=(label,items,at,change)=>{
-      const node=el(box,'select')
+    const select=(label,items,at,change,parent=box)=>{
+      const node=el(parent,'select')
       node.ariaLabel=label
       items.forEach((name,i)=>{el(node,'option',name).value=i})
       node.selectedIndex=at
@@ -45,11 +45,63 @@ window.AdminWorkshop=(()=>{
         stockView()
       }
     }
-    el(box,'h4','장비 제작 · 성장')
-    select('장비 선택',Raid.gear.map(g=>Raid.slots[g.slot]+' · '+g.name),index,i=>{index=i;gearView()})
-    const area=el(box,'div')
+    const nav=el(box,'div','','admin-tabs gm-tabs')
+    const gearPage=el(box,'section','','stat-group')
+    const stockPage=el(box,'section','','stat-group')
+    const tabs=['장비 · 성장','재료 · 재화','요리 100종'].map((name,i)=>{
+      const tab=el(nav,'button',name)
+      tab.prepend([Raid.gearArt(7),Armory.itemArt('gem'),Kitchen.plate(Kitchen.recipes[4])][i])
+      tab.onclick=()=>{
+        section=i
+        if(i===2)category=5
+        if(i===1 && category===5)category=0
+        selected=0
+        stockSearch.value=''
+        syncTabs()
+        stockView()
+      }
+      return tab
+    })
+    function syncTabs(){
+      tabs.forEach((b,i)=>b.ariaPressed=String(section===i))
+      gearPage.hidden=section!==0
+      stockPage.hidden=section===0
+      kinds.hidden=section===2
+      kinds.value=category
+    }
+    function search(p,label,fill){
+      const node=el(p,'input','','gm-search')
+      node.type='search'
+      node.placeholder=node.ariaLabel=label
+      node.oninput=fill
+      return node
+    }
+    function cards(grid,list){
+      const scroll=grid.scrollTop
+      grid.replaceChildren()
+      for(const {name,art,sub,select,active} of list){
+        const cell=el(grid,'div','','admin-stock')
+        const b=el(cell,'button','','admin-pick')
+        b.ariaPressed=String(active)
+        b.append(art())
+        el(b,'span',name)
+        el(b,'small',sub)
+        b.onclick=select
+      }
+      if(!list.length)el(grid,'small','검색 결과가 없어요.')
+      grid.scrollTop=scroll
+    }
+    const gearSearch=search(gearPage,'장비 · 부위 · 세트 검색',gearView)
+    const gearGrid=el(gearPage,'div','','admin-items gm-cards')
+    const area=el(gearPage,'div')
     function gearView(){
+      const q=gearSearch.value.trim()
+      const ids=Raid.gear.flatMap((g,j)=>[g.name,Raid.slots[g.slot],Raid.contents[g.group]?.set,Raid.source(j)?.name,Raid.relicFor(j)?.boss].join(' ').includes(q)?[j]:[])
+      if(ids.length&&!ids.includes(index))index=ids[0]
+      cards(gearGrid,ids.map(j=>({name:Raid.gear[j].name,active:index===j,art:()=>Raid.gearArt(j),
+        sub:R.items[j]?(Raid.title(R.items[j])||'보유')+' +'+R.items[j].level:'미보유',select:()=>{index=j;gearView()}})))
       area.replaceChildren()
+      if(!ids.length)return
       const i=index,item=R.items[i],g=Raid.gear[i],mode=Raid.source(i)
       el(area,'small',item?[Raid.title(item)||'기본',g.name,'+'+item.level,g.weapon?'돌파 '+Raid.limitLevel(item)+' / 10':''].join(' '):'미보유 · '+g.name)
       const row=el(area,'div','','gm-grid')
@@ -70,8 +122,14 @@ window.AdminWorkshop=(()=>{
       if(mode){
         for(const j of Raid.gradeOrder.slice(1))
           action(row,Raid.grades[j]+' 제작',()=>Raid.shape(S,i,j,1,true),Raid.plan(S,i,j).room>0)
+        const grow=el(area,'div','','gm-grid')
+        const now=Raid.stars(item)
+        let goal=Math.max(1,now)
+        const stars=select('제작할 성급',Array.from({length:10},(_,j)=>(j+1)+'성'),goal-1,v=>goal=v+1,grow)
+        for(const op of stars.options)op.disabled=+op.value+1<now
+        action(grow,'성급 적용',()=>{const n=2**(goal-1)-(item?.copies||0);return n>0&&Raid.shape(S,i,3,n,true)},now<10,true)
         action(row,'초월 10성',()=>max(i),Raid.stars(item)<10)
-        action(row,'신화 제작',()=>{if(Raid.stars(item)<3)Raid.shape(S,i,3,4-(item?.copies||0),true);return Raid.myth(S,i,true)},!item?.myth,true)
+        action(row,'신화 제작',()=>{const n=2**(goal-1)-(item?.copies||0);if(n>0)Raid.shape(S,i,3,n,true);return Raid.myth(S,i,true)},!item?.myth,true)
         action(row,'세트 10성',()=>mode.ids.filter(max).length)
         action(row,mode.seal,()=>Raid.seal(S,mode,true),!R.seals?.[mode.key])
       }
@@ -89,18 +147,25 @@ window.AdminWorkshop=(()=>{
       ['숲 · 재배 · 낚시',Object.entries(trailItems).map(([k,n])=>[n,S.forest.items,k])],
       ['요리와 식재료',[...Kitchen.recipes.map(r=>[r.name,Kitchen.state.cooked,r.id]),...Object.entries(Kitchen.extras).map(([k,[n]])=>[n,Kitchen.state.pantry,k])]]
     ]
-    el(box,'h4','아이템 추가')
-    select('분류',groups.map(g=>g[0]),category,v=>{category=v;selected=0;stockView()})
-    const kind=select('아이템',[],0,v=>{selected=v;stockView()})
-    const qty=el(box,'input')
+    const kinds=select('분류',groups.map(g=>g[0]),category,v=>{category=v;section=v===5?2:1;selected=0;stockSearch.value='';syncTabs();stockView()},stockPage)
+    const stockSearch=search(stockPage,'이름으로 찾기',stockView)
+    const stockGrid=el(stockPage,'div','','admin-items gm-cards')
+    el(stockPage,'b','추가 수량')
+    const qty=el(stockPage,'input')
     Object.assign(qty,{type:'number',min:'1',max:'99999999',step:'1',ariaLabel:'추가 수량',value:amount})
     qty.oninput=()=>{amount=qty.valueAsNumber;stockView()}
-    const controls=el(box,'div')
+    const controls=el(stockPage,'div')
     function stockView(){
       const list=groups[category][1]
-      kind.replaceChildren()
-      list.forEach(([name],i)=>{el(kind,'option',name).value=i})
-      kind.selectedIndex=selected
+      const indexes=list.flatMap(([name],j)=>name.includes(stockSearch.value.trim())?[j]:[])
+      if(indexes.length&&!indexes.includes(selected))selected=indexes[0]
+      cards(stockGrid,indexes.map(j=>{
+        const [name,obj,key]=list[j]
+        const art=()=>obj===Kitchen.state.cooked?Kitchen.plate(Kitchen.recipes[key]):
+          obj===S?Paint.item(key==='gold'?0:1):obj===R?GearArt.good(key==='shards'?'shard':'potion'):Armory.itemArt(key)
+        return {name,art,active:selected===j,sub:'보유 '+comma(obj[key]||0),select:()=>{selected=j;stockView()}}
+      }))
+      if(!indexes.length){controls.replaceChildren();return}
       const [name,obj,key]=list[selected]
       controls.replaceChildren()
       const row=el(controls,'div','','gm-grid')
@@ -119,6 +184,7 @@ window.AdminWorkshop=(()=>{
       },Number.isInteger(amount)&&amount>=1&&amount<=99999999,true)
       el(controls,'output',message)
     }
+    syncTabs()
     gearView()
     stockView()
   }

@@ -158,6 +158,3 @@ main .quests #to-world-boss{
 #vault .ar-rank-10 .ar-rank{background:#552454;color:#ffe697}
 #lair .wb-page .wb-actions{position:sticky;bottom:0;z-index:3;padding:7px 0;background:#2c1a35}
 
-.equipment.myth-icon{position:relative;isolation:isolate;border-radius:24%;box-shadow:inset 0 0 9px var(--jewel),0 0 5px #edbd73}
-.equipment.myth-icon>.myth-gem{position:absolute;z-index:4;width:33%;height:33%;bottom:2%;right:1%;pointer-events:none}
-.equipment.myth-icon>.myth-gem svg{position:static;width:100%;height:100%}

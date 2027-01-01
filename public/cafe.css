@@ -32,7 +32,7 @@
 .meal-list small{color:#935135}.meal-list em{color:#29705b}
 .meal-totals{display:grid;grid-template-columns:1fr 1fr;font-size:14px;background:#eed4a4;padding:12px;border-radius:14px;gap:8px 14px}
 .meal-totals h3,.meal-help{grid-column:1/-1}.meal-totals div{display:flex;justify-content:space-between}.meal-totals b{color:#195647}
-@media(min-width:820px){.meal-body{grid-template-columns:1fr 1fr;align-items:start}.meal-list{grid-area:1/2/6/3}.meal-list button{min-height:82px!important}}
+@media(min-width:820px){.meal-body{grid-template-columns:1fr 1fr;align-items:start}.meal-book{grid-area:1/2/7/3}.meal-list button{min-height:82px!important}}
 @media(max-width:395px){.meal-body{padding:9px}.meal-list .meal-art{width:29px}#cafe .meal-list button{font-size:14px}.meal-hero{gap:6px;padding:10px}.meal-hero .meal-art{width:28%}}
 .gm-desk{margin:0 0 15px;padding:12px;background:#fff4d6;border:2px solid #875938;border-radius:16px;color:#523424}
 .gm-desk summary{cursor:pointer;padding:10px 12px;border-radius:10px;background:#294d49;color:#ffe9a3;font-size:18px}
@@ -40,3 +40,16 @@
 .gm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:9px;margin:10px 0}
 .gm-desk output,.gm-desk small{display:block;font-size:15px;margin:9px 0;color:#236256}
 .gm-desk h4{margin:16px 0 4px;font-size:17px}
+
+.meal-book{min-width:0;display:grid;gap:10px;align-content:start}
+.meal-category{display:block;margin:2px 0}
+.meal-toolbar{display:grid;grid-template-columns:1.15fr 1fr;gap:6px}
+.meal-toolbar :is(input,select),#admin .gm-search{box-sizing:border-box;min-width:0;width:100%;border:2px solid #bb8b5a;border-radius:12px;padding:9px 6px;font:inherit;font-size:16px;color:#583426;background:#fffaf0}
+.meal-tabs,.meal-nav{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#cafe .meal-tabs button{flex:1;min-height:37px;padding:4px 1px;font-size:14px;box-shadow:none}
+#cafe .meal-tabs button[aria-pressed=true]{background:#245c53;color:#ffedbc;border-color:#18453f}
+#cafe .meal-nav button{min-width:24%}
+.meal-nav{font-size:14px;margin:2px 0}
+.meal-totals{grid-column:1}
+.meal-totals div{flex-wrap:wrap}
+@media(max-width:420px){.meal-totals{font-size:13px;gap:7px}.meal-list button{min-height:78px}.meal-hero small{font-size:13px}}

@@ -210,13 +210,13 @@ const Raid = (() => {
       h = R.wear?.helm ?? -1
     return {
       max: Math.round(
-        (100 + (a === -1 ? 0 : vitality(a,R.items[a].level,R.items[a])) + (h === -1 ? 0 : vitality(h,R.items[h].level,R.items[h]))) *
+        (100 + api.boost("vital") + (a === -1 ? 0 : vitality(a,R.items[a].level,R.items[a])) + (h === -1 ? 0 : vitality(h,R.items[h].level,R.items[h]))) *
           (1 + api.boost('hp') / 100),
       ),
-      attack: w === -1 ? 0 : Math.round(attr(w, R.items[w].level, R.items[w]) * (1 + api.boost('attack') / 100)),
+      attack: w === -1 ? 0 : Math.round((api.boost("force") + attr(w, R.items[w].level, R.items[w])) * (1 + api.boost('attack') / 100)),
       // 받는 피해 감소(%)는 절반을 조금 넘기까지만 쌓인다.
       ward: Math.min(60, api.boost('guard')),
-      defense: Math.round(((a === -1 ? 0 : attr(a, R.items[a].level, R.items[a])) + (h === -1 ? 0 : attr(h, R.items[h].level, R.items[h]))) * (1+api.boost('defense')/100)),
+      defense: Math.round((api.boost("shell") + (a === -1 ? 0 : attr(a, R.items[a].level, R.items[a])) + (h === -1 ? 0 : attr(h, R.items[h].level, R.items[h]))) * (1+api.boost('defense')/100)),
     }
   }
   function cost(S, n) {

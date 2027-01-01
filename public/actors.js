@@ -112,7 +112,7 @@ const Actors = (() => {
   function sprite(look) {
     const { icon, wear, pet, outfit, townWeapon, townGrade, glints } = look?.kit ? visitor(look) : look ?? townLook()
     const levels = GearLight.read(glints)
-    const weapon = Outfit.weapon(townWeapon,levels.weapon,townGrade,levels.stars.weapon)
+    const weapon = Outfit.weapon(townWeapon,levels.weapon,townGrade,levels.stars.weapon,levels.myth.weapon)
     const aura = SetWings.active(outfit,levels.stars,townWeapon ?? look?.gear,townGrade ?? (look?.ascended ? 3 : 0))
     const [i, fur, dark] = companions[pet] || [+icon, ...(cast[icon] || cast[0]).slice(2)]
     const kit = outfit ? Outfit.layers(outfit,levels) : null

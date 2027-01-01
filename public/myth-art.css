@@ -1,0 +1,27 @@
+.equipment.myth-gear{position:relative;isolation:isolate;overflow:visible;background:none}
+.equipment.myth-gear>svg:first-child{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.my-art{pointer-events:none}
+.my-orbit,.my-reverse,.my-sparks{transform-origin:0 0;transform-box:view-box;opacity:var(--my-alpha)}
+.my-sparks,.myth-gear .my-orbit{filter:drop-shadow(0 0 2px var(--my-fire))}
+.my-n9 .my-sparks,.my-n10 .my-sparks{filter:drop-shadow(0 0 3px var(--my-fire)) drop-shadow(0 0 2px #fff)}
+@media(prefers-reduced-motion:no-preference){
+.my-orbit{animation:my-turn var(--my-time) linear infinite}
+.my-reverse{animation:my-turn calc(var(--my-time)*1.35) linear infinite reverse}
+.my-sparks{animation:my-flare var(--my-pulse) ease-in-out infinite}
+.my-b0 .my-sparks{animation-name:my-ghost}
+.my-b1 .my-orbit{animation-name:my-tide}
+.my-b2 .my-sparks{animation-name:my-flash}
+.my-b3 .my-orbit{animation-timing-function:steps(24)}
+.my-b4 .my-sparks{animation-name:my-dawn}
+.my-b5 .my-orbit{animation-direction:reverse}
+.my-b5 .my-reverse{animation-direction:normal}
+.my-n10 .my-orbit{animation-duration:3s}
+}
+@keyframes my-turn{to{transform:rotate(360deg)}}
+@keyframes my-flare{0%,100%{opacity:.45;transform:scale(.85)}45%{opacity:1;transform:scale(1.18)}}
+@keyframes my-ghost{0%,100%{opacity:.4;transform:translateY(3px)}58%{opacity:1;transform:translateY(-4px)}}
+@keyframes my-tide{0%{transform:rotate(0) scale(.9)}50%{transform:rotate(180deg) scale(1.2)}100%{transform:rotate(360deg) scale(.9)}}
+@keyframes my-flash{0%,65%,100%{opacity:.45}70%,85%{opacity:1;transform:scale(1.24)}77%{opacity:.6;transform:scale(.85)}}
+@keyframes my-dawn{0%,100%{transform:rotate(-20deg) scale(.85)}50%{transform:rotate(20deg) scale(1.22);opacity:1}}
+#vault .my-preview{font-size:15px;padding:6px 12px;min-height:36px;margin:5px;background:#39213e;color:#ffedba;border:1px solid #ebbd6e;border-radius:10px}
+#vault .my-preview[aria-pressed=true]{background:#ffe6a0;color:#51234b}

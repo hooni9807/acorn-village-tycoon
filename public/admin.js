@@ -76,8 +76,54 @@ window.Admin = (() => {
   const savedBits = (key) => String(players?.[chosen]?.수정?.[key] || '').padEnd(lists[key], '0')
   const isOn = (key, id) => marks[key + ':' + id] ?? savedBits(key)[id - 1] === '1'
   // nums에는 '목록 이름:자리'마다 새로 적은 수를 담는다. 강화 단계는 가진 장비에만 있다.
-  const savedNum = (key, i) => spread(players?.[chosen]?.수정?.[key], counts[key].size)[i]
-  const has = (key, i) => key !== '강화목록' || isOn('장비목록', i + 1)
+  const numberCache=new Map()
+  function savedNum(key,i){
+    const text=players?.[chosen]?.수정?.[key]
+    const cached=numberCache.get(key)
+    if(cached && cached.text===text)return cached.items[i]
+    const items=spread(text,counts[key].size)
+    numberCache.set(key,{text,items})
+    return items[i]
+  }
+  const width=Raid.gear.length
+  const supported=key=>String(players?.[chosen]?.확인?.[key]||'').split(',').length>=counts[key].size
+  function advancement(card,id,t){
+    const key='강화목록',g=Raid.gear[id],mode=Raid.source(id)
+    const controls=el(card,'div','gm-upgrade')
+    const entries=[]
+    function choice(offset,label,options){
+      const input=el(controls,'select')
+      input.ariaLabel=g.name+' '+label
+      options.forEach((title,n)=>el(input,'option','',title).value=n)
+      input.onchange=()=>{
+        const n=Number(input.value)
+        if(!supported(key)||busy)return
+        if(n>0)marks['장비목록:'+(id+1)]=true
+        setNum(key,id+offset,n)
+      }
+      entries.push([input,id+offset])
+    }
+    if(mode)choice(width,'등급',['기본','희귀','전설','레전드',...['초월','신화'].flatMap(name=>Array.from({length:10},(_,i)=>name+' ★'+(i+1)))])
+    if(g.weapon)choice(2*width,'돌파',Array.from({length:11},(_,i)=>'돌파 '+i+'단계'))
+    let last=''
+    view.growth.push(()=>{
+      const grade=numOf(key,id+width),limit=numOf(key,id+2*width)
+      for(const [input,index] of entries){
+        input.disabled=busy||!supported(key)
+        input.value=numOf(key,index)
+        const min=savedNum(key,index)
+        for(const option of input.options)option.disabled=Number(option.value)<min
+      }
+      const code=[grade,limit,numOf(key,id)].join()
+      if(code!==last){
+        last=code
+        const star=grade<4?0:(grade-4)%10+1
+        const art=Raid.gearArt(id,numOf(key,id)||0,star?3:0,star,grade>=14)
+        t.querySelector('.equipment')?.replaceWith(art)
+      }
+    })
+  }
+  const has = (key, i) => key !== '강화목록' || i>=3*width || isOn('장비목록', i%width + 1)
   const numOf = (key, i) => {
     if (!has(key, i)) return 0
     const text = nums[key + ':' + i]
@@ -97,7 +143,7 @@ window.Admin = (() => {
   function setNum(key, i, n, quiet) {
     if (!known(key)) return
     const next = Math.max(0, Math.min(counts[key].max, n))
-    if (key === '강화목록' && !isOn('장비목록', i + 1)) {
+    if (key === '강화목록' && i<width && !isOn('장비목록', i + 1)) {
       if (!next) return
       marks['장비목록:' + (i + 1)] = true // 없는 장비를 강화하면 함께 지급한다.
     }
@@ -125,7 +171,7 @@ window.Admin = (() => {
     for (const id of ids) {
       marks[key + ':' + id] = on
       // 거두는 장비의 강화 단계는 함께 사라진다.
-      if (key === '장비목록' && !on) delete nums['강화목록:' + (id - 1)]
+      if (key === '장비목록' && !on) for(const offset of [0,width,2*width])delete nums['강화목록:' + (id-1+offset)]
     }
     edited()
   }
@@ -242,6 +288,7 @@ window.Admin = (() => {
       card.classList.toggle('filled', n > 0)
       card.classList.toggle('changed', on && n !== savedNum(key, i))
     }
+    for(const update of view.growth)update()
     for (const [node, key] of view.old) node.hidden = known(key)
     for (const [node, key] of view.kinds) node.textContent = Array.from({ length: counts[key].size }, (_, i) => numOf(key, i)).filter((n) => n > 0).length + ' / ' + counts[key].size
     view.tabs.forEach(([b, dirty]) => b.classList.toggle('edited', dirty()))
@@ -407,10 +454,38 @@ window.Admin = (() => {
       ['놀이 재료', contents.filter((c) => c.part).map((c) => c.part[0])],
       ['토벌과 보스 재료', [...Object.keys(materials), ...trophies.map(([k]) => k)]],
       ['상점 물품', Object.keys(Raid.goods)],
+      ...(supported('아이템목록')?[
+        ['신화 소재',Raid.mythDrops.map(r=>r.key)],
+        ...Raid.gradeOrder.slice(1).map(j=>[Raid.grades[j]+' 소재',Raid.modes.map(c=>c.keys[j])]),
+        ['추가 식재료',Object.keys(Kitchen.extras)],
+        ...Array.from({length:10},(_,i)=>[Kitchen.recipes[i*10].category||'마을 식탁',Kitchen.recipes.slice(i*10,i*10+10).map(r=>'meal'+r.id)])
+      ]:[]),
     ]
+    if(!supported('아이템목록'))el(head,'small','','새 버전에 접속한 유저에게 요리와 등급 소재를 지급할 수 있어요.')
+    const search=el(head,'input','gm-search')
+    search.type='search'
+    search.placeholder='아이템 · 요리 · 소재 찾기'
+    const nav=el(body,'div','honor-tabs admin-shelves')
+    const sections=[]
+    let current=0
+    const filterItems=()=>{
+      const q=search.value.trim()
+      sections.forEach(([tab,box,name,keys],index)=>{
+        tab.ariaPressed=String(!q&&index===current)
+        const cards=[...box.querySelectorAll('.admin-stock')]
+        cards.forEach((card,k)=>card.hidden=!!q&&!name.includes(q)&&!Armory.itemName(keys[k]).includes(q))
+        box.hidden=q?!cards.some(c=>!c.hidden):index!==current
+        box.querySelector('.admin-quick').hidden=!!q
+      })
+    }
+    search.oninput=filterItems
     for (const [name, keys] of groups) {
       const box = el(body, 'section', 'stat-group')
       el(box, 'h3', '', name)
+      const tab=el(nav,'button','',name)
+      const index=sections.length
+      sections.push([tab,box,name,keys])
+      tab.onclick=()=>{search.value='';current=index;filterItems()}
       const grid = el(box, 'div', 'admin-items')
       for (const k of keys) {
         const i = bag.indexOf(k),
@@ -433,6 +508,7 @@ window.Admin = (() => {
       }
       quick(box, [['모두 담기', () => pour(() => each), name + ' 모두 담기'], ['모두 비우기', () => pour(), name + ' 모두 비우기']])
     }
+    filterItems()
     const box = el(body, 'section', 'stat-group')
     el(box, 'h3', '', '토벌 도구')
     for (const f of tools) field(box, f)
@@ -443,6 +519,7 @@ window.Admin = (() => {
     heading(box, '장비와 강화', '장비목록')
     outdated(box, '강화목록')
     const { gear, slots, contents } = Raid
+    el(box,'small','',supported('강화목록')?'등급과 돌파는 현재 단계 이상만 지급할 수 있어요.':'새 버전에 접속한 유저만 등급과 돌파를 지급할 수 있어요.')
     const shelves = [['기본', gear.flatMap((g, i) => (g.crafted ? [] : [i]))], ...contents.map((c) => [c.name, c.ids])]
     const nav = el(box, 'div', 'honor-tabs admin-shelves')
     const pages = shelves.map(([name, ids], i) => {
@@ -459,7 +536,7 @@ window.Admin = (() => {
       for (const id of ids) {
         const card = el(page, 'div', 'admin-arms')
         const t = toggle(card, 'admin-item', '장비목록', id + 1, gear[id].name + ' 장비 지급. ' + slots[gear[id].slot])
-        t.append(Raid.gearArt(id))
+        t.append(Raid.gearArt(id,0,0,0,false))
         el(t, 'span', '', gear[id].name)
         el(t, 'small', '', slots[gear[id].slot])
         const row = el(card, 'div', 'admin-level')
@@ -478,6 +555,21 @@ window.Admin = (() => {
         entry.card = card
         entry.less = less
         entry.more = step('+', 1, '한 단계 올리기')
+        advancement(card,id,t)
+      }
+      const mode=Raid.source(ids[0])
+      if(mode){
+        const key='강화목록',index=3*width+Raid.modes.indexOf(mode)
+        const seal=el(page,'button','gm-seal')
+        const icon=el(seal,'img')
+        icon.src='art/expedition/asc-seal-'+Raid.modes.indexOf(mode)+'.webp'
+        icon.alt=''
+        const name=el(seal,'span')
+        seal.onclick=()=>setNum(key,index,1)
+        view.growth.push(()=>{
+          name.textContent=mode.seal+(numOf(key,index)?' · 보유':' 지급')
+          seal.disabled=busy||!supported(key)||!!numOf(key,index)
+        })
       }
       const mine = (run) => () => {
         ids.filter((id) => isOn('장비목록', id + 1)).forEach(run)
@@ -497,7 +589,7 @@ window.Admin = (() => {
     inputs = {}
     toggles = []
     dials = []
-    view = { counts: [], old: [], kinds: [], tabs: [] }
+    view = { growth:[], counts: [], old: [], kinds: [], tabs: [] }
     panel.replaceChildren()
     const hero = el(panel, 'div', 'grove-banner admin-banner')
     const heading = el(hero, 'div', 'grove-heading')

@@ -23,7 +23,7 @@ window.Skill = (() => {
     { id: 'rest', side: 'bake', name: '달빛 창고', x: 50, row: 6, icon: 15, max: 10, base: 4000, grow: 1.22, gives: { rest: 10 }, parent: 'night', from: 1 },
     { id: 'visit', side: 'coin', name: '단골 인사', x: 80, row: 1, icon: 14, max: 10, base: 50, grow: 1.28, gives: { visit: 4 }, parent: 'seed', from: 1 },
     { id: 'order', side: 'coin', name: '흥정 솜씨', x: 84, row: 2, icon: 5, max: 20, base: 80, grow: 1.2, gives: { order: 3 }, parent: 'visit', from: 3 },
-    { id: 'ship', side: 'coin', name: '자동 납품', x: 81, row: 3, icon: 5, max: 1, base: 16000, auto: '재료가 모이면 주문을 저절로 납품해 골드를 받아요', parent: 'order', from: 5, branch: 20 },
+    { id: 'ship', side: 'coin', name: '자동 납품', x: 81, row: 3, icon: 5, max: 1, base: 16000, auto: '설정한 보유량 이상이면 3초마다 주문 한 건을 자동 납품해요', parent: 'order', from: 5, branch: 20 },
     { id: 'market', side: 'coin', name: '시장 감각', x: 84, row: 4, icon: 7, max: 10, base: 1200, grow: 1.25, gives: { market: 4 }, parent: 'ship', from: 1 },
     { id: 'sell', side: 'coin', name: '자동 판매', x: 80, row: 5, icon: 0, max: 1, base: 50000, auto: '남겨 둘 만큼만 두고 도토리와 쿠키를 저절로 팔아요', parent: 'market', from: 5, branch: 34 },
     { id: 'purse', side: 'coin', name: '금화 비', x: 79, row: 6, icon: 0, max: 10, base: 5000, grow: 1.22, gives: { visit: 8 }, parent: 'sell', from: 1 },
@@ -107,6 +107,141 @@ window.Skill = (() => {
     document.body.append(e)
     setTimeout(() => e.remove(), 1100)
   }
+  // 납품 전 보유량 기준. 해당 주문이 소비하는 품목만 검사한다.
+  const cargo=document.createElement('dialog')
+  cargo.id='ship-config'
+  cargo.setAttribute('aria-labelledby','ship-title')
+  document.body.append(cargo)
+  const clean=n=>Number.isInteger(n)&&n>=0&&n<=1e9?n:0
+  const thresholds=K.shipMin={nuts:clean(K.shipMin?.nuts),cookies:clean(K.shipMin?.cookies),protect:K.shipMin?.protect===true}
+  const heldForShip=k=>on('ship')&&thresholds.protect?thresholds[k]:0
+  const qualifies=(o,v=thresholds)=>o.ok&&(!o.a||S.nuts>=v.nuts)&&(!o.b||S.cookies>=v.cookies)
+  const shipmentLabel=()=>!has('ship')?'스킬 미해금':!on('ship')?'꺼짐':orders().some(o=>qualifies(o))?'자동 납품 대기':'재료 모으는 중'
+  let preview=null
+  function configureShipping(){
+    if(cargo.open)return
+    cargo.replaceChildren()
+    const form=el(cargo,'form','ship-form')
+    const head=el(form,'header')
+    head.append(Paint.item(5))
+    const title=el(head,'div')
+    el(title,'small','','마을 주문서 · 자동화')
+    el(title,'h2','','자동 납품 기준').id='ship-title'
+    el(form,'p','','납품 직전 보유량이 기준 이상이면 주문 수량만큼 납품해요. 0은 제한 없음이에요.')
+    const fields={}
+    const current={}
+    const meters={}
+    const update=()=>{
+      const v={}
+      for(const k of ['nuts','cookies']){
+        const value=fields[k].valueAsNumber
+        v[k]=value
+        current[k].textContent='보유 '+comma(S[k])+'개'
+        meters[k].max=clean(value)||1
+        meters[k].value=value===0?1:S[k]
+      }
+      const count=orders().filter(o=>qualifies(o,v)).length
+      status.textContent=!has('ship')?'스킬트리에서 자동 납품을 열면 적용돼요.':!on('ship')?'자동 납품이 꺼져 있어요.':count?'지금 조건을 만족하는 주문 '+count+'건':'기준을 채울 때까지 기다려요.'
+    }
+    for(const [k,label,index] of [['nuts','도토리',1],['cookies','쿠키',2]]){
+      const row=el(form,'section')
+      const name=el(row,'label')
+      name.append(Paint.item(index),label)
+      name.htmlFor='ship-'+k
+      current[k]=el(row,'small')
+      const input=fields[k]=el(row,'input')
+      Object.assign(input,{type:'number',inputMode:'numeric',min:'0',max:'1000000000',step:'1',required:true,value:thresholds[k],id:'ship-'+k})
+      input.oninput=update
+      input.onfocus=()=>input.select()
+      meters[k]=el(row,'progress')
+      const quick=el(row,'div','ship-presets')
+      for(const n of [0,10,100,1000]){
+        const b=el(quick,'button','',n?comma(n):'제한 없음')
+        b.type='button'
+        b.onclick=()=>{input.value=n;update()}
+      }
+    }
+    const label=el(form,'label','ship-protect')
+    const protect=el(label,'input')
+    protect.type='checkbox'
+    protect.checked=thresholds.protect
+    label.append('자동 판매·손님 판매·자동 제과에서도 기준 수량 남기기')
+    const status=el(form,'output')
+    el(form,'small','','두 재료가 필요한 주문은 두 기준을 모두 확인해요. 수동 납품에는 적용되지 않아요.')
+    const foot=el(form,'footer')
+    const cancel=el(foot,'button','','취소')
+    cancel.type='button'
+    cancel.onclick=()=>cargo.close()
+    el(foot,'button','green','저장하기').type='submit'
+    form.onsubmit=e=>{
+      e.preventDefault()
+      for(const k in fields)thresholds[k]=fields[k].valueAsNumber
+      thresholds.protect=protect.checked
+      cargo.close()
+      book.dataset.html=''
+      say('자동 납품 기준을 저장했어요.')
+      if(panel.open)paint()
+    }
+    preview=update
+    cargo.onclose=()=>{if(!cargo.open)preview=null}
+    update()
+    cargo.showModal()
+  }
+  function shippingButton(root){
+    const b=el(root,'button','ship-settings')
+    b.type='button'
+    b.append(Paint.item(5))
+    const text=el(b,'span')
+    el(text,'b','','자동 납품 설정 · '+shipmentLabel())
+    el(text,'small','','도토리 '+comma(thresholds.nuts)+'개 · 쿠키 '+comma(thresholds.cookies)+'개 이상')
+    b.append('›')
+    b.onclick=configureShipping
+  }
+  function controls(root){
+    const d=Orchard.data()
+    const workers=staff.map((name,i)=>({name,owned:V.staff[i],active:onDuty(i),set:value=>{(V.offDuty??={})[i]=!value}}))
+    workers.push({name:'방제 알바 두리',owned:d.hired,active:d.working,set:value=>{d.working=value}})
+    const skills=autos.map(n=>({name:n.name,owned:has(n.id),active:on(n.id),set:value=>{K.off[n.id]=!value}}))
+    function change(list,value){
+      for(const entry of list)if(entry.owned)entry.set(value)
+      book.dataset.html=''
+      save()
+      render()
+      if(panel.open)paint()
+    }
+    const title=el(root,'div','control-title')
+    title.append(Paint.item(6))
+    const label=el(title,'div')
+    el(label,'b','','직원과 자동화')
+    el(label,'small','','고용·해금한 항목만 전환해요')
+    function buttons(parent,list,all){
+      const ready=list.filter(x=>x.owned)
+      const count=ready.filter(x=>x.active).length
+      if(!all)el(parent,'b','', (list===workers?'직원 ':'자동화 ')+count+' / '+ready.length)
+      for(const value of [true,false]){
+        const b=el(parent,'button',value?'work-on':'work-off',(all?'모두 ':'')+(value?'켜기':'끄기'))
+        b.type='button'
+        b.disabled=value?count===ready.length:!count
+        b.onclick=()=>change(list,value)
+      }
+    }
+    buttons(el(root,'div','work-all'),[...workers,...skills],true)
+    for(const list of [workers,skills]){
+      buttons(el(root,'div','work-group'),list,false)
+      if(list===skills){
+        const tray=el(root,'div','work-list')
+        for(const s of skills){
+          const b=el(tray,'button','',s.name)
+          b.type='button'
+          b.disabled=!s.owned
+          b.ariaPressed=String(s.active)
+          el(b,'small','',!s.owned?'잠김':s.active?'켜짐':'꺼짐')
+          b.onclick=()=>change([s],!s.active)
+        }
+      }
+    }
+    el(root,'small','','두리 근무 시 자동 방제 1건당 7골드 · 자동 판매는 남길 개수 적용')
+  }
   let shipping = 0
   function run() {
     if (main.inert || window.lessonActive || window.villageAccount.paused) return
@@ -134,14 +269,15 @@ window.Skill = (() => {
         changed = true
       }
       // 화덕이 도토리를 다 써서 주문이 밀리지 않게 납품할 몫을 남긴다.
-      const spare = Math.max(V.reserve, on('ship') ? 12 : 0)
+      const spare = Math.max(V.reserve, heldForShip('nuts'), on('ship') ? 12 : 0)
       if (!S.oven && S.nuts >= 3 + spare) {
         startOven(spare)
         changed = true
       }
     }
-    if (on('ship') && now() >= shipping) {
-      const i = orders().findIndex((o) => o.ok)
+    if(cargo.open)preview?.()
+    if (!cargo.open && on('ship') && now() >= shipping) {
+      const i = orders().findIndex(o=>qualifies(o))
       if (i >= 0) {
         const paid = deliver(i)
         gain('ship', paid)
@@ -152,7 +288,7 @@ window.Skill = (() => {
     }
     if (on('sell'))
       for (const [key, each] of [['nuts', 1], ['cookies', 4]]) {
-        const extra = S[key] - K.keep
+        const extra = S[key] - Math.max(K.keep,heldForShip(key))
         // 한두 개씩 팔며 화면이 깜빡이지 않게 열 개씩 모아 판다.
         if (extra < 10) continue
         const paid = salePay(extra, each)
@@ -207,6 +343,8 @@ window.Skill = (() => {
     el(words, 'h2', '', '황금 스킬트리').id = 'skill-label'
     gold = el(words, 'span', 'sk-gold')
     gold.append(Paint.item(0), el(gold, 'b'))
+    const desk=el(head,'button','sk-desk','일괄 관리')
+    desk.onclick=()=>{panel.close();$('#to-staff').click()}
     const close = el(head, 'button', 'sk-close', '닫기')
     close.onclick = () => panel.close()
     el(panel, 'div', 'sk-bless')
@@ -345,6 +483,7 @@ window.Skill = (() => {
       const goods = { reap: '도토리 ', oven: '쿠키 ' }[n.id]
       if (total) el(act, 'small', 'sk-total', '지금까지 ' + (goods ? goods + brief(total) + '개' : brief(total) + '골드'))
       if (n.id === 'tend') choice(act, '심을 종자', Orchard.seeds.map((s, i) => [i, s.name + (s.cost ? ' ' + s.cost + '골드' : '')]), K.seed, (v) => (K.seed = v))
+      if (n.id === 'ship') shippingButton(act)
       if (n.id === 'sell') choice(act, '남길 개수', keeps.map((v) => [v, v + '개']), K.keep, (v) => (K.keep = v))
       const b = el(act, 'button', 'sk-switch' + (on(n.id) ? ' green' : ''), on(n.id) ? '켜짐 · 끄기' : '꺼짐 · 켜기')
       b.onclick = () => {
@@ -483,5 +622,5 @@ window.Skill = (() => {
   }
   tick()
   const effects = () => [sum() && '스킬트리 Lv.' + sum(), ...autos.filter((n) => on(n.id)).map((n) => n.name + ' · 스킬트리')].filter(Boolean)
-  return { nodes, level, sum, on, has, boost, price, wants, open, can, buy, show, tick, run, effects, ready: () => autos.some(can), marks }
+  return { controls, shippingButton, heldForShip, nodes, level, sum, on, has, boost, price, wants, open, can, buy, show, tick, run, effects, ready: () => autos.some(can), marks }
 })()

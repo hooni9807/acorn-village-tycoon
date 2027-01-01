@@ -287,14 +287,14 @@ export function card(p) {
     sub: strong[p.sub] ? p.sub : 'rock',
     perk: perks[p.perk] ? p.perk : '',
     limit:clamp(p.limit,0,10),
-    critMeal:clamp(p.critMeal*2,0,15)/2,
-    critPower:clamp(p.critPower,0,30),
-    specialWard:clamp(p.specialWard,0,20),
-    evade:clamp(p.evade,0,5),
+    critMeal:clamp(p.critMeal*2,0,45)/2,
+    critPower:clamp(p.critPower,0,90),
+    specialWard:clamp(p.specialWard*2,0,70)/2,
+    evade:clamp(p.evade*4,0,50)/4,
     atk: clamp(p.atk, 1, 99999),
     def: clamp(p.def, 0, 99999),
     max: clamp(p.max, 1, 99999),
-    ward: clamp(p.ward, 0, 60), // 장신구와 업적이 줄여 주는 피해(%)
+    ward: clamp(p.ward*4, 0, 240)/4, // 장신구와 업적이 줄여 주는 피해(%)
   }
 }
 // 갑옷이 지닌 힘

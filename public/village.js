@@ -19,6 +19,7 @@ const types = ['공터', '직판장', '꽃밭', '주방', '벌꿀집', '전망�
     [3, 4],
     [3, 5],
   ]
+const onDuty=i=>!!V.staff[i]&&!V.offDuty?.[i]
 const staff = ['농부 모리', '제빵사 보리', '안내원 솔'],
   pay = [100, 160, 220]
 const around = (i) =>
@@ -27,7 +28,7 @@ const match = (a, b) => pairs.some((p) => p.includes(a) && p.includes(b) && a !=
 const bonus = (i) => around(i).filter((j) => match(V.lots[i], V.lots[j])).length
 const charm = () =>
   V.lots.reduce((sum, id, i) => sum + (id ? 4 + id + 4 * bonus(i) : 0), 0) +
-  (V.staff[2] ? 10 : 0) +
+  (onDuty(2) ? 10 : 0) +
   (S.forest?.rebuilt === 3 ? 15 : 0) +
   (hasDecor(2) ? 8 : 0) +
   Math.floor(boost('charm')) +
@@ -118,7 +119,7 @@ function animateTown(periodic = false) {
   const w = map.width,
     h = map.height
   const time = Paint.still.matches ? 1.4 : performance.now() / 1000
-  const visitors = (view ? (w / h < 1 ? 3 : 5) : 2) + (V.staff[2] ? 1 : 0)
+  const visitors = (view ? (w / h < 1 ? 3 : 5) : 2) + (onDuty(2) ? 1 : 0)
   window.stroll?.(time,visitors)
   const decor = [0,1,2].map(i=>hasDecor(i))
   const key = [view, ...decor, S.harbor?.beacon].join()
@@ -175,9 +176,9 @@ function animateTown(periodic = false) {
 // 다음 손님이 살 물건과 낼 금액. 내 정보의 초당 수입도 같은 값을 쓴다.
 function sale() {
   const tip = Math.floor(charm() / 10) + (S.forest?.rebuilt ? 3 : 0)
-  if (V.lots.includes(3) && !V.keep && S.cookies)
+  if (V.lots.includes(3) && !V.keep && S.cookies>(window.Skill?.heldForShip('cookies')||0))
     return { key: 'cookies', item: '쿠키', money: 75 + tip, good: true }
-  if (V.lots.includes(1) && S.nuts > V.reserve)
+  if (V.lots.includes(1) && S.nuts > Math.max(V.reserve,window.Skill?.heldForShip('nuts')||0))
     return { key: 'nuts', item: '도토리', money: 21 + tip, good: true }
   const tower = V.lots.includes(5)
   return { item: '입장료', money: (tower ? 13 : 3) + tip, good: tower }
@@ -204,7 +205,7 @@ function operate() {
     changed = true
   }
   // 스킬트리의 자동화가 켜져 있으면 모리와 보리의 일을 더 빠르게 대신한다.
-  if (t >= work && V.staff[0] && !window.Skill?.on('reap')) {
+  if (t >= work && onDuty(0) && !window.Skill?.on('reap')) {
     let i = S.trees.findIndex((x, j) => x > 0 && x <= t && !Grove.editing(j))
     if (i >= 0) {
       const count = Orchard.collect(i)
@@ -214,14 +215,14 @@ function operate() {
     if (i >= 0 && !Orchard.data().manual) changed = Orchard.plant(i, 0, 'staff') || changed
     work = t + 6000
   }
-  if (t >= baker && V.staff[1] && !window.Skill?.on('oven')) {
+  if (t >= baker && onDuty(1) && !window.Skill?.on('oven')) {
     if (S.oven && S.oven <= t) {
       S.cookies += S.batch
       recordTask('bake', S.batch)
       S.oven = 0
       logLine('보리가 쿠키를 완성했어요')
-    } else if (!S.oven && S.nuts >= 3 + V.reserve) {
-      startOven(V.reserve)
+    } else if (!S.oven && S.nuts >= 3 + Math.max(V.reserve,window.Skill?.heldForShip('nuts')||0)) {
+      startOven(Math.max(V.reserve,window.Skill?.heldForShip('nuts')||0))
     }
     baker = t + 3500
     changed = true
@@ -249,7 +250,7 @@ window.updateVillage = () => {
         ? '바꿀 자리를 고르세요 · 같은 자리로 취소'
         : now() < historyEnd
           ? historyMsg
-          : !V.staff[0]
+          : !onDuty(0)
             ? '농부 모리를 고용하면 수확을 맡길 수 있어요'
             : '손님 만족도 ' + rate() + '% · 마을 매출 ' + won(V.income)
 }
@@ -326,14 +327,20 @@ function villageMenu() {
         : '')
   }
   if (page === 7) {
-    html += purse()
+    html += purse()+'<section class="work-controls"></section>'
     staff.forEach((n, i) =>
       add(
         n,
         ['6초마다 수확하고 산도토리를 심어요', '남는 도토리로 쿠키를 구워요', '마을 매력 10 증가'][i],
-        V.staff[i] ? '근무 중' : pay[i] + '골드',
-        !V.staff[i] && S.gold >= pay[i],
+        V.staff[i] ? (onDuty(i)?'쉬게 하기':'근무 시작') : pay[i] + '골드',
+        V.staff[i] || S.gold >= pay[i],
         () => {
+          if(V.staff[i]){
+            const active=onDuty(i)
+            ;(V.offDuty??={})[i]=active
+            return
+          }
+          if(V.offDuty)delete V.offDuty[i]
           S.gold -= pay[i]
           V.staff[i] = true
           logLine(n + ' 합류!')

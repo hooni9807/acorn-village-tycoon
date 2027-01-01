@@ -689,3 +689,39 @@
     animation: none !important;
   }
 }
+
+#ship-config{padding:0;background:#fff1d1;color:#502c25;border:3px solid #582f26;box-shadow:0 5px #45261d,0 22px 50px #3015247d;border-radius:22px;width:min(92vw,454px);max-height:91dvh;overflow:auto;overscroll-behavior:contain}
+#ship-config::backdrop{background:#170f21aa}
+.ship-form{padding:14px;display:grid;gap:12px;font-size:17px;text-align:left;word-break:keep-all}
+.ship-form header,.control-title,.ship-settings{display:flex;gap:11px;align-items:center}
+.ship-form header{margin:-14px -14px 0;padding:13px 17px;background:linear-gradient(115deg,#235b54,#123f46);color:#fff9dd;border-bottom:4px solid #d7a451}
+.ship-form header canvas,.control-title canvas{width:50px;height:50px}
+.ship-form h2,.ship-form p{margin:0;font-size:23px}
+.ship-form p,.ship-form small,.ship-protect{font-size:15px;line-height:1.4}
+.ship-form section{display:grid;grid-template-columns:1fr minmax(120px,48%);align-items:center;gap:4px 10px;padding:11px;background:#fffaf0;border:2px solid #cb9b64;border-radius:16px}
+.ship-form section label,.ship-protect{display:flex;align-items:center;gap:6px}
+.ship-form label canvas{width:31px;height:31px}
+.ship-form section input{grid-area:1/2/3/3;width:100%;min-width:0;box-sizing:border-box;background:#fff6df;color:#5b2c20;font:inherit;font-size:20px;border:2px solid #b9884e;border-radius:11px;text-align:right;padding:8px}
+.ship-form progress{grid-column:1/-1;width:100%;height:9px;accent-color:#258270}
+.ship-form footer,.ship-presets,.work-all,.work-list,.work-group{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ship-presets{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ship-presets button{font-size:14px;padding:3px;min-height:38px}
+.ship-form input[type=checkbox]{width:21px;height:21px;accent-color:#28624c;flex:none}
+.ship-form output{padding:9px;border-radius:12px;background:#ede0b5;color:#245740;text-align:center}
+#book .ship-settings,#skill .ship-settings{display:flex;width:100%;align-items:center;gap:9px;font-size:16px;padding:7px 10px;text-align:left;background:#174a47;color:#fff3c6;border:2px solid #633b29;margin:5px 0}
+.ship-settings canvas{width:34px;height:34px}
+.ship-settings span{flex:1}
+#book .ship-settings small,#skill .ship-settings small,.control-title small{display:block;color:#ffdb93;font-size:14px}
+#skill .sk-desk{font-size:15px;padding:5px;min-height:40px;white-space:nowrap}
+#book .work-controls{background:linear-gradient(140deg,#285955,#183639);color:#fff3c6;padding:13px;border:2px solid #693e25;box-shadow:inset 0 0 0 2px #dfb563;border-radius:18px;text-align:left;display:grid;gap:10px;margin:7px 0 12px}
+#book .work-controls small{font-size:14px;color:#ffe3ab;display:block;line-height:1.3}
+#book .work-controls button{font-size:16px;min-width:0;padding:5px 3px;min-height:40px;box-shadow:none;border:1px solid #e2bf7e;border-radius:11px}
+#book .work-controls button:disabled{opacity:.54}
+#book .work-controls .work-on{background:#ffdf86;color:#4b2a15}
+#book .work-controls .work-off{background:#613735;color:#fff2dc}
+.work-group{grid-template-columns:1fr 21% 21%;align-items:center;border-top:1px solid #fae8a849;padding-top:7px;font-size:17px}
+.work-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+#book .work-list button{background:#173539;color:#fff6d9}
+#book .work-list button[aria-pressed=true]{background:#387259;border-color:#b6eda0}
+#book .work-list button[aria-pressed=true] small{color:#c8ffa4}
+@media(max-width:445px){.sk-head{gap:5px;padding:8px}.sk-title h2{font-size:19px}.sk-head .sk-emblem{display:none}#book .work-list button{font-size:14px}}

@@ -367,7 +367,7 @@ const Grove = (() => {
               : (t ? '성장 중' : '빈 밭') + ' · ' + v.level + '/3',
       )
     })
-    if (V.staff[0]) {
+    if (onDuty(0)) {
       const b = btn(
         body,
         'grove-auto',

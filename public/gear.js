@@ -326,7 +326,7 @@
   }
   function myth(S,i,free=false){
     const p=mythPlan(S,i), item=S.raid.items[i]
-    if(!p || item?.myth || stars(item)<3)return false
+    if(!p || item?.myth || stars(item)<(free && operator()?1:3))return false
     if(!(free && operator()) && (!p.ready || !spend(S,p.needs,p.fee)))return false
     if(item.spare)Raid.mergeWeapon(S.raid,i,item.spare.count)
     item.myth=true

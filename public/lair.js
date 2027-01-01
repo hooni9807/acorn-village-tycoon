@@ -829,7 +829,7 @@ window.Lair = (() => {
       if (!still()) WeaponFX.prepare(p.gear)
       if (gear[p.gear]) {
         const light = GearLight.read(p.glints)
-        arm.append(Raid.gearArt(p.gear,light.weapon,p.ascended?3:0,light.stars.weapon))
+        arm.append(Raid.gearArt(p.gear,light.weapon,p.ascended?3:0,light.stars.weapon,light.myth.weapon))
       }
       const shield = el(body, 'span', 'la-shield')
       const tags = el(h, 'span', 'la-ails')

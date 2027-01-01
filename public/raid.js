@@ -61,7 +61,7 @@
     icon.ariaHidden = 'true'
     return icon
   }
-  const itemArt = (i, level = R.items[i]?.level, grade = R.items[i]?.grade, stars) => GearLight.icon(GearArt.item(i,grade,stars), i, level)
+  const itemArt = (i, level = R.items[i]?.level, grade = R.items[i]?.grade, stars, myth) => GearLight.icon(GearArt.item(i,grade,stars,myth), i, level)
   Raid.art = picture
   Raid.gearArt = itemArt
   const successLabel = (item) => item.level>=Raid.maxLevel ? '최대 강화 +99' : '강화 성공률 ' + Raid.odds(item).success + '%'

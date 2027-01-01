@@ -3,10 +3,51 @@ window.Records = (() => {
   if (window.villageAccount.preview) return { stop() {} }
   const R = S.rest
   // 아이템목록의 순서. 저장된 번호가 밀리지 않도록 새 재료는 맨 뒤에만 더한다.
-  const bag = [...Object.keys(trailItems), ...Object.keys(Raid.materials), ...Object.keys(Raid.parts), ...Object.keys(Raid.goods)]
+  const bag = [...Object.keys(trailItems), ...Object.keys(Raid.materials), ...Object.keys(Raid.parts), ...Object.keys(Raid.goods),
+    ...Raid.modes.flatMap(c=>c.keys.slice(1)),...Raid.mythDrops.map(r=>r.key),...Object.keys(Kitchen.extras),...Kitchen.recipes.map(r=>'meal'+r.id)]
+  function container(key){
+    if(key.startsWith('meal'))return [Kitchen.state.cooked,key.slice(4)]
+    if(Kitchen.extras[key])return [Kitchen.state.pantry,key]
+    return [key in trailItems?S.forest.items:(S.raid.materials??={}),key]
+  }
+  // 기존 장비 번호 뒤에 등급·성급, 무기 돌파, 모드 특별 아이템 순으로 덧붙인다.
+  const width=Raid.gear.length, growthSize=3*width+Raid.modes.length
+  const progression=item=>!item?0:item.grade===3?(item.myth?13:3)+Raid.stars(item):Raid.gradeOrder.indexOf(item.grade||0)
+  function levels(){
+    const items=Raid.gear.map((_,i)=>S.raid.items[i])
+    return [...items.map(item=>item?.level||0),...items.map(progression),...items.map(Raid.limitLevel),
+      ...Raid.modes.map(c=>Number(!!S.raid.seals?.[c.key]))]
+  }
+  function grow(at,n){
+    const raid=S.raid
+    if(at<width)return Raid.setLevel(raid,at,n)
+    if(at>=3*width){
+      const mode=Raid.modes[at-3*width]
+      if(n===1&&mode)(raid.seals??={})[mode.key]=true
+      return
+    }
+    const i=at%width,item=raid.items[i]
+    if(!item)return
+    if(at>=2*width){
+      if(!Raid.gear[i].weapon||n>10)return
+      const more=n-Raid.limitLevel(item)
+      if(more>0){
+        if(item.spare)Raid.mergeWeapon(raid,i,Math.min(more,item.spare.count))
+        item.breakLevel=n
+      }
+      return
+    }
+    if(!Raid.source(i)||n<=progression(item)||n>23)return
+    const grade=n>=4?3:Raid.gradeOrder[n]
+    if(item.spare&&(item.grade!==grade||(!item.myth&&n>=14)))Raid.mergeWeapon(raid,i,item.spare.count)
+    item.grade=grade
+    if(grade===3)item.copies=Math.max(item.copies||0,2**((n-4)%10))
+    if(n>=14)item.myth=true
+  }
+
   function hand(key, change) {
-    const own = key in trailItems ? S.forest.items : (S.raid.materials ??= {})
-    own[key] = Math.min(999999, Math.max(0, (own[key] || 0) + change))
+    const [own,id]=container(key)
+    own[id] = Math.min(999999, Math.max(0, (own[id] || 0) + change))
     if (key in trailItems && change > 0) S.forest.found[key] = true
   }
   // 이름: [최댓값, 읽기, 쓰기]. 이름과 최댓값은 database.rules.json과 같아야 한다.
@@ -17,8 +58,8 @@ window.Records = (() => {
     칭호목록: [24, () => window.Awards.bits(), (id, on) => window.Awards.grant(id, on)],
     업적목록: [125, () => window.Feats.bits(), (id, on) => window.Feats.grant(id, on)],
     장비목록: [Raid.gear.length, () => Raid.gear.map((_, i) => Number(!!S.raid.items[i])).join(''), (id, on) => Raid.give(S.raid, id - 1, on)],
-    강화목록: [Raid.maxLevel, () => Raid.gear.map((_, i) => S.raid.items[i]?.level || 0), (i, n) => Raid.setLevel(S.raid, i, n)],
-    아이템목록: [999999, () => bag.map((key) => Raid.stock(S, key)), (i, n, before) => hand(bag[i], n - before)],
+    강화목록: [Raid.maxLevel, levels, grow],
+    아이템목록: [999999, () => bag.map(key=>{const [obj,id]=container(key);return obj[id]||0}), (i, n, before) => hand(bag[i], n - before)],
     칭호: [24, () => window.Awards.equipped(), (n) => window.Awards.give(n)],
     누적납품: [1e9, () => S.sold, (n) => (S.sold = n)],
     누적수확: [1e12, () => Orchard.stats().harvest || 0, (n) => (Orchard.stats().harvest = n)],
@@ -41,8 +82,8 @@ window.Records = (() => {
   // 목록은 번호 순서대로 달성은 1, 미달성은 0을 적은 글자다.
   const lists = { 칭호목록: 24, 업적목록: 125, 장비목록: Raid.gear.length }
   // 쉼표로 이은 숫자 목록. 강화목록은 장비 번호, 아이템목록은 bag의 순서다.
-  const counts = { 강화목록: { size: Raid.gear.length, max: Raid.maxLevel, name: '강화 단계' }, 아이템목록: { size: bag.length, max: 999999, name: '아이템' } }
-  const spread = (text, size) => Array.from({ length: size }, (_, i) => Number(String(text ?? '').split(',')[i]) || 0)
+  const counts = { 강화목록: { size: growthSize, max: Raid.maxLevel, name: '강화 단계' }, 아이템목록: { size: bag.length, max: 999999, name: '아이템' } }
+  const spread = (text, size) => {const parts=String(text??'').split(',');return Array.from({length:size},(_,i)=>Number(parts[i])||0)}
   const values = () =>
     Object.fromEntries(
       Object.entries(fields).map(([key, [max, read]]) => [
@@ -85,7 +126,7 @@ window.Records = (() => {
         if (!/^\d{1,6}(,\d{1,6})*$/.test(edit[key])) continue
         // 아이템은 바꾼 만큼만 더하거나 빼서 그사이 모은 재료를 지키고, 강화 단계는 바꾼 장비에만 넣는다.
         const before = seen[key] === undefined ? read() : spread(seen[key], size)
-        const moves = spread(edit[key], size).flatMap((n, i) => (n === before[i] || n > max ? [] : [[i, n, before[i]]]))
+        const moves = spread(edit[key], Math.min(size,String(edit[key]).split(',').length)).flatMap((n, i) => (n === before[i] || n > max ? [] : [[i, n, before[i]]]))
         for (const [i, n, was] of moves) write(i, n, was)
         if (moves.length) changed.push(name + ' ' + moves.length + (key === '아이템목록' ? '종 변경' : '개 변경'))
         continue
@@ -95,6 +136,10 @@ window.Records = (() => {
       if (!Number.isFinite(n) || n < 0 || n > max) continue
       write(Math.floor(n))
       changed.push(key + ' ' + (key === '칭호' && n ? window.Awards.title(Math.floor(n)) : Math.floor(n).toLocaleString('ko-KR')))
+    }
+    if(changed.length){
+      Actors.syncEquipment()
+      dispatchEvent(new Event('outfit'))
     }
     if (changed.length)
       say('운영자가 바꿨어요 · ' + changed.slice(0, 2).join(', ') + (changed.length > 2 ? ' 외 ' + (changed.length - 2) + '개' : ''))
