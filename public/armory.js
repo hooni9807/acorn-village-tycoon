@@ -222,6 +222,14 @@ window.Armory = (() => {
     const sets = contents.map((c, k) => [c, Raid.pieces(R, k)]).filter(([, n]) => n)
     if (sets.length) {
       const row = el(side, 'div', 'ar-sets')
+      const aura = SetWings.active(Outfit.snapshot(R),GearLight.read(GearLight.snapshot(R)).stars,R.weapon,R.items[R.weapon]?.grade)
+      if(aura){
+        const label=el(row,'div','set-glory')
+        const crest=el(label,'img')
+        crest.alt=''
+        crest.src=StarArt.src(aura.n)
+        el(label,'span','',contents[aura.group].set+' · '+aura.n+'성 '+StarArt.label(aura.n)+(aura.count===3?' 날개와 광륜':' 날개'))
+      }
       for (const [c, n] of sets) {
         const chip = button(row, n >= c.steps[0] ? 'on' : '', c.set + ' ' + n + '/' + c.steps.at(-1), () => {
           page = 'craft'
@@ -484,6 +492,8 @@ window.Armory = (() => {
       const stars=el(meter,'div','asc-stars')
       for(let j=1;j<=10;j++)el(stars,'span',have>=j?'lit':'','★')
       el(meter,'b','',have===10?'10성 달성':(have?have+'성 → '+(have+1)+'성':'초월 1성')+' · '+copies+' / '+next.copies+'점')
+      el(meter,'small','','같은 세트 초월 2개 착용 시 날개와 오라 · 3개는 문장과 광륜 추가')
+      el(meter,'small','','완성 세트 우선 · 세트 내 가장 낮은 성급으로 표시')
       const bar=el(meter,'progress')
       bar.max=next.copies
       bar.value=copies

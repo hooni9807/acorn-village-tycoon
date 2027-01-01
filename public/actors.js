@@ -113,6 +113,7 @@ const Actors = (() => {
     const { icon, wear, pet, outfit, townWeapon, townGrade, glints } = look?.kit ? visitor(look) : look ?? townLook()
     const levels = GearLight.read(glints)
     const weapon = Outfit.weapon(townWeapon,levels.weapon,townGrade,levels.stars.weapon)
+    const aura = SetWings.active(outfit,levels.stars,townWeapon ?? look?.gear,townGrade ?? (look?.ascended ? 3 : 0))
     const [i, fur, dark] = companions[pet] || [+icon, ...(cast[icon] || cast[0]).slice(2)]
     const kit = outfit ? Outfit.layers(outfit,levels) : null
     const [shirt, cap, trinket] = [...(wear || '010')].map(Number)
@@ -357,7 +358,7 @@ const Actors = (() => {
     if (!look) wrap.dataset.townSelf = townKey()
     wrap.ariaHidden = 'true'
     wrap.innerHTML = `<svg viewBox="0 0 100 100" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
-      ${oval(50, 91, 30, 5, '#39202d40')}
+      ${oval(50, 91, 30, 5, '#39202d40')}${SetWings.art(aura)}
       ${side}${back}<g class="view-front">${weapon?.stowed || ''}${kit?.front.cape || ''}
       <g class="tail">${tails[i]}</g>
       ${heel(39, 'far', dark) + heel(61, 'near', dark)}

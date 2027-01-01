@@ -1,0 +1,42 @@
+.set-aura {pointer-events:none}
+.ar-doll .actor:has(.set-aura) {width:min(108px,59%)}
+#vault .ar-sets .set-glory {
+  flex:1 0 100%;display:flex;align-items:center;justify-content:center;gap:7px;
+  color:#fff0c1;font-size:15px;border:1px solid #d9ad61;border-radius:13px;
+  background:linear-gradient(110deg,#372344,#643e76,#332246);padding:5px 7px
+}
+.set-glory img {width:29px;height:29px}
+.la-hero.down .set-aura {opacity:.24}
+.la-team:is(.size-3,.size-4) .set-aura {transform-origin:50px 60px;transform:scale(.84)}
+@media (prefers-reduced-motion:no-preference) {
+  .set-beat {animation:wingLift var(--beat) ease-in-out infinite;transform-origin:0 0}
+  .set-orbit {transform-origin:0 0;animation:wingOrbit var(--cycle) linear infinite var(--sweep)}
+  .set-dust {animation:wingDrift var(--beat) ease-in-out infinite}
+  .set-breath {animation:wingGlow var(--beat) ease-in-out infinite}
+  .set-tier-2 .set-beat {animation-name:wingTide}
+  .set-tier-3 .set-beat {animation-name:wingGlide}
+  .set-tier-4 .set-beat {animation-name:wingFacet}
+  .set-tier-5 .set-beat {animation-name:wingBloom}
+  .set-tier-6 .set-beat {animation-name:wingFlare}
+  .set-tier-7 .set-beat {animation-name:wingFrost}
+  .set-tier-8 .set-beat {animation-name:wingStrike}
+  .set-tier-9 .set-beat {animation-name:wingEclipse}
+  .set-tier-10 .set-beat {animation-name:wingDivine}
+  .la-hero.down .set-aura * {animation-play-state:paused}
+}
+@keyframes wingOrbit {to{transform:rotate(360deg)}}
+@keyframes wingDrift {
+  0%{opacity:0;transform:translateY(10px) scale(.5)}
+  36%{opacity:1}100%{opacity:0;transform:translate(4px,-22px) rotate(60deg)}
+}
+@keyframes wingGlow {0%,100%{opacity:.52}50%{opacity:1}}
+@keyframes wingLift {50%{transform:rotate(-6deg) scaleY(1.08)}}
+@keyframes wingTide {35%{transform:skewY(7deg)}72%{transform:skewY(-5deg) scaleX(1.08)}}
+@keyframes wingGlide {50%{transform:rotate(-9deg) translateY(-3px)}}
+@keyframes wingFacet {32%,60%{transform:rotate(-5deg) scale(1.07)}}
+@keyframes wingBloom {0%,100%{transform:scale(.92,1)}50%{transform:scale(1.08,.92) rotate(5deg)}}
+@keyframes wingFlare {25%{transform:rotate(9deg) scaleY(.9)}60%{transform:rotate(-7deg) scaleY(1.11)}}
+@keyframes wingFrost {44%,70%{transform:translateY(-4px)}56%{transform:translateY(-5px) scale(1.04)}}
+@keyframes wingStrike {22%{transform:rotate(-12deg) scaleX(.89)}40%{transform:rotate(12deg) scaleX(1.05)}68%{transform:rotate(-3deg)}}
+@keyframes wingEclipse {50%{transform:rotate(-8deg) skewX(-8deg) scaleY(.9)}}
+@keyframes wingDivine {30%{transform:rotate(-8deg) scaleX(.94)}62%{transform:rotate(7deg) scale(1.08,.92)}86%{transform:rotate(-2deg)}}

@@ -50,6 +50,7 @@ const scripts = [
   'skirmish',
   'raid',
   'outfit',
+  'set-wings',
   'actors',
   'chat',
   'dock',
