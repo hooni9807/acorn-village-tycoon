@@ -94,7 +94,7 @@ window.Visit = (() => {
       paint()
     }
   }
-  const look = () => ({ name: window.Friends.me().name, ...Actors.profile(), kit: Actors.gearCode(), honor: window.Awards.equipped(), level: Math.min(999, window.Status.level()) })
+  const look = () => ({ name: window.Friends.me().name, ...Actors.profile(), kit: Actors.gearCode(), glints: GearLight.snapshot(S.raid), honor: window.Awards.equipped(), level: Math.min(999, window.Status.level()) })
   function mine() {
     const beds = {}
     S.trees.forEach((t, i) => {
@@ -107,8 +107,8 @@ window.Visit = (() => {
         to: planted ? t : 0,
       }
     })
-    const { name, icon, wear, honor, level, kit } = look()
-    return { gate: T.gate, name, icon, wear, honor, level, kit, lots: V.lots.join(''), decor: [0, 1, 2].map((i) => Number(hasDecor(i))).join(''), beds }
+    const { name, icon, wear, honor, level, kit, glints } = look()
+    return { gate: T.gate, name, icon, wear, honor, level, kit, glints, lots: V.lots.join(''), decor: [0, 1, 2].map((i) => Number(hasDecor(i))).join(''), beds }
   }
   let sent = '',
     sentAt = 0,
@@ -776,7 +776,7 @@ window.Visit = (() => {
     const open = list.length && !trip && !main.inert && (home || (greeting && now() < greeting.until))
     if (invite.hidden !== !open) invite.hidden = !open
     const face = open ? list.find(([id]) => id === greeting?.id) || list[0] : null
-    const key = face ? JSON.stringify([face[0], face[1].name, face[1].icon, face[1].wear, face[1].kit, list.length]) : ''
+    const key = face ? JSON.stringify([face[0], face[1].name, face[1].icon, face[1].wear, face[1].kit, face[1].glints, list.length]) : ''
     if (key && key !== greeted) {
       invite.replaceChildren()
       el(invite, 'span', 'vi-face').append(Actors.sprite(face[1]))
@@ -1086,7 +1086,8 @@ window.Visit = (() => {
     }
     if (!trip) return
     const kit = Actors.gearCode()
-    if (me && me.kit !== kit) share({kit})
+    const glints = GearLight.snapshot(S.raid)
+    if (me && (me.kit !== kit || me.glints !== glints)) share({kit,glints})
     else if (now() - beat > 25000) share()
     if (trip.missing && now() - trip.missing > 5000 && state.connected) return lost(trip)
     paint()

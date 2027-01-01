@@ -202,3 +202,7 @@ public/art/skills/<장비 번호>.webp는 [PixelFX](https://github.com/patch-gg/
 - 52 — nature/thorns
 - 54 — explosions/dirt-explosion
 - 56 — holy/heal-aoe
+
+## 강화 광채
+
+장비별 광채는 gear-light.js의 SVG와 CSS로 그린다. 강화 성공 순간의 art/skills/forge-burst.png는 [PixelFX](https://github.com/patch-gg/pixelfx)의 pickups/collect-burst를 24fps로 내보냈다. 라이선스는 같은 폴더의 LICENSE.txt에 있다.

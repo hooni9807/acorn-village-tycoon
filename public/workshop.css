@@ -600,3 +600,20 @@
   color: #fffadc;
   background: #0b3f3b;
 }
+
+#raid .anvil .climb > [style] {
+  text-shadow: 0 0 8px var(--shine), 0 1px 2px #231324;
+  border-bottom: 2px solid var(--shine);
+}
+#raid .anvil .gear-lit {
+  filter: drop-shadow(0 0 6px var(--glow));
+}
+#raid .anvil canvas.forge-burst {
+  position: absolute;
+  width: 174%;
+  height: auto;
+  left: -37%;
+  bottom: -6%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}

@@ -59,7 +59,7 @@ window.Lair = (() => {
   function battleSprite(p) {
     // 이전 버전에서 시작한 원정의 내 캐릭터도 현재 장비를 보여 준다.
     if (p && !p.outfit && p.uid === (link?.uid || 'me')) {
-      return Actors.sprite({ ...p, outfit: Outfit.snapshot(S.raid) })
+      return Actors.sprite({ ...p, outfit: Outfit.snapshot(S.raid), glints: GearLight.snapshot(S.raid) })
     }
     return Actors.sprite(p)
   }
@@ -68,7 +68,7 @@ window.Lair = (() => {
       g = gear[R.weapon] || gear[0], // 동굴에는 맨손으로도 들어갈 수 있다.
       s = Raid.stats(R)
     return {
-      uid: link?.uid || 'me', ...Actors.profile(), outfit: Outfit.snapshot(R), level: window.Status.level(), honor: window.Awards.equipped(),
+      uid: link?.uid || 'me', ...Actors.profile(), outfit: Outfit.snapshot(R), glints: GearLight.snapshot(R), level: window.Status.level(), honor: window.Awards.equipped(),
       gear: R.weapon < 0 ? 199 : R.weapon, kind: g.kind, type: g.element, sub: g.second, perk: gear[R.armor]?.perk || '', atk: Math.max(10, s.attack), def: s.defense, max: s.max, ward: s.ward,
     }
   }
@@ -680,7 +680,7 @@ window.Lair = (() => {
       body.append(actor)
       const arm = el(body, 'span', 'la-arm arm-' + p.kind)
       if (!still()) WeaponFX.prepare(p.gear)
-      if (gear[p.gear]) arm.append(Raid.gearArt(p.gear))
+      if (gear[p.gear]) arm.append(Raid.gearArt(p.gear, GearLight.read(p.glints).weapon))
       const shield = el(body, 'span', 'la-shield')
       const tags = el(h, 'span', 'la-ails')
       Actors.tag(h, p)

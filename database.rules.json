@@ -47,6 +47,9 @@
             "tag": {
               ".validate": "newData.val() === newData.parent().parent().parent().child('tag').val()"
             },
+            "glints": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,16}(,[0-9]{1,16}){7}$/)"
+            },
             "kit": {
               ".validate": "newData.isString() && newData.val().matches(/^[0-9]{16}$/)"
             },
@@ -536,6 +539,9 @@
           "icon": {
             ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
           },
+          "glints": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,16}(,[0-9]{1,16}){7}$/)"
+          },
           "kit": {
             ".validate": "newData.isString() && newData.val().matches(/^[0-9]{16}$/)"
           },
@@ -590,6 +596,9 @@
             },
             "icon": {
               ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+            },
+            "glints": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,16}(,[0-9]{1,16}){7}$/)"
             },
             "kit": {
               ".validate": "newData.isString() && newData.val().matches(/^[0-9]{16}$/)"

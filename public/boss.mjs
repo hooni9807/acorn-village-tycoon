@@ -185,6 +185,7 @@ export function card(p) {
     icon: String(p.icon).slice(0, 1),
     wear: String(p.wear).slice(0, 3),
     ...(/^[0-9]{14}$/.test(p.outfit) ? { outfit: String(p.outfit) } : {}),
+    ...(typeof p.glints === 'string' && /^[0-9]{1,16}(,[0-9]{1,16}){7}$/.test(p.glints) ? { glints: p.glints } : {}),
     level: clamp(p.level, 1, 999),
     honor: clamp(p.honor, 0, 99),
     gear: clamp(p.gear, 0, 199),

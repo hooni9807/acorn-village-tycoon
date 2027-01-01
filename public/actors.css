@@ -824,3 +824,47 @@ main.town .town-guest { display: block; }
 @media (prefers-reduced-motion: reduce) {
   .town-guest { transition: none; }
 }
+
+/* 따로 움직이는 색 테두리와 흰 빛줄기. 작은 장신구는 한 번만 발광한다. */
+.lit-object {
+  filter: drop-shadow(0 0 var(--blur) var(--glow));
+}
+.gear-lit {
+  position: relative;
+  filter: drop-shadow(0 0 var(--blur) var(--glow));
+}
+.light-pass, .gear-sheen {
+  opacity: var(--a);
+  pointer-events: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.gear-lit > svg.gear-sheen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 2px var(--glow));
+}
+.glint-trace { stroke-dasharray: 21 79; }
+@media (prefers-reduced-motion:no-preference) {
+  .glint-trace { animation: glint-run var(--tempo) linear var(--offset) infinite; }
+  .glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: glint-pulse var(--tempo) ease-in-out infinite;
+  }
+  .glint-float { animation: glint-lift var(--tempo) ease-out var(--offset) infinite; }
+}
+@keyframes glint-run { to { stroke-dashoffset:-100; } }
+@keyframes glint-pulse {
+  0%, 67%, 100% { opacity: .15; transform: scale(.5); }
+  28% { opacity: 1; transform: scale(1.22) rotate(45deg); }
+  44% { opacity: .78; transform: scale(.85) rotate(90deg); }
+}
+@keyframes glint-lift {
+  from { opacity:0; transform:translateY(4px); }
+  40% { opacity:1; }
+  to { opacity:0; transform:translateY(-11px); }
+}

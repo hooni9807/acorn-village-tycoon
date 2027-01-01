@@ -55,7 +55,7 @@
     icon.ariaHidden = 'true'
     return icon
   }
-  const itemArt = (i) => GearArt.item(i)
+  const itemArt = (i, level = R.items[i]?.level) => GearLight.icon(GearArt.item(i), i, level)
   Raid.art = picture
   Raid.gearArt = itemArt
   const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
@@ -399,8 +399,10 @@
     card.append(itemArt(i))
     add(card, 'strong', '', gear[i].name)
     const climb = add(card, 'div', 'climb')
-    add(climb, 'span', '', '+' + item.level)
-    add(climb, 'b', '', '+' + (item.level + 1))
+    const current = add(climb, 'span', '', '+' + item.level)
+    const nextLight = add(climb, 'b', '', '+' + (item.level + 1))
+    if (item.level) current.style.setProperty('--shine', GearLight.tone(item.level)[0])
+    nextLight.style.setProperty('--shine', GearLight.tone(item.level+1)[0])
     // 다음 단계에서 달라지는 능력치를 나란히 보여 준다.
     const change = add(card, 'dl', 'growth')
     const after = window.Armory.numbers(i, item.level + 1)
@@ -480,8 +482,10 @@
         const center = panel.querySelector('.anvil .equipment')
         const chosen = panel.querySelector('.gear-picker .selected')
         if (chosen) chosen.parentElement.scrollTop = Math.min(chosen.parentElement.scrollTop, chosen.offsetTop - chosen.parentElement.offsetTop)
-        if (outcome === 1) Paint.reward(center, '+' + item.level)
-        else if (!Paint.still.matches)
+        if (outcome === 1) {
+          Paint.reward(center, '+' + item.level)
+          GearLight.celebrate(center)
+        } else if (!Paint.still.matches)
           center.animate([{ translate: '-5px' }, { translate: '5px' }, { translate: '0' }], {
             duration: 120,
             iterations: 2,

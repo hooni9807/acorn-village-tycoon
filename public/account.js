@@ -39,6 +39,7 @@ const scripts = [
   'raid-core',
   'gear',
   'gear-art',
+  'gear-light',
   'boss-art',
   'expedition-fx',
   'weapon-fx',

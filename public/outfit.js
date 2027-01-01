@@ -219,7 +219,7 @@ window.Outfit = (() => {
       )
     return helmet(id, false)
   }
-  function layers(code) {
+  function layers(code, levels = {}) {
     if (!code || !/^\d{14}$/.test(code)) return null
     const ids = slots.map((slot, k) => {
       const i = Number(code.slice(2 * k, 2 * k + 2)) - 1
@@ -229,12 +229,17 @@ window.Outfit = (() => {
     const [suit, hat, neck, ear, ring, belt, badge] = ids
     function view(side) {
       const x = side ? 55 : 50
-      let body = armor(suit, side)
+      let body = GearLight.plate(armor(suit, side), suit, levels.armor, 'armor')
       if (belt >= 0)
-        body +=
+        body += GearLight.jewel(
           path('M29 74Q50 81 71 74V82Q50 89 29 82Z', belt === 51 ? '#932644' : '#614039', 2) +
-          edge('M31 77Q50 83 69 77', gold, 1.3) +
-          group(x, 81, 0.94, jewels[belt])
+            edge('M31 77Q50 83 69 77', gold, 1.3) +
+            group(x, 81, 0.94, jewels[belt]),
+          belt,
+          levels.belt,
+          x,
+          81,
+        )
       const pin = badge < 0 ? '' : group(side ? 29 : 64, 65, 1.05, jewels[badge])
       const chain =
         neck < 0
@@ -252,7 +257,15 @@ window.Outfit = (() => {
               dot(0, 0, 2.5, gold) + edge('M0 1V8', gold, 2) + group(0, 10, 1.13, jewels[ear]),
               'kit-drop',
             )
-      return { cape: mantle(suit, side), body, pin, chain, head: helmet(hat, side) + earring }
+      return {
+        cape: mantle(suit, side),
+        body,
+        pin: GearLight.jewel(pin, badge, levels.badge, side ? 29 : 64, 65),
+        chain: GearLight.jewel(chain, neck, levels.neck, x, 69),
+        head:
+          GearLight.plate(helmet(hat, side), hat, levels.helm, 'helm') +
+          GearLight.jewel(earring, ear, levels.ear, side ? 23 : 18, 50),
+      }
     }
     return {
       hat: hat >= 0,
@@ -261,15 +274,26 @@ window.Outfit = (() => {
       back: {
         cape: mantle(suit, false),
         body:
-          armor(suit, false) +
+          GearLight.plate(armor(suit, false), suit, levels.armor, 'armor') +
           (belt >= 0
             ? path('M29 75Q50 81 71 75V81Q50 88 29 81Z', '#6a3936', 1.8) + edge('M31 78Q50 83 69 78', gold)
             : ''),
-        head: rearHelmet(hat) + (ear >= 0 ? group(82, 48, 1, jewels[ear], 'kit-drop') : ''),
+        head:
+          GearLight.plate(rearHelmet(hat), hat, levels.helm, 'helm') +
+          (ear >= 0 ? GearLight.jewel(group(82, 48, 1, jewels[ear], 'kit-drop'), ear, levels.ear, 82, 48) : ''),
       },
       side: view(true),
       front: view(false),
-      ring: ring < 0 ? '' : group(0, 0, 0.75, path('M-7 -2H7V3H-7Z', gold, 1.4) + jewels[ring], 'kit-ring'),
+      ring:
+        ring < 0
+          ? ''
+          : GearLight.jewel(
+              group(0, 0, 0.75, path('M-7 -2H7V3H-7Z', gold, 1.4) + jewels[ring], 'kit-ring'),
+              ring,
+              levels.ring,
+              0,
+              0,
+            ),
     }
   }
   // 손잡이 위치는 원화 폭·높이의 백분율. 회전은 손잡이를 기준으로 한다.
@@ -288,7 +312,7 @@ window.Outfit = (() => {
     fan: [40, 51, 83, 28],
   }
   const special = { 54: [70, 86, 14, 156], 46: [57, 20, 86, -14], 27: [57, 22, 80, -17], 48: [69, 17, 81, -22] }
-  function weapon(id) {
+  function weapon(id, level) {
     const item = Raid.gear[id]
     if (!Number.isInteger(id) || !item?.weapon) return null
     const [size, gx, gy, angle] = special[id] || grips[item.kind] || grips.blade
@@ -296,7 +320,7 @@ window.Outfit = (() => {
     const tint = Raid.elements[item.element]?.[1] || gold
     const image = (x, y, rotation, width, px, py, cls) => {
       const art = `<image href="art/expedition/gear-${id}.webp" x="${(-width * px) / 100}" y="${(-width * py) / 100}" width="${width}" height="${width}"/>`
-      return `<g class="town-weapon ${cls}" transform="translate(${x} ${y})"><g class="town-grip"><g transform="rotate(${rotation})">${art}</g></g></g>`
+      return `<g class="town-weapon ${cls}" transform="translate(${x} ${y})"><g class="town-grip"><g transform="rotate(${rotation})">${GearLight.weapon(art, id, level, width, px, py)}</g></g></g>`
     }
     const hand = (side) => {
       const x = side ? 68 : 73
@@ -319,9 +343,9 @@ window.Outfit = (() => {
     return { front: hand(false), side: hand(true), back, stowed }
   }
   function equipment(code) {
-    return ['weapon', ...slots].map((slot,k) => {
-      const id = Number(code.slice(k*2,k*2+2))-1
-      return {slot,id:Raid.gear[id]?.slot === slot ? id : -1}
+    return ['weapon', ...slots].map((slot, k) => {
+      const id = Number(code.slice(k * 2, k * 2 + 2)) - 1
+      return { slot, id: Raid.gear[id]?.slot === slot ? id : -1 }
     })
   }
   return { snapshot, layers, weapon, equipment }

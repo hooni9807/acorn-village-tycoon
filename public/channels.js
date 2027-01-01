@@ -145,6 +145,7 @@ function wardrobe(root,others) {
     for (const [tab,id] of tabs) tab.ariaPressed = String(id === inspecting)
     display.replaceChildren()
     const code = p.uid === uid ? Actors.gearCode() : p.kit
+    const levels = GearLight.read(p.uid === uid ? GearLight.snapshot(S.raid) : p.glints)
     const model = p.uid === uid ? Actors.sprite() : Actors.sprite(p)
     const turn = button(display,'',()=>{
       facing = facing === 'down' ? 'right' : facing === 'right' ? 'up' : 'down'
@@ -161,10 +162,12 @@ function wardrobe(root,others) {
     const items = el(display,'div','closet-grid')
     Outfit.equipment(code).forEach(({id,slot})=>{
       const tile = el(items,'div','closet-slot')
-      if (id>=0) tile.append(Raid.gearArt(id))
+      const n = levels[slot]
+      if (id>=0) tile.append(Raid.gearArt(id,n))
       const label = el(tile,'span')
       el(label,'small','',Raid.slots[slot])
-      el(label,'b','',id>=0 ? Raid.gear[id].name : '미착용')
+      const title = el(label,'b','',id>=0 ? Raid.gear[id].name : '미착용')
+      if (id>=0 && n) el(title,'span','', ' +' + n).style.color = GearLight.tone(n)[0]
     })
   }
   for (const [key,p] of others) {
@@ -190,6 +193,7 @@ function snapshot() {
     ...motion,
     wear: Actors.profile().wear,
     kit: Actors.gearCode(),
+    glints: GearLight.snapshot(S.raid),
     townPos: view ? townPosition() : 4351,
     farm,
     honor: window.Awards?.equipped() || 0,
@@ -1044,6 +1048,7 @@ function paint() {
         p.icon,
         p.wear,
         p.kit,
+        p.glints,
         p.place,
         p.ready,
         p.armed,
