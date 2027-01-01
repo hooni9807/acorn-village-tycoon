@@ -109,7 +109,7 @@
   function cover(kind) {
     if (kind === 'guide') {
       const photo = node('img', 'cover portrait')
-      photo.src = 'art/welcome.png'
+      photo.src = 'art/compact/welcome.webp'
       photo.alt = '숲지기 토리가 손을 흔들며 반겨요'
       panel.append(photo)
       return

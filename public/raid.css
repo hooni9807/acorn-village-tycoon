@@ -5,11 +5,11 @@
   aspect-ratio: 1;
 }
 .equipment {
-  background: url(art/arms.png) 0 0/400% 300% no-repeat;
+  background: url(art/compact/arms.webp) 0 0/400% 300% no-repeat;
   width: 36px;
 }
 .monster {
-  background: url(art/guardians.png) 0 0/300% 200% no-repeat;
+  background: url(art/compact/guardians.webp) 0 0/300% 200% no-repeat;
   width: 100%;
 }
 .raid-launch {
@@ -133,7 +133,7 @@
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: url(art/arenas.png) center top / 100% 300%;
+  background: url(art/compact/arenas.webp) center top / 100% 300%;
 }
 #raid .landscape-1:before,
 #raid .landscape-3:before {

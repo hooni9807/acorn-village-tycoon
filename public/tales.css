@@ -10,7 +10,7 @@
   min-height: 118px;
   padding-right: 20px;
   background-image:
-    linear-gradient(90deg, #1d4a2f 4%, #1f5434e8 38%, #1f543422 82%), url(art/meadow.png);
+    linear-gradient(90deg, #1d4a2f 4%, #1f5434e8 38%, #1f543422 82%), url(art/compact/meadow.webp);
 }
 #tales .grove-heading {
   text-align: left;

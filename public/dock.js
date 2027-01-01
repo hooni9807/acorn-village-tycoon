@@ -101,12 +101,22 @@
   // 탐험 버튼은 roads.js가 지도의 장소로 옮긴다.
   const kept = Array.from(dock.children).filter((b) => b.id !== 'to-forest')
   kept.forEach((b, i) => {
+    // 캔버스는 지도의 미리보기와 로딩 중 대체 그림으로 유지한다.
+    const picture = new Image()
+    picture.alt = ''
+    picture.className = 'dock-art'
+    picture.decoding = 'async'
+    picture.onload = () => b.prepend(picture)
+    picture.src = 'art/dock/' + b.id.slice(3) + '.webp'
     b.title = labels[i] + ' (' + (i + 1) + ')'
     b.setAttribute('aria-keyshortcuts', String(i + 1))
     if (i >= 2) b.setAttribute('aria-haspopup', 'dialog')
   })
-  window.dockTick = () => {
-    const n = orders().filter((o) => o.ok).length + Number(!!S.oven && S.oven <= now() && !window.Skill?.on('oven')) + Number(!!window.Skill?.ready())
+  let previous = -1
+  window.dockTick = (ready = orders().filter(o=>o.ok).length) => {
+    const n = ready + Number(!!S.oven && S.oven <= now() && !window.Skill?.on('oven')) + Number(!!window.Skill?.ready())
+    if (n === previous) return
+    previous = n
     badge.hidden = !n
     badge.textContent = n
     manage.ariaLabel = n ? '경영 · 처리할 일 ' + n + '건' : '경영'

@@ -79,7 +79,7 @@
 .port-sky {
   width: 100%;
   height: clamp(90px, 16dvh, 188px);
-  background: #6dc3bd url(art/harbor.png) center 55% / cover;
+  background: #6dc3bd url(art/compact/harbor.webp) center 55% / cover;
   border-bottom: 3px solid var(--ink);
 }
 #harbor .port-tabs {

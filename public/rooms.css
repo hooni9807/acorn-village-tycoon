@@ -10,7 +10,7 @@
   border-radius: 18px;
   background:
     linear-gradient(90deg, #112e2377, #123c35c9),
-    url(art/meadow.png) center/cover;
+    url(art/compact/meadow.webp) center/cover;
   color: #fff6cd;
   text-align: left;
   padding: 4px 14px 6px;
@@ -114,7 +114,7 @@
   overflow: hidden;
   margin-top: 10px;
   height: clamp(133px, 22dvh, 206px);
-  background: #9ecb5c url(art/meadow.png) center 48% / cover;
+  background: #9ecb5c url(art/compact/meadow.webp) center 48% / cover;
   border: 2px solid #654226;
   border-radius: 15px;
   box-shadow: inset 0 2px 5px #49342033;
@@ -330,7 +330,7 @@
   box-shadow: 0 3px #4a2422;
   background:
     linear-gradient(115deg, #572531ed, #9f4635bd),
-    url(art/meadow.png) center/cover;
+    url(art/compact/meadow.webp) center/cover;
 }
 .solo-choices :is(canvas, .activity-icon),
 .assembly :is(canvas, .activity-icon) {
@@ -347,7 +347,7 @@
 .assembly:not(.dungeon, .hunt) {
   background:
     linear-gradient(100deg, #143129e8, #20422c88),
-    url(art/meadow.png) center/cover;
+    url(art/compact/meadow.webp) center/cover;
   border-color: #48371e;
   box-shadow: 0 3px #583f20;
 }

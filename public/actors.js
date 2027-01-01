@@ -766,6 +766,7 @@ const Actors = (() => {
   }
   const villagers = []
   function stroll(time, count) {
+    const width = main.clientWidth, height = main.clientHeight
     while (villagers.length > count) villagers.pop().remove()
     for (let n = 0; n < count; n++) {
       const pet = n === 0 && S.harbor?.companion >= 0 ? S.harbor.companion : undefined
@@ -802,8 +803,13 @@ const Actors = (() => {
         dir = (u < 0.08 ? turn : -turn) < 0 ? 'up' : 'down'
         walking = u < 0.065 || u > 0.095
       } else x = (phase - 0.16) / 0.84
-      actor.style.left = (reverse ? 1 - x : x) * 116 - 8 + '%'
-      actor.style.top = y + '%'
+      const px = Math.round(((reverse ? 1 - x : x)*1.16-.08)*width)
+      const py = Math.round(y*height/100)
+      const place = 'translate3d('+px+'px,'+py+'px,0)'
+      if (actor.walkPosition !== place) {
+        actor.style.transform = place
+        actor.walkPosition = place
+      }
       if (actor.dataset.dir !== dir) actor.dataset.dir = dir
       const state = walking ? 'walk' : 'idle'
       if (actor.dataset.pose !== state) actor.dataset.pose = state

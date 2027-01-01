@@ -23,7 +23,7 @@
   isolation: isolate;
   background:
     linear-gradient(90deg, #104845 4%, #104845ee 35%, #15564133 78%),
-    url(art/valley.png) 55% 58% / cover;
+    url(art/compact/valley.webp) 55% 58% / cover;
   overflow: hidden;
   min-height: 102px;
 }
@@ -325,7 +325,7 @@
 }
 #honors .grove-banner {
   background-image:
-    linear-gradient(90deg, #193158 4%, #1b3c65eb 35%, #1a375833 78%), url(art/valley.png);
+    linear-gradient(90deg, #193158 4%, #1b3c65eb 35%, #1a375833 78%), url(art/compact/valley.webp);
 }
 #honors .grove-banner canvas {
   right: 22%;

@@ -1240,7 +1240,7 @@
   min-width: 100%;
   aspect-ratio: 2;
   translate: -50% 0;
-  background: url(art/arenas.png) center top / 100% 300%;
+  background: url(art/compact/arenas.webp) center top / 100% 300%;
   image-rendering: pixelated;
 }
 :is(.land-7, .land-9) > .la-scenery {

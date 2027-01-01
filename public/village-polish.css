@@ -1,0 +1,109 @@
+/* 마을 공통 색상 */
+:root {
+  --v-ink:#40283a;
+  --v-velvet:radial-gradient(ellipse at 8% 0%,#654572,transparent 66%),linear-gradient(155deg,#3f2c53,#221c36);
+  --v-honey:linear-gradient(#fff0bc,#f6bf65);
+  --v-paper:linear-gradient(135deg,#fffdf8,#fff4e1);
+  --v-trim:#d7a869;
+}
+main .villager {left:0;top:0}
+#daylight {width:100%;transform-origin:left;transition:transform .4s linear;background:linear-gradient(90deg,#ffba53,#fff0a1)}
+/* 모달 뒤 마을의 장식 애니메이션만 멈춘다. */
+body:has(dialog[open]) main :is(.villager,.villager *, .fire, #my-actor .torso, .shop, .plot canvas) {
+  animation-play-state:paused
+}
+#welcome::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(0deg,#27173555,transparent 32%),radial-gradient(ellipse at 30% 50%,#ffe8aa45,transparent 51%)
+}
+#google {border:2px solid #653f35;box-shadow:inset 0 -3px #f1e5db,0 3px #6a4030,0 8px 15px #371c3638}
+#login-info,#live-game {background:#281d38ef;color:#fff1d0;border:1px solid #f4d499b0;border-radius:15px}
+#trial,#retry {background:var(--v-honey);border:1px solid #9f693a;box-shadow:0 3px #79402d;color:var(--v-ink)}
+main header .badge,main #day {
+  background:var(--v-velvet);border:1.5px solid #f3c681;color:#fff3d1;
+  box-shadow:inset 0 1px #ffffff38,0 2px #36233c,0 4px 8px #35203533;
+  text-shadow:0 1px 2px #20142d;font-variant-numeric:tabular-nums
+}
+main header .badge:first-child {color:#ffdc83}
+main header .badge canvas {filter:drop-shadow(0 2px 1px #140c215c)}
+main header .tools button:not(.green),main .quests :is(#to-status,#to-story),main aside #to-goals {
+  background:var(--v-paper);border:1.5px solid #8c573d;color:var(--v-ink);
+  box-shadow:inset 0 2px #fff, inset 0 -3px #efcc96,0 2px #673934,0 4px 8px #3620392e
+}
+main #tip {background:#281e39ed;border:1px solid #f5cf86;box-shadow:0 2px 0 #35203399;color:#ffefcb}
+main #lots button:not(.empty) span,main .plot:not(.ready,.lock)>span {
+  border:1.5px solid #815039;background:var(--v-paper);color:#4a2c37;
+  box-shadow:inset 0 1px white,0 2px #754934,0 4px 7px #39183230
+}
+main #lots button.combo span b{background:#216454;color:#fff8d8;border-radius:12px;padding:2px 6px;font-size:.8em}
+main #lots button.empty span,main .plot.ready>span {
+  background:linear-gradient(#e4f9aa,#aada71);color:#1d5136;
+  border:1.5px solid #497749;box-shadow:inset 0 1px white,0 2px #3e6442,0 4px 8px #27201536
+}
+/* 하단 메뉴의 버튼과 숫자 알림 */
+main footer {
+  background:var(--v-velvet);border:2px solid #f6c985;gap:3px;
+  box-shadow:inset 0 1px #fff4ca40,0 0 0 2px #372239,0 6px 15px #220d3045
+}
+main footer button:is(:first-child,:last-child,[id]) {
+  color:#fff0d3;border:1px solid transparent;background:none;box-shadow:none;
+  text-shadow:0 1px 2px #1b1125;gap:clamp(2px,.45vw,6px);
+}
+main footer button .dock-art {
+  display:block;flex:none;object-fit:contain;width:clamp(35px,5.4dvh,53px);aspect-ratio:1;pointer-events:none
+}
+main footer button>.dock-art ~ :is(canvas,.friends-icon) {display:none}
+main footer button:nth-child(3)::before {display:none}
+main footer button[aria-current="location"][id] {
+  background:var(--v-honey);color:var(--v-ink);border:1px solid #ffeebc;
+  box-shadow:inset 0 2px #fff6ce,0 2px #ad683b;text-shadow:none
+}
+main footer button[aria-current="location"]::after {display:none}
+main footer #to-party.joined {color:#9af1cc}
+main footer button .dot, #business .dot {background:#c63a4c;border:1.5px solid #ffe9b2;color:#fff;box-shadow:0 2px #601b35}
+@media(hover:hover) {
+  main footer button[id]:not([aria-current="location"]):hover {background:#ffffff18;border-color:#ffdfa55e}
+}
+@media(max-width:860px) {
+  main footer button[id] .dock-art{width:clamp(26px,8vw,36px)}
+  main footer button[id]{font-size:clamp(15px,4.4vw,19px);line-height:1.05;gap:2px}
+}
+@media(max-height:600px) and (orientation:landscape){
+  main footer button[id] .dock-art{width:clamp(20px,4vw,29px)}
+  main footer button[id]{font-size:clamp(14px,2.6vw,18px)}
+}
+/* 농장 경영, 주문, 직원, 프로필 */
+:is(#profile,#choose-save,#blocked,#business,#book,#honors,#wardrobe) {
+  background:#faf1df;color:var(--v-ink);border:2px solid var(--v-trim);
+  border-radius:22px;box-shadow:0 0 0 3px #382039,0 16px 48px #1a0e2d72;scrollbar-width:thin;scrollbar-color:#c49868 #faf1df
+}
+:is(#profile,#choose-save,#blocked,#business,#book,#honors,#wardrobe)::backdrop{background:#170e29ac}
+:is(#business,#profile,#honors,#wardrobe) .biz-head,#book>h2 {
+  background:var(--v-velvet);border-bottom:2px solid var(--v-trim);color:#fff1cd;
+  text-shadow:0 2px #2a1735
+}
+:is(#business,#profile,#honors,#wardrobe) .biz-head button,#book>.book-close {
+  background:#473754;color:#fff2d5;border:1px solid #a98799;box-shadow:inset 0 1px #ffedc526;
+  border-radius:12px;padding:7px 12px;font-size:18px;min-height:40px
+}
+#business .tasks {gap:10px;padding:14px}
+#business .tasks button,#book>.row,#profile .passport {
+  border-radius:16px;border:1px solid #dec09b;background:var(--v-paper);color:var(--v-ink);
+  box-shadow:inset 0 1px white,0 2px #e6cdad;text-align:left
+}
+#business .tasks button {font-size:clamp(20px,5.4vw,24px);line-height:1.2;padding:12px;gap:12px}
+#business .tasks button:after {color:#a76737;font-size:26px}
+#business .tasks button small,#book .row small {color:#76545a;font-size:clamp(15px,3.9vw,17px);line-height:1.26}
+#book>.row {margin:0 0 10px;padding:11px 10px;gap:9px;font-size:clamp(18px,4.8vw,22px)}
+#book>.row>button,#profile .account-body>button,#choose-save button:not(.change-user) {
+  border:1px solid #c29a75;border-radius:12px;box-shadow:0 2px #af7952;
+  font-size:clamp(17px,4vw,21px);padding:9px;min-height:42px;background:var(--v-paper);color:var(--v-ink)
+}
+#book>.row>button.green,#profile .account-body>button.green,#choose-save #import-save{
+  background:var(--v-honey);border-color:#c48742;color:#532e28;box-shadow:0 2px #a5663b
+}
+#book>.row>button:disabled{background:#eae2d6;color:#785d59;border-color:#d1c4b0;box-shadow:none;opacity:1}
+#book .purse span{background:#efe1cc;border-radius:12px;color:#503647}
+#book .row>canvas{flex:none;width:clamp(34px,10vw,52px)}
+#lair .wb-pages {position:static;transform:none;inset:auto;width:100%}
+@media(prefers-reduced-motion:reduce){#daylight{transition:none}}

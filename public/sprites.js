@@ -3,7 +3,11 @@ const Paint = (() => {
   const files = {}
   for (const name of ['icons', 'shops', 'orchard', 'collect-burst', 'friends', 'decor', 'voyage']) {
     const img = new Image()
-    img.src = 'art/' + name + '.png'
+    img.decoding = 'async'
+    img.src = name === 'collect-burst' ? 'art/collect-burst.png' : 'art/compact/' + name + '.webp'
+    if (name === 'decor' || name === 'voyage') {
+      img.addEventListener('load', () => requestAnimationFrame(() => window.animateTown?.()), {once:true})
+    }
     files[name] = img
   }
   const shops = [
@@ -72,7 +76,7 @@ const Paint = (() => {
     const name = pet ? 'haven' : 'voyage'
     if (!files[name]) {
       files[name] = new Image()
-      files[name].src = 'art/haven.png'
+      files[name].src = 'art/compact/haven.webp'
       files[name].addEventListener('load', () => animateTown())
     }
     const row = pet ? 482 : 512
@@ -122,9 +126,12 @@ const Paint = (() => {
     el.append(star, label)
     host.append(el)
     const start = performance.now()
+    let last = -1
     const play = (t) => {
       const frame = Math.max(0, Math.floor((t - start) * 0.03))
       if (frame >= 42 || !el.isConnected) return el.remove()
+      if (frame === last) return requestAnimationFrame(play)
+      last = frame
       ctx.clearRect(0, 0, 112, 108)
       if (files['collect-burst'].naturalWidth)
         ctx.drawImage(

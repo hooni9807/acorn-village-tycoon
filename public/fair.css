@@ -82,7 +82,7 @@
 }
 .fair-scene i {
   aspect-ratio: 1.5;
-  background: url(art/festival.png) left top / 200% 200% no-repeat;
+  background: url(art/compact/festival.webp) left top / 200% 200% no-repeat;
 }
 .scene-rail i {
   background-position: right top;

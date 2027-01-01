@@ -112,13 +112,22 @@ function rebuild() {
   })
   animateTown()
 }
-function animateTown() {
+let lastDecor = ''
+function animateTown(periodic = false) {
   if (document.hidden) return
   const w = map.width,
     h = map.height
   const time = Paint.still.matches ? 1.4 : performance.now() / 1000
+  const visitors = (view ? (w / h < 1 ? 3 : 5) : 2) + (V.staff[2] ? 1 : 0)
+  window.stroll?.(time,visitors)
+  const decor = [0,1,2].map(i=>hasDecor(i))
+  const key = [view, ...decor, S.harbor?.beacon].join()
+  // 걷는 주민은 DOM에서 이동한다. 배치가 그대로면 물결만 다시 그린다.
+  const onlyWater = periodic === true && key === lastDecor
+  if (onlyWater && (!view || w/h <= 1.2)) return
+  lastDecor = key
   const ctx = map.getContext('2d')
-  ctx.clearRect(0, 0, w, h)
+  ctx.clearRect(0, 0, onlyWater ? Math.ceil(w*.08)+6 : w, h)
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
   const pixel = (x, y, s, t, col) => {
@@ -134,8 +143,18 @@ function animateTown() {
       pixel(x - len, y, len * 2, 1, '#fffcd6dc')
       pixel(x, y - len, len ? 1 : 0, len * 2, '#ffffffaa')
     }
-  const visitors = (view ? (w / h < 1 ? 3 : 5) : 2) + (V.staff[2] ? 1 : 0)
-  window.stroll?.(time,visitors)
+  if (onlyWater) {
+    // 등대 외곽의 반투명 픽셀도 지운 영역 안에서만 복원한다.
+    if (S.harbor?.beacon >= 4) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0,0,Math.ceil(w*.08)+6,h)
+      ctx.clip()
+      window.Port?.paint(ctx,w,h)
+      ctx.restore()
+    }
+    return
+  }
   if (view && window.Port) window.Port.paint(ctx, w, h)
   // 장식은 빈 부지를 차지하지 않는다.
   for (const side of [-1, 1]) {
@@ -147,9 +166,9 @@ function animateTown() {
       const span = Math.round(dim * scale)
       ctx.drawImage(props[id], Math.round(x - span / 2), Math.round(y - span), span, span)
     }
-    if (hasDecor(0)) place(0, x, h * 0.63, 0.96)
-    if (hasDecor(1)) place(1, w * 0.5 + side * column * 0.5, h * (portrait ? 0.455 : 0.417), 0.9)
-    if (hasDecor(2)) place(2, x, h * 0.57)
+    if (decor[0]) place(0, x, h * 0.63, 0.96)
+    if (decor[1]) place(1, w * 0.5 + side * column * 0.5, h * (portrait ? 0.455 : 0.417), 0.9)
+    if (decor[2]) place(2, x, h * 0.57)
     if (!view && !portrait && side === -1) place(5, x, h * 0.74, 1.35)
   }
 }
@@ -219,9 +238,11 @@ function operate() {
   }
 }
 window.updateVillage = () => {
-  charmText.data = '매력 ' + charm()
-  hireText.data =
+  const appeal = '매력 ' + charm()
+  if (charmText.data !== appeal) charmText.data = appeal
+  const workers =
     '직원 ' + (V.staff.filter(Boolean).length + Number(!!Orchard.data().hired)) + '/4'
+  if (hireText.data !== workers) hireText.data = workers
   if (view && (now() >= until || swap >= 0))
     tipText =
       swap >= 0
@@ -395,11 +416,15 @@ function villageMenu() {
   drawBook(html, actions)
 }
 window.addEventListener('load', animateTown)
-addEventListener('resize', rebuild)
+let resizing = 0
+addEventListener('resize', () => {
+  if (!resizing) resizing = requestAnimationFrame(() => { resizing = 0; rebuild() })
+})
+document.addEventListener('visibilitychange', () => { if (!document.hidden) animateTown() })
 rebuild()
 render()
 save()
 setInterval(() => {
-  if (!Paint.still.matches && !document.querySelector('dialog[open]')) animateTown()
+  if (!document.hidden && !Paint.still.matches && !document.querySelector('dialog[open]')) animateTown(true)
 }, 60)
 setInterval(operate, 500)

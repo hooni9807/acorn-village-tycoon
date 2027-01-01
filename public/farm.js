@@ -455,7 +455,8 @@ function drawBook(html, actions) {
 function render() {
   stats.forEach((e, i) => {
     const value = [S.gold, S.nuts, S.cookies][i]
-    e.parentElement.ariaLabel = e.parentElement.title.split(' ')[0] + ' ' + value
+    const label = e.parentElement.title.split(' ')[0] + ' ' + value
+    if (e.parentElement.ariaLabel !== label) e.parentElement.ariaLabel = label
     const formatted = short(value)
     if (e.textContent !== formatted) {
       if (e.textContent && !Paint.still.matches)
@@ -463,7 +464,7 @@ function render() {
       e.textContent = formatted
     }
   })
-  $('#daylight').style.width = 100 * (1 - ((now() - S.start) % 90000) / 90000) + '%'
+  $('#daylight').style.transform = 'scaleX(' + (1 - ((now() - S.start) % 90000) / 90000) + ')'
 
   if ($('#day').dataset.icon !== String(rain())) {
     weatherIcon($('#day canvas'))
@@ -491,7 +492,7 @@ function render() {
       b.className = 'plot ' + (k === 4 ? 'ready' : k < 0 ? 'lock' : '')
     }
     Grove.mark(b, info)
-    b.lastChild.textContent =
+    const caption =
       k < 0
         ? '확장 ' + (i === 4 ? 160 : 280) + '골드'
         : !k
@@ -499,7 +500,9 @@ function render() {
           : k === 4
             ? '수확 +' + info.count
             : (info.sick ? '치료 ' : '관리 ') + s + '초'
-    b.ariaLabel = i + 1 + '번 밭 ' + (info.sick ? info.threat.name + ' ' : '') + b.lastChild.textContent
+    if (b.lastChild.textContent !== caption) b.lastChild.textContent = caption
+    const label = i + 1 + '번 밭 ' + (info.sick ? info.threat.name + ' ' : '') + caption
+    if (b.ariaLabel !== label) b.ariaLabel = label
   })
   document.body.classList.toggle('rain', rain())
   let n = orders().filter((x) => x.ok).length
@@ -511,7 +514,7 @@ function render() {
       e.className = 'dot'
       tabs[i].append(e)
     }
-    e.textContent = v
+    if (e.textContent !== String(v)) e.textContent = v
   })
   tipText =
     now() < until
@@ -537,7 +540,7 @@ function render() {
   window.Journal?.tick()
   window.Port?.tick()
   window.raidTick?.()
-  window.dockTick?.()
+  window.dockTick?.(n)
   Grove.tick()
   window.Awards?.tick()
   window.Status?.tick()

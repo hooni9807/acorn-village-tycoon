@@ -350,8 +350,11 @@ window.Roads = (() => {
   // 지도 단추에 소식이 있는 장소의 수를 보여 준다.
   const chart = $('#to-map'),
     badge = chart.querySelector('.dot')
+  let previousNews = -1
   function tick() {
     const all = junctions.reduce((n, { spots }) => n + Object.values(spots).filter(([b]) => !window.Way?.shut(b) && news(b)).length, 0)
+    if (all === previousNews) return
+    previousNews = all
     badge.hidden = !all
     if (badge.textContent !== String(all)) badge.textContent = all
     chart.ariaLabel = all ? '지도 · 새 소식 ' + all + '곳' : '지도'

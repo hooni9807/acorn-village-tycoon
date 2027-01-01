@@ -1205,7 +1205,14 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
   }
   const heroAt = (k) => spot(ui.heroes[k].h, 0.5, 0.48)
   const unit = () => Math.min(1.5, Math.max(0.72, ui.field.clientHeight / 430))
-  const add = (k, x, y, more) => bits.length < 700 && bits.push({ k, x, y, vx: 0, vy: 0, g: 0, t: 0, life: 500, size: 6, col: '#fff', a: 0, spin: 0, ...more })
+  function add(k,x,y,more) {
+    if (rush || !panel.open || bits.length >= 700) return
+    if (!frame) {
+      before = performance.now()
+      frame = requestAnimationFrame(draw)
+    }
+    return bits.push({ k, x, y, vx: 0, vy: 0, g: 0, t: 0, life: 500, size: 6, col: '#fff', a: 0, spin: 0, ...more })
+  }
   const tint = { leaf: ['#c9f56a', '#5fae3a'], fire: ['#ffe27a', '#ff6a2b'], water: ['#dff7ff', '#36a9ea'], rock: ['#e8c79a', '#8a5f3a'], light: ['#fffbd0', '#ffd23f'], dark: ['#d9a8ff', '#5a2a94'] }
   const shape = { leaf: 'leaf', fire: 'glow', water: 'drop', rock: 'rock', light: 'star', dark: 'puff' }
   const sparks = (x, y, n, col, speed = 1) => {
@@ -1257,11 +1264,8 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
   }
   function draw(at) {
     const c = ui.canvas?.getContext('2d')
-    if (!c || !panel.open || (!playing && !bits.length)) {
-      frame = 0
-      return
-    }
-    frame = requestAnimationFrame(draw)
+    frame = 0
+    if (!c || !panel.open || !bits.length) return
     const w = ui.canvas.clientWidth,
       h = ui.canvas.clientHeight,
       dpr = Math.min(1.6, devicePixelRatio || 1)
@@ -1273,13 +1277,15 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     before = at
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
     c.clearRect(0, 0, w, h)
-    bits = bits.filter((b) => {
+    let live = 0
+    for (const b of bits) {
       if (b.k === 'world' || b.k === 'expedition' || b.k === 'weapon') {
         b.t = Math.max(0,at-b.clock)*pace - (b.lag || 0)
-        return !rush && b.t < b.life
-      }
-      return (b.t += dt) < b.life
-    })
+      } else b.t += dt
+      if (!rush && b.t < b.life) bits[live++] = b
+    }
+    bits.length = live
+    if (live) frame = requestAnimationFrame(draw)
     for (const b of bits) {
       if (b.t < 0) continue
       if (b.k === 'weapon') {
@@ -1974,8 +1980,6 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     ui.command.replaceChildren()
     ui.deck.classList.toggle('acting', !rush)
     ui.skip.hidden = rush
-    before = performance.now()
-    if (!rush && !frame) frame = requestAnimationFrame(draw)
     try {
       if (intro) {
         if (!rush) await entrance(st)

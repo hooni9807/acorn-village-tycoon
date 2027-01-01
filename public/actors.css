@@ -166,7 +166,7 @@
   padding: 4px 10px 8px;
   background:
     linear-gradient(90deg, #143d2522, #063428aa),
-    url(art/meadow.png) center 51% / cover;
+    url(art/compact/meadow.webp) center 51% / cover;
   border-bottom: var(--rim);
 }
 .model {

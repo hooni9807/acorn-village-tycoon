@@ -53,7 +53,7 @@ main {
   pointer-events: none;
 }
 #land {
-  background: #a7cf54 url(art/meadow.png) center / 100% 100% no-repeat;
+  background: #a7cf54 url(art/compact/meadow.webp) center / 100% 100% no-repeat;
   z-index: -3;
   filter: var(--season, none);
   transition: filter 0.9s;
@@ -887,7 +887,7 @@ footer button:last-child {
 }
 
 main:not(.town) #land {
-  background-image: url(art/farm.png);
+  background-image: url(art/compact/farm.webp);
 }
 #balloon {
   position: absolute;

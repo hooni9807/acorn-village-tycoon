@@ -118,7 +118,7 @@
   border-bottom: var(--rim);
   background:
     linear-gradient(90deg, #104845f2 20%, #104845b8 62%, #10484560),
-    url(art/meadow.png) 40% 50% / cover;
+    url(art/compact/meadow.webp) 40% 50% / cover;
 }
 .stat-stage {
   position: relative;
@@ -314,7 +314,7 @@
 .pals-banner {
   background:
     linear-gradient(90deg, #124c63 4%, #124c63eb 40%, #124c6340 82%),
-    url(art/valley.png) 55% 58% / cover;
+    url(art/compact/valley.webp) 55% 58% / cover;
 }
 .pals-banner canvas {
   right: 19%;
@@ -543,7 +543,7 @@
   border-bottom: var(--rim);
   background:
     linear-gradient(#131c4ae0, #1f2f66a8 55%, #12353fb0),
-    url(art/farm.png) 50% 62% / cover;
+    url(art/compact/farm.webp) 50% 62% / cover;
 }
 .rest-moon {
   position: absolute;
@@ -717,7 +717,7 @@
 .admin-banner {
   background:
     linear-gradient(90deg, #4d2f6b 4%, #4d2f6beb 42%, #4d2f6b40 84%),
-    url(art/meadow.png) 40% 50% / cover;
+    url(art/compact/meadow.webp) 40% 50% / cover;
 }
 .admin-banner canvas {
   right: 19%;

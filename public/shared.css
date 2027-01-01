@@ -326,7 +326,7 @@ progress::-moz-progress-bar {
   border-radius: 16px;
   text-align: left;
   color: #fff6d2;
-  background: linear-gradient(90deg, #12493ff0, #12493f80), url(art/meadow.png) center 51% / cover;
+  background: linear-gradient(90deg, #12493ff0, #12493f80), url(art/compact/meadow.webp) center 51% / cover;
 }
 .passport > div:last-child {
   min-width: 0;
