@@ -94,12 +94,12 @@
     opacity: 0;
   }
 }
-.land-0 { background-image: url(art/roads/raid.webp); }
-.land-1 { background-image: url(art/roads/port.webp); }
-.land-2 { background-image: url(art/roads/tales.webp); }
-.land-3 { background-image: url(art/roads/trail.webp); }
-.land-4 { background-image: url(art/roads/raid.webp); background-position: center 30%; }
-.land-5 { background-image: url(art/roads/tales.webp); background-position: 30% 40%; }
+.land-0 { background-image: url(art/expedition/arena-0.webp); }
+.land-1 { background-image: url(art/expedition/arena-1.webp); }
+.land-2 { background-image: url(art/expedition/arena-2.webp); }
+.land-3 { background-image: url(art/expedition/arena-3.webp); }
+.land-4 { background-image: url(art/expedition/arena-4.webp); }
+.land-5 { background-image: url(art/expedition/arena-5.webp); }
 .land-2:before { background: radial-gradient(circle at 66% 38%, #ff526699, transparent 50%), linear-gradient(#2d0c24b0, #3a0f2b80 60%, #1a0818c0); }
 .land-3:before { background: radial-gradient(ellipse at 66% 40%, #ff8fb84d, transparent 55%), linear-gradient(#1d2a1c99, #40204080 60%, #1c1424b0); }
 .land-4:before { background: radial-gradient(ellipse at 66% 40%, #ff9a3c80, transparent 55%), linear-gradient(#17123ab8, #2a1c4a80 55%, #160f2cc4); }
@@ -1925,4 +1925,93 @@ body:has(> #turn-call.waiting) #tip {
 }
 .la-flask.part-art {
   aspect-ratio: 1;
+}
+
+/* 원정 도감과 제작 장비 */
+.la-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  image-rendering: auto;
+}
+.la-show .la-portrait, .la-foe .la-portrait {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--aura) 48%, transparent));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .la-show .la-portrait, .la-foe .la-portrait {
+    animation: la-hover 3.4s ease-in-out infinite alternate;
+  }
+  .la-list button:hover .la-portrait { translate: 0 -3px; }
+}
+@keyframes la-hover { to { translate: 0 -2%; } }
+.la-gallery .la-show {
+  border-bottom: 2px solid #bf935d;
+  container-type: inline-size;
+}
+.la-gallery .la-land:before {
+  background: linear-gradient(90deg,#100c23ad,transparent 50%), linear-gradient(transparent 65%,#140f26b8);
+}
+.la-gallery .la-title {
+  border: 0;
+  border-radius: 0;
+  border-left: 3px solid var(--aura);
+  left: 3%;
+  bottom: 9%;
+  padding: 7px 18px;
+  background: linear-gradient(90deg,#100c23bd,transparent);
+  text-shadow: 0 2px 4px #100921;
+}
+.la-gallery h3 { font-size: clamp(23px, 3.4cqw, 36px); margin-top: 5px; }
+.la-gallery .la-title small { color: #ffe8b9; }
+.la-gallery .la-show > .la-beast { left: 61%; }
+.la-gallery .la-beast.shade { filter: brightness(.35) drop-shadow(0 0 5px var(--aura)); }
+.la-gallery .la-list {
+  padding: 12px;
+  background: linear-gradient(#19132a,#30233b);
+  border-bottom: 2px solid #bb895a;
+}
+.la-gallery .la-list button, .la-forge button {
+  color: #fff2d7;
+  text-shadow: 0 1px 3px #0a061a;
+  background: radial-gradient(ellipse at 50% 32%,color-mix(in srgb,var(--aura) 42%,#34283f),#211a32 80%);
+  border: 1px solid #846580;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 3px #ffffff08,0 2px 4px #190d2438;
+}
+.la-gallery .la-list [aria-pressed=true] {
+  outline: 2px solid #ffe199;
+  box-shadow: 0 0 12px color-mix(in srgb,var(--aura) 62%,transparent);
+  color: #ffe199;
+}
+.la-gallery .la-list .shade .la-beast { filter: saturate(.35) brightness(.58); }
+.la-forge { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
+.la-forge button {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  align-items: center;
+  justify-content: center;
+  text-align: left;
+  word-break: keep-all;
+  line-height: 1.15;
+}
+.la-forge button:hover { border-color: #ffd68a; }
+.la-forge .equipment { width: 52px; filter: drop-shadow(0 3px 2px #10051a99); }
+.la-forge small { display: block; color: #ffda99; font-size: 14px; }
+.la-forge b { font-size: 17px; }
+@container (max-width: 620px) {
+  .la-gallery .la-show > .la-beast { left: 50%; bottom: 19%; width: min(82%, 31dvh); }
+  .la-gallery .la-title { bottom: 2%; padding: 3px 10px; }
+  .la-gallery .la-title small { font-size: 14px; }
+  .la-gallery h3 { margin-top: 0; }
+}
+@media (max-width: 620px) {
+  .la-forge button { flex-direction: column; text-align: center; gap: 4px; padding: 6px 2px; }
+  .la-forge b { font-size: 15px; }
+  .la-forge .equipment { width: 42px; }
+  .la-gallery .la-list { padding: 8px; gap: 5px; }
+  .la-gallery .la-list .la-beast { width: min(52px,100%); }
 }

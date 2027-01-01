@@ -1,4 +1,4 @@
-// 원정 보스 그림. 따로 움직이는 팔다리를 data-part 묶음으로 나눠 그려, 공격할 때 그 부분이 먼저 나선다.
+// 원정과 토벌은 같은 초상화를 쓴다. 이미지 로딩 실패 시 기존 그림으로 복구한다.
 window.BossArt = (() => {
   const ink = '#2f1a2e'
   const p = (d, fill = 'none', w = 5, extra = '') => `<path d="${d}" fill="${fill}" stroke-width="${w}" ${extra}/>`
@@ -117,11 +117,11 @@ window.BossArt = (() => {
   const aura = ['#ff7a3d', '#39c6dc', '#e23b5a', '#f06fa0', '#ff9a3c', '#c59bff']
   // 팔다리와 몸(마지막)의 자리(%). 공격이 시작되고 피해 숫자가 뜨는 곳이다.
   const spots = [
-    [[14, 24], [86, 24], [13, 82], [87, 82], [50, 58]],
+    [[18, 25], [82, 25], [17, 66], [83, 66], [50, 58]],
     [[90, 62], [25, 90], [21, 34], [79, 34], [50, 24]],
-    [[21, 24], [80, 29], [50, 56]],
+    [[31, 32], [80, 22], [50, 56]],
     [[17, 66], [83, 66], [50, 56]],
-    [[15, 79], [85, 79], [50, 50]],
+    [[16, 54], [84, 54], [50, 50]],
     [[17, 44], [83, 44], [50, 58]],
   ]
   // 토벌의 수호자는 도트 그림을 쓴다.
@@ -139,7 +139,7 @@ window.BossArt = (() => {
   const cache = []
   // 같은 이름의 색 정의가 겹치지 않게 그릴 때마다 번호를 붙인다.
   let count = 0
-  function sprite(i) {
+  function fallback(i) {
     if (i >= guardian) return beast(i - guardian)
     const n = ++count
     const e = document.createElement('span')
@@ -155,6 +155,23 @@ window.BossArt = (() => {
       g.replaceWith(outer)
       outer.append(g)
     }
+    return e
+  }
+  function sprite(i) {
+    const e = document.createElement('span')
+    e.className = 'la-beast beast-' + i
+    e.ariaHidden = 'true'
+    e.style.setProperty('--aura', aura[i])
+    const portrait = new Image()
+    portrait.alt = ''
+    portrait.className = 'la-portrait'
+    portrait.onerror = () => {
+      const old = fallback(i)
+      if (i >= guardian) e.classList.add('guardian')
+      e.replaceChildren(...old.childNodes)
+    }
+    portrait.src = 'art/expedition/boss-' + i + '.webp'
+    e.append(portrait)
     return e
   }
   return { sprite, spots, aura }

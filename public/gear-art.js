@@ -150,8 +150,19 @@ window.GearArt = (() => {
     e.ariaHidden = 'true'
     return e
   }
-  const item = (i) => tag('g' + i, () => draw(i), 'equipment relic-art')
-  const part = (k) => tag('p' + k, () => wrap(lumps[k](...parts[k].colors), '-3 -3 106 106'), 'part-art')
+  function relic(id, cls) {
+    const e = document.createElement('span')
+    e.className = cls
+    e.style.backgroundImage = 'url(art/expedition/' + id + '.webp)'
+    e.style.imageRendering = 'auto'
+    e.ariaHidden = 'true'
+    return e
+  }
+  const item = (i) => i >= 0 && i < 58
+    ? relic('gear-' + i, 'equipment relic-art')
+    : tag('g' + i, () => draw(i), 'equipment relic-art')
+  const material = (k) => tag('p' + k, () => wrap(lumps[k](...parts[k].colors), '-3 -3 106 106'), 'part-art')
+  const part = (k) => Raid.trophies.some(([key]) => k === key) ? relic(k, 'part-art') : material(k)
   // 상점에서 파는 물약과 강화석
   const flask = (a, b, mark) => p('M38 8H62V30Q88 42 86 66Q84 94 50 94Q16 94 14 66Q12 42 38 30Z', '#eafaff') + p('M17 58Q34 50 50 58Q66 66 84 57Q90 92 50 92Q10 92 17 58Z', a, 2.6) + p('M34 5H66V17H34Z', '#a8663c') + shine('M25 54Q28 44 37 39', 5) + mark(b)
   const goods = {

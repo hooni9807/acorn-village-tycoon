@@ -32,6 +32,12 @@
   }
   function picture(key, creature = false) {
     const el = node('span', creature ? 'monster' : 'equipment')
+    if (creature && key < bosses.length) {
+      el.style.background = 'center / contain no-repeat url(art/expedition/boss-' + (6 + key) + '.webp)'
+      el.style.imageRendering = 'auto'
+      el.ariaHidden = 'true'
+      return el
+    }
     let cols = creature ? 3 : 4
     el.style.backgroundPosition =
       ((key % cols) * 100) / (cols - 1) +
@@ -49,7 +55,7 @@
     icon.ariaHidden = 'true'
     return icon
   }
-  const itemArt = (i) => (gear[i].crafted ? GearArt.item(i) : gear[i].special ? emblem(gear[i].art) : picture(i))
+  const itemArt = (i) => GearArt.item(i)
   Raid.art = picture
   Raid.gearArt = itemArt
   const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
@@ -57,7 +63,7 @@
     return i < 0 ? '미착용' : gear[i].name + ' +' + R.items[i].level
   }
   const launch = btn($('.quests'), '토벌', open, 'raid-launch')
-  launch.prepend(picture(0))
+  launch.prepend(itemArt(0))
   launch.title = '수호단 본부 열기 (B)'
   let area = 0,
     index = Math.max(0, R.progress.findLastIndex((p) => p.wins) + 1) % 5,

@@ -331,6 +331,8 @@ window.Lair = (() => {
       header(guild ? '협동 토벌' : '보스 원정', link ? '친구 ' + link.live.length + '명과 함께' : '혼자서도, 친구와도 도전해요')
       const page = el(panel, 'div', 'la-page')
       const scene = el(page, 'section', 'la-show')
+      page.classList.add('la-gallery')
+      page.style.setProperty('--aura', BossArt.aura[boss])
       backdrop(scene, boss)
       const beast = BossArt.sprite(boss)
       if (!open) beast.classList.add('shade')
@@ -369,6 +371,23 @@ window.Lair = (() => {
       const words = el(gift, 'span')
       el(words, 'small', '', guild ? '이기면 모두에게' : D.wins[boss] ? '이기면 3개' : '첫 승리 5개')
       el(words, 'b', '', guild ? won2(80 + 40 * (boss - first)) + ' · 보호석' : Raid.trophies[boss][1])
+      if (!guild) {
+        const [key] = Raid.trophies[boss]
+        const rack = el(info, 'div', 'la-forge')
+        gear.forEach((g, i) => {
+          if (!g.recipe?.[key]) return
+          const card = button(rack, '', null, () => {
+            panel.close()
+            window.Armory.show('craft', g.group)
+            const target = document.querySelector('#vault .ar-card[data-made="' + i + '"]')
+            target?.scrollIntoView({ block: 'center' })
+          })
+          card.append(GearArt.item(i))
+          const label = el(card, 'span')
+          el(label, 'small', '', S.raid.items[i] ? '보유 중' : '제작법 보기')
+          el(label, 'b', '', g.name)
+        })
+      }
       const weak = el(info, 'div', 'la-weak')
       const row = el(weak, 'span')
       row.append(badge(b.type))
@@ -1602,6 +1621,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     const at = foeAt(act.limb)
     move(ui.foe, [{ transform: 'none' }, { transform: 'scale(1.07,.93) translateX(10px)' }, { transform: 'none' }], 380)
     if (act.kind === 'phys') {
+      if (!node && act.limb != null) ring(at.x, at.y, 54, BossArt.aura[st.boss])
       await rest(240)
       const dx = (goal.x - at.x) * 0.62,
         dy = (goal.y - at.y) * 0.62
