@@ -24,7 +24,7 @@ screens += [("모험의 길", "Way.show()"), ("스킬트리", "Skill.show()"), (
 cafe = "S.cafe.met=true;S.cafe.acorns=[9,9,9,9];S.cafe.queue=[{who:1,menu:0,look:0},{who:-1,menu:1,look:2}];Cafe.show();"
 screens += [(f"카페 {i}", cafe + f"document.querySelectorAll('.cf-tabs button')[{i}].click()") for i in range(4)] + [("음료 만들기", cafe + "Cafe.start(S.cafe.queue[1])")]
 kit = "Raid.gear.forEach((g,i)=>g.crafted&&Raid.give(S.raid,i));S.raid.potions=5;S.lair.wins.fill(1);"
-screens += [(f"장비 {k}", kit + f"Armory.show('{k}')") for k in ("bag", "craft", "stock")]
+screens += [(f"장비 {k}", kit + f"Armory.show('{k}')") for k in ("bag", "craft", "stock")] + [("장비 뱃지", "Raid.gear.forEach((g,i)=>g.slot==='badge'&&Raid.give(S.raid,i,false));S.raid.materials={};S.gold=9999;Armory.browse('badge')"), ("장비 찾기", kit + "Armory.show('craft');const q=document.querySelector('.ar-search input');q.value='룬';q.oninput()")]
 screens += [("협동 토벌", kit + "S.lair.run=null;Lair.show(6,true)"), ("수호자 전투", kit + "S.lair.run=null;S.gold=99999;S.raid.progress.forEach(p=>p.wins=1);Raid.equip(S.raid,Raid.gear.findIndex(g=>g.crafted&&g.weapon));Lair.duel(4)"), ("보스 원정", kit + "S.lair.run=null;Lair.show(0)"), ("원정 전투", kit + "S.lair.run||(Lair.show(0),document.querySelector('.la-solo').click(),document.querySelector('#lair').close());Lair.show()"),
             ("원정 기술", "Lair.show();document.querySelector('.m-fight').click()"), ("원정 가방", "Lair.show();document.querySelector('.m-bag').click()")]
 screens += [("원정 쉬기", "Lair.show();document.querySelector('#lair .la-exit').click()"), ("재료 찾기", "Finder.ask('gem',{title:'해오름 검',verb:'제작하러',want:{gem:99,ember:3},back:['relic',7]})")]

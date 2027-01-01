@@ -165,14 +165,7 @@ window.Story = (() => {
     document.querySelectorAll('dialog[open]').forEach((d) => d.close())
   }
 
-  // ── 소리: 오르골 가락을 만들어 들려준다. 효과음을 끄면 조용하다 ──
-  const tunes = {
-    calm: [0, 4, 7, 12, 11, 7, 4, 7, 2, 5, 9, 14, 12, 9, 7, 4],
-    joy: [12, 7, 9, 12, 14, 12, 9, 7, 16, 14, 12, 9, 7, 9, 12, 7],
-    dark: [0, 1, 0, 6, 5, 1, 0, -5, 0, 1, 7, 6, 3, 1, 0, -6],
-    hope: [0, 7, 12, 7, 5, 9, 14, 12, 7, 11, 16, 14, 12, 16, 19, 24],
-  }
-  let song, mood, beat
+  // ── 소리: 장면의 분위기를 적어 두면 배경음악이 맞는 곡을 고른다 ──
   function note(freq, at, long, volume, kind) {
     const o = ac.createOscillator(),
       v = ac.createGain()
@@ -185,25 +178,7 @@ window.Story = (() => {
     o.start(at)
     o.stop(at + long + 0.05)
   }
-  function music(name) {
-    if (mood === name) return
-    mood = name
-    beat = 0
-    clearInterval(song)
-    if (!name) return
-    song = setInterval(() => {
-      if (!sound || document.hidden) return
-      try {
-        ac ??= new AudioContext()
-        if (ac.state === 'suspended') return void ac.resume()
-        const tune = tunes[mood],
-          root = mood === 'dark' ? 196 : 392,
-          k = beat++ % 16
-        note(root * 2 ** (tune[k] / 12), ac.currentTime + 0.02, 0.9, 0.045, mood === 'dark' ? 'triangle' : 'sine')
-        if (k % 4 === 0) note((root / 2) * 2 ** (tune[k] / 12), ac.currentTime + 0.02, 1.6, 0.04, 'triangle')
-      } catch {}
-    }, name === 'dark' ? 330 : 290)
-  }
+  const music = (name) => (document.getElementById('movie').dataset.mood = name)
   function rumble() {
     if (!sound) return
     try {

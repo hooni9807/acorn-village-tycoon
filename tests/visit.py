@@ -40,11 +40,13 @@ with sync_playwright() as pw:
     b.wait_for_selector("#visit[open]")
     b.keyboard.press("Escape")
     b.evaluate("document.querySelector('#to-friends').click()")
+    b.click("#friends [data-page=add]")
     b.fill("#friend-code", a.evaluate("Friends.me().code"))
     b.click(".add-pal button")
     a.evaluate("document.querySelector('#to-friends').click()")
     a.locator(".pal.asking .green").click()
     a.wait_for_selector(".pal.online")
+    b.click("#friends [data-page=list]")
     a.click("#friends .grove-close")
     b.wait_for_selector(".pal.online")
 

@@ -167,6 +167,8 @@ window.Finder = (() => {
     supply: () => Raid.room(3),
     store: (page) => window.Store.show(page),
     craft: (i) => window.Armory.show('craft', i),
+    part: (slot, word) => window.Armory.browse(slot, word),
+    stock: () => window.Armory.show('stock'),
     asc: (i,tier) => window.Armory.ascend(i,tier),
     limit: (i) => window.Armory.limitHome(i),
     trail: (i) => window.openTrail(i),
@@ -174,6 +176,24 @@ window.Finder = (() => {
     port: (i) => window.Port.show(i),
     book: (i) => openPage(i),
   }
+  // 돌아갈 화면의 이름과 그 창
+  const vaultArt = '<img src="art/expedition/vault.webp" alt="">'
+  const roofs = {
+    relic: ['제작소', '#raid[data-room="4"]'],
+    gear: ['장비점', '#raid[data-room="1"]'],
+    supply: ['보급소', '#raid[data-room="3"]'],
+    store: ['상점', '#store'],
+    craft: ['장비 창고', '#vault', vaultArt],
+    part: ['장비 창고', '#vault', vaultArt],
+    asc: ['장비 창고', '#vault', vaultArt],
+    stock: ['장비 창고', '#vault', vaultArt],
+    trail: ['탐험', 'none'],
+    decor: ['장식 공방', '#journal'],
+    port: ['항구', '#harbor'],
+    book: ['수첩', 'none'],
+  }
+  const arrow = '<svg class="fd-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5 4 11l6 6M5 11h9a6 6 0 0 1 0 12h-2" transform="translate(0 -2)"/></svg>'
+  const gathered = (want) => Object.keys(want).reduce((n, k) => n + Math.min(held(k), want[k]), 0)
   function valid(h) {
     return !!h && known(h.k) && !!h.want && typeof h.want === 'object' && h.k in h.want && Object.entries(h.want).every(([k, n]) => known(k) && n > 0) && !!homes[h.back?.[0]]
   }
@@ -189,7 +209,9 @@ window.Finder = (() => {
   // 모자란 재료를 얻으러 떠난다. 갈 수 있는 곳이 하나도 없으면 여는 조건을 알려 준다.
   function fetch(k, job, place = best(k)) {
     if (place.shut?.()) return place.refuse()
-    S.hunt = { ...job, want: { ...job.want }, k, at: place.key }
+    // 떠날 때 가진 양을 적어 두었다가, 하나도 모으지 않고 돌아오면 찾기도 거둔다.
+    const start = S.hunt?.title === job.title && Number.isFinite(S.hunt.start) ? S.hunt.start : gathered(job.want)
+    S.hunt = { ...job, want: { ...job.want }, k, at: place.key, start }
     save()
     open = true
     whole = false
@@ -282,6 +304,8 @@ window.Finder = (() => {
     seen = ''
     draw()
   })
+  // 접어 두어도 늘 남는 뒤로 단추
+  const back = button(root, 'fd-back', null, () => home())
   const ring = el(knob, 'span', 'fd-ring')
   const count = el(knob, 'b')
   const card = el(root, 'section', 'fd-card')
@@ -302,6 +326,7 @@ window.Finder = (() => {
       open = false
       seen = ''
       draw()
+      nestle()
     }, time)
   }
   function stop() {
@@ -311,8 +336,8 @@ window.Finder = (() => {
     draw()
   }
   function home() {
-    const { back } = S.hunt
-    if (!lacking(S.hunt.want).length) delete S.hunt
+    const { back, gear, want, start } = S.hunt
+    if (!lacking(want).length || gathered(want) <= start) delete S.hunt
     open = false
     save()
     beep()
@@ -320,6 +345,17 @@ window.Finder = (() => {
     homes[back[0]](back[1],back[2])
     seen = ''
     draw()
+    land(gear)
+  }
+  // 보고 있던 장비를 화면 가운데로 데려와 한 번 반짝인다.
+  function land(gear) {
+    const spot = gear != null && [...document.querySelectorAll('dialog[open]')].at(-1)?.querySelector(`[data-made="${gear}"]`)
+    if (!spot) return
+    spot.scrollIntoView({ block: 'center' })
+    spot.classList.add('fd-land')
+    const first = spot.querySelector('.fd-chip:is(button)') || spot.querySelector('button:enabled')
+    first?.focus({ preventScroll: true })
+    setTimeout(() => spot.classList.remove('fd-land'), 1600)
   }
   function draw(fresh) {
     const h = S.hunt
@@ -348,12 +384,22 @@ window.Finder = (() => {
     knob.ariaLabel = name(h.k) + ' ' + own + ' / ' + need + ' · ' + (open ? '접기' : '펼치기')
     knob.ariaExpanded = String(open)
     card.hidden = !open
+    const [roof, , pic] = roofs[h.back[0]]
+    back.innerHTML = arrow + (pic || '')
+    el(back, 'span', '', roof)
+    back.title = back.ariaLabel = roof + '로 돌아가기'.replace(/^로/, last(roof) && last(roof) !== 8 ? '으로' : '로')
+    back.classList.toggle('full', !rest.length)
     const held2 = card.contains(document.activeElement)
     card.replaceChildren()
     if (!open) return
     const place = places[h.at]
-    el(card, 'small', '', !rest.length ? h.title + ' · 준비 완료' : fresh && place ? place.name + '에 도착했어요' : h.title + ' 재료 찾는 중')
-    el(card, 'strong', '', !rest.length ? '재료를 모두 모았어요!' : full ? object(name(h.k)) + ' 다 모았어요!' : name(h.k) + ' ' + comma(need - own) + (h.k === 'coin' ? '골드' : '개') + ' 더')
+    const top = el(card, 'div', 'fd-top')
+    const way = button(top, 'fd-back', null, home)
+    way.innerHTML = back.innerHTML
+    way.ariaLabel = back.ariaLabel
+    const said = el(top, 'div')
+    el(said, 'small', '', !rest.length ? h.title + ' · 준비 완료' : fresh && place ? place.name + '에 도착했어요' : h.title + ' 재료 찾는 중')
+    el(said, 'strong', '', !rest.length ? '재료를 모두 모았어요!' : full ? object(name(h.k)) + ' 다 모았어요!' : name(h.k) + ' ' + comma(need - own) + (h.k === 'coin' ? '골드' : '개') + ' 더')
     const list = Object.keys(h.want)
     if (list.length > 1) {
       const row = el(card, 'div', 'fd-list')
@@ -374,12 +420,12 @@ window.Finder = (() => {
       if (full) button(acts, 'green', '다음 · ' + name(rest[0]), () => fetch(rest[0], h))
       else if (sources(h.k).length > 1) button(acts, 'green', '다른 곳 보기', () => ask(h.k, h))
       else button(acts, 'green', '다시 가기', () => fetch(h.k, h))
-      button(acts, '', '돌아가기', home)
     }
     const foot = el(card, 'div', 'fd-foot')
     button(foot, 'fd-stop', '접어 두기', () => {
       open = false
       draw()
+      nestle()
       knob.focus({ preventScroll: true })
     })
     button(foot, 'fd-stop', '그만 찾기', stop)
@@ -396,9 +442,10 @@ window.Finder = (() => {
     for (const d of document.querySelectorAll('dialog[open]')) if (!stack.includes(d)) stack.push(d)
     const top = stack.at(-1) || document.body
     // 만들 곳에 돌아와 있으면 화면이 이미 재료를 보여 주므로 숨긴다.
-    root.classList.toggle('home', !!top.matches({ relic: '#raid[data-room="4"]', gear: '#raid[data-room="1"]', supply: '#raid[data-room="3"]', craft: '#vault', decor: '#journal' }[S.hunt.back[0]] || 'none'))
+    root.classList.toggle('home', !!top.matches(roofs[S.hunt.back[0]]?.[1] || 'none'))
     if (root.parentNode === top) return
     top.append(root)
+    if (!chosen) requestAnimationFrame(nestle)
     inside.disconnect()
     inside.observe(top, { childList: true })
     if (root.showPopover && !root.matches(':popover-open')) root.showPopover()
@@ -406,16 +453,25 @@ window.Finder = (() => {
   new MutationObserver(seat).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
 
   // 버튼을 가리면 끌어서 옮길 수 있고, 놓으면 가까운 가장자리에 붙는다.
-  let edge = { right: false, y: 0.8 }
+  let edge = { right: false, y: 0.8 },
+    chosen = false // 직접 끌어 놓은 자리가 있으면 그대로 따른다.
   try {
     const old = JSON.parse(localStorage.getItem('acorn-hunt-spot'))
-    if (old && Number.isFinite(old.y)) edge = { right: !!old.right, y: Math.max(0, Math.min(1, old.y)) }
+    if (old && Number.isFinite(old.y)) (chosen = true), edge = { right: !!old.right, y: Math.max(0, Math.min(1, old.y)) }
   } catch {}
   function settle() {
     root.classList.toggle('right', edge.right)
     root.style.setProperty('--y', edge.y)
   }
   settle()
+  // 새 화면이 열리면 버튼을 가리지 않는 가장자리에 앉는다.
+  function nestle() {
+    if (!S.hunt || chosen || !root.isConnected) return
+    const [right, y] = window.Perch.edge(66 + (back.offsetWidth || 130), 70, root)
+    edge = { right, y: Math.max(0, Math.min(1, (y - 40) / Math.max(1, innerHeight - 80))) }
+    settle()
+  }
+  addEventListener('resize', nestle)
   let from
   knob.onpointerdown = (e) => {
     dragged = false
@@ -428,18 +484,21 @@ window.Finder = (() => {
       dy = e.clientY - from.y
     if (!dragged && Math.hypot(dx, dy) < 8) return
     dragged = true
+    root.classList.add('moving')
     knob.style.translate = `${dx}px ${dy}px`
   }
   knob.onpointerup = knob.onpointercancel = (e) => {
     if (dragged && from) {
       const middle = from.box.y + from.box.height / 2 + e.clientY - from.y
       edge = { right: e.clientX > innerWidth / 2, y: Math.max(0, Math.min(1, (middle - 40) / Math.max(1, innerHeight - 80))) }
+      chosen = true
       settle()
       try {
         localStorage.setItem('acorn-hunt-spot', JSON.stringify(edge))
       } catch {}
     }
     knob.style.translate = ''
+    root.classList.remove('moving')
     from = null
   }
 

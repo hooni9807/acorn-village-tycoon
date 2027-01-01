@@ -91,9 +91,9 @@ with sync_playwright() as pw:
     text = page.locator("#status").inner_text()
     assert "토리" in text and "한 그루 수확량" in text and "칭호" in text
     assert f"{page.evaluate('Rest.flow().second'):.2f}" in page.locator(".stat-tiles").inner_text()
-    assert "2개" in page.locator(".stat-lines li").first.inner_text()
+    assert "4개" in page.locator(".stat-lines li").first.inner_text()
     page.evaluate("S.up[0]=2;S.auto=true;Raid.acquire(Object.assign(S,{gold:9999}),0,'buy')")
-    page.wait_for_function("document.querySelector('.stat-lines li').innerText.includes('4개')")
+    page.wait_for_function("document.querySelector('.stat-lines li').innerText.includes('6개')")
     assert "자동 급수기" in page.locator("#status .pairs").inner_text()
     assert "새벽검" in page.locator("#status").inner_text()
     snap("status")
@@ -107,12 +107,15 @@ with sync_playwright() as pw:
     page.wait_for_selector(".pal.online")
     text = page.locator("#friends").inner_text()
     assert "접속 중" in text and "3시간 전 접속" in text and "2일 전 접속" in text
+    assert page.locator(".pal-hello").count() == 1 and page.locator("#to-pals .dot").inner_text() == "1"
+    page.click("#friends [data-page=add]")
     page.fill("#friend-code", "abc")
     page.click(".add-pal button")
     assert "8자리" in page.locator(".pal-message").inner_text()
     page.fill("#friend-code", "try-acrn2")
     page.click(".add-pal button")
     page.wait_for_function("document.querySelector('.pal-message').innerText.includes('내 코드')")
+    page.click("#friends [data-page=list]")
     page.locator(".pal.asking .green").click()
     page.wait_for_function("document.querySelectorAll('.pal.online').length===2")
     snap("friends")

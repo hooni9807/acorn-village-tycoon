@@ -60,6 +60,9 @@ main footer button canvas {
   background: #1d4a2f;
   animation: journey-open 0.28s ease-out;
 }
+body.traveling > main {
+  visibility: hidden;
+}
 .journey.leaving {
   pointer-events: none;
   animation: journey-close 0.26s ease-in forwards;
@@ -419,6 +422,7 @@ main footer button canvas {
   left: 0;
   bottom: 0;
   height: 100%;
+  will-change: transform;
   animation: stream var(--time) cubic-bezier(0.45, 0.05, 0.4, 1) both;
 }
 @keyframes stream {
@@ -432,7 +436,18 @@ main footer button canvas {
   left: calc(var(--w) * var(--x));
   width: calc(var(--house) * var(--size));
   translate: -50%;
-  filter: drop-shadow(0 6px 2px #2f4d1b55);
+}
+/* 그림자는 필터 대신 발밑에 타원으로 깐다. */
+.trip-strip.land .trip-item::before {
+  content: '';
+  position: absolute;
+  inset: auto 8% -3%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #2f4d1b77, transparent);
+}
+.trip-item > * {
+  position: relative;
 }
 .trip-item > * {
   display: block;
@@ -449,7 +464,6 @@ main footer button canvas {
 }
 .trip-strip.far {
   --speed: 0.42;
-  filter: brightness(0.94) saturate(0.75);
   opacity: 0.92;
 }
 .trip-strip.far .trip-item {
@@ -460,7 +474,6 @@ main footer button canvas {
 }
 .trip-strip.near .trip-item {
   bottom: calc(var(--house) * -0.92);
-  filter: brightness(0.62) blur(1.5px);
 }
 .trip-party {
   position: absolute;
@@ -480,9 +493,16 @@ main footer button canvas {
   display: block;
   width: 100%;
 }
-.trip-party .me,
-.trip-party .friend {
-  filter: drop-shadow(0 6px 2px #3a271455);
+.trip-party :is(.me, .friend)::before {
+  content: '';
+  position: absolute;
+  inset: auto 14% -2%;
+  height: 11%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #3a271488, transparent);
+}
+.trip-party .actor {
+  position: relative;
 }
 .trip-party .friend {
   width: 76%;
@@ -592,9 +612,9 @@ main footer button canvas {
     display: none;
   }
   main #buff {
-    right: auto;
-    left: var(--edge);
-    top: calc(24dvh + 104px);
+    right: var(--edge);
+    left: auto;
+    top: calc(24dvh + 114px);
     font-size: 16px;
     padding: 2px 8px 4px;
   }

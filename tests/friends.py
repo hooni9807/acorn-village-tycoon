@@ -19,16 +19,22 @@ with sync_playwright() as pw:
         page.wait_for_selector("#google:enabled")
         login(page, f"{name}-{tag}@example.test")
         page.evaluate("arrival=now()+6e6")
-        road(page, "#to-friends")
+        page.click("#to-pals")
+        page.click("#friends [data-page=add]")
         page.wait_for_selector(".code-line output")
         return page
 
-    code = lambda p: p.locator(".code-line output").inner_text().replace(" ", "")
+    code = lambda p: p.evaluate("Friends.me().code")
 
     def message(p, text):
         p.wait_for_function("t=>document.querySelector('.pal-message')?.innerText.includes(t)", arg=text)
 
+    def tab(p, name):
+        p.click(f"#friends [data-page={name}]")
+
     def ask(p, value):
+        if not p.locator("#friend-code").count():
+            tab(p, "add")
         p.fill("#friend-code", value)
         p.click(".add-pal button")
 
@@ -47,6 +53,7 @@ with sync_playwright() as pw:
     ask(a, code(b).lower())
     message(a, "요청을 보냈어요")
     a.wait_for_selector(".pal.waiting")
+    tab(a, "list")
     assert not a.locator(".pal.online, .pal.away").count()
 
     # 친구 창을 닫아 둔 사이에 온 요청도 알려 주고, 창을 열면 수락 버튼이 바로 보인다.
@@ -56,8 +63,8 @@ with sync_playwright() as pw:
     c.wait_for_function("Friends.me()")
     c.wait_for_timeout(1000)
     ask(a, c.evaluate("Friends.me().code"))
-    c.wait_for_function("document.querySelector('#to-friends .dot').textContent==='1'")
-    road(c, "#to-friends")
+    c.wait_for_function("['#to-friends .dot','#to-pals .dot:not(.calm)'].every(q=>document.querySelector(q)?.textContent==='1')")
+    c.click("#to-pals")
     assert c.locator(".pal.asking").count() == 1
     assert c.locator(".pal.asking .green").inner_text() == "수락"
     c.locator(".pal.asking button").nth(1).click()
@@ -65,22 +72,29 @@ with sync_playwright() as pw:
 
     # 거절한 요청은 양쪽에서 사라지고 다시 요청할 수 있다. 쓰던 글자는 갱신 중에도 남는다.
     b.fill("#friend-code", "ABC")
-    b.wait_for_selector(".pal.asking")
-    assert "숲속토리" in b.locator(".pal.asking").inner_text()
+    b.wait_for_selector(".pal-tabs .dot")
     assert b.input_value("#friend-code") == "ABC"
+    tab(b, "list")
+    assert "숲속토리" in b.locator(".pal.asking").inner_text()
     b.locator(".pal.asking button").nth(1).click()
+    tab(a, "add")
     a.wait_for_function("!document.querySelector('.pal.waiting')")
     ask(a, code(b))
     b.locator(".pal.asking .green").click()
     for p in (a, b):
+        tab(p, "list")
         p.wait_for_selector(".pal.online .pal-status")
+        assert p.locator(".pal-hello").count() == 1 and "접속 중 1명" in p.locator(".pal-live").inner_text()
         assert p.locator(".pal.online .pal-status").inner_text() == "접속 중"
     assert not a.locator(".pal.waiting").count() and not b.locator(".pal.asking").count()
     # 서로 요청하면 수락 없이 바로 친구가 된다.
-    ask(c, code(a))
+    mine = a.evaluate("Friends.me().code")
+    ask(c, mine)
     a.wait_for_selector(".pal.asking")
-    ask(a, code(c))
+    ask(a, c.evaluate("Friends.me().code"))
     message(a, "바로 친구")
+    tab(a, "list")
+    tab(c, "list")
     c.wait_for_selector(".pal.online")
     print("코드 등록, 거절과 재요청, 수락, 맞요청 확인")
 

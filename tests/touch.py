@@ -34,9 +34,11 @@ def names(sheet, bare):
                 found |= set(re.findall(r"\.([a-zA-Z][\w-]*)", part))
     return found
 
-own = {"roads.css", "realm.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css", "armory.css", "lair.css", "skirmish.css", "finder.css", "store.css"}
+own = {"roads.css", "realm.css", "way.css", "skill.css", "visit.css", "cafe.css", "minimap.css", "armory.css", "lair.css", "skirmish.css", "finder.css", "store.css", "set-wings.css", "ascension.css", "world.css"}
 others = set().union(*(names(s, False) for s in css if s not in own))
-clash = set().union(*(names(s, True) for s in own)) & others
+# 초월 장비와 월드 보스는 여러 화면이 함께 쓰는 이름이다.
+shared = {"set-aura", "grade-4", "asc-room", "wb-pages"}
+clash = (set().union(*(names(s, True) for s in own)) & others) - shared
 assert not clash, clash
 print("움직임과 화면 이름이 겹치지 않는 것 확인")
 

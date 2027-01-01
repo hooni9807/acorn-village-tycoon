@@ -546,6 +546,9 @@
   overflow: hidden auto;
   scroll-snap-align: start;
   scroll-snap-stop: always;
+  /* 보이지 않는 장은 계산과 그리기를 건너뛴다. */
+  content-visibility: auto;
+  contain-intrinsic-size: 100%;
   background: linear-gradient(var(--sky, #e9f7c5), var(--soil, #c4e08f));
 }
 .mm-page:first-child {

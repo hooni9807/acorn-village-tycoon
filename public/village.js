@@ -424,7 +424,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) anim
 rebuild()
 render()
 save()
+// 주민은 250ms마다 다음 자리를 받고 그 사이는 전환 효과로 부드럽게 걷는다.
 setInterval(() => {
-  if (!document.hidden && !Paint.still.matches && !document.querySelector('dialog[open]')) animateTown(true)
-}, 60)
+  if (!document.hidden && !Paint.still.matches && !window.Pace?.modal() && !window.Pace?.traveling()) animateTown(true)
+}, 250)
 setInterval(operate, 500)

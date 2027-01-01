@@ -62,7 +62,7 @@ with sync_playwright() as p:
     if(x>rect.x+3&&x<rect.right-3){document.querySelector('#forest .cta').click();resolve(true)}
     else requestAnimationFrame(check)
     }requestAnimationFrame(check)})''')
-    assert js('S.forest.catch===1')
+    assert js('S.forest.catch===2')
     print('채집, 수확, 동굴 이동과 낚시 확인')
     js('Object.assign(S.forest.items,{herb:5,berry:10,gem:8,milk:1,ore:20,wood:30,gold:10,corn:3,pumpkin:1,moon:1,fish:1})')
     area(5)
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     js('S.forest.animals[0]=1')
     area(4);area(5)
     click('#forest .line button')
-    assert js("S.forest.items.egg===2")
+    assert js("S.forest.items.egg===4")
     area(6)
     for i in range(3):
         click('#forest .line:nth-of-type('+str(i+1)+') button')

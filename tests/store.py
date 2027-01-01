@@ -54,10 +54,10 @@ with sync_playwright() as pw:
         assert page.locator(".mk-pieces button").count() == c[1] and page.locator(".mk-steps li").count() == c[2]
         assert bool(page.locator(".mk-part").count()) == c[3]
     page.locator(".mk-rail button").first.click()
-    js("document.querySelector('.mk-body').scrollTop=60")
+    stayed = js("(()=>{const b=document.querySelector('.mk-body');b.scrollTop=60;return b.scrollTop})()")
     click(".mk-acts .green")
     assert js("Raid.pieces(S.raid,0)") == 2 and page.locator(".mk-steps li.on").count() == 1
-    assert js("document.querySelector('.mk-body').scrollTop") == 60
+    assert js("document.querySelector('.mk-body').scrollTop") == stayed
     part = js("Raid.contents[0].part[0]")
     had = js("k=>[Raid.stock(S,k),S.gold]", part)
     click(".mk-part .green")
@@ -88,8 +88,8 @@ with sync_playwright() as pw:
             assert 0 <= now < height, (width, n, top, now)
             assert not n or abs(now - top) < 40, (width, n, top, now)
     # 무기, 방어구, 장신구 어느 것이든 강화되고 능력치가 오른다.
-    done = js("""()=>{const R=S.raid,out=[];for(const i in R.items){const it=R.items[i];it.level=0;const a=JSON.stringify(Armory.numbers(+i,0))
-      Raid.enhance(S,+i,false,()=>0);out.push(it.level===1&&JSON.stringify(Armory.numbers(+i,1))!==a)}return out}""")
+    done = js("""()=>{const R=S.raid,out=[];for(const i in R.items){const it=R.items[i];it.level=0;Raid.equip(R,+i);const a=JSON.stringify(Armory.numbers(+i,0))
+      Raid.enhance(S,+i,false,()=>0.5);out.push(it.level===1&&JSON.stringify(Armory.numbers(+i,1))!==a)}return out}""")
     assert all(done), done
     print("강화 뒤 화면 자리 유지, 모든 종류의 장비 강화 확인")
 

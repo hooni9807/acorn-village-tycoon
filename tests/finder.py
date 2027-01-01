@@ -38,9 +38,10 @@ with sync_playwright() as pw:
     page.locator(row).first.click()
     wait("#party[open]")
     assert js("S.hunt.k==='ember'&&S.hunt.at==='crystal'")
-    click("#hunt .fd-acts button:last-child")
+    click("#hunt .fd-card .fd-back")
     wait("#raid[open]")
-    assert js("!!document.querySelector('.recipe-supplies')&&!document.querySelector('#hunt').offsetWidth")
+    # 하나도 모으지 않고 돌아오면 찾기도 끝난다.
+    assert js("!!document.querySelector('.recipe-supplies')&&!S.hunt&&!document.querySelector('#hunt')")
     page.locator(row).last.click()
     wait("#finder[open]")
     click("#finder [data-place='raid']")
@@ -115,6 +116,45 @@ with sync_playwright() as pw:
     js("Actors.dress();document.querySelector('.cast-shut button').click()")
     click("#wardrobe .unlock .fd-visit")
     assert js("!document.querySelector('#wardrobe').open")
+    # 잘못 눌러 떠나도 접힌 표시 옆의 뒤로 단추로 보던 장비에 돌아온다.
+    js(shut + ";Finder.stop();S.raid.items={};S.raid.wear={};S.raid.weapon=S.raid.armor=-1;S.raid.materials={};S.forest.items.egg=0;Armory.browse('badge')")
+    sun = js("Raid.gear.findIndex(g=>g.name==='햇살 뱃지')")
+    page.locator(f"[data-made='{sun}'] .fd-chip[data-item='egg']").click()
+    click("#finder .best")
+    wait("#forest[open]")
+    page.locator("#hunt .fd-stop").first.click()
+    assert page.locator("#hunt > .fd-back").inner_text() == "장비 창고"
+    click("#hunt > .fd-back")
+    wait("#vault[open]")
+    assert js("i=>{const e=document.querySelector(`[data-made='${i}']`),r=e.getBoundingClientRect();return !S.hunt&&document.querySelector('[data-lane=badge]').ariaPressed==='true'&&e.classList.contains('fd-land')&&r.top>=0&&r.bottom<=innerHeight&&e.contains(document.activeElement)}", sun)
+    # 찾던 말과 재료 탭도 그대로 돌아오고, 모은 것이 있으면 찾기가 이어진다.
+    page.fill(".ar-search input", "풍요")
+    page.locator(f"[data-made='{sun}'] .fd-chip[data-item='egg']").click()
+    click("#finder .best")
+    js("S.forest.items.egg=1;Finder.tick()")
+    click("#hunt .fd-card .fd-back")
+    wait("#vault[open]")
+    assert page.input_value(".ar-search input") == "풍요" and js("S.hunt?.k") == "egg"
+    js("Finder.stop();" + shut + ";S.raid.weapon=-1;Armory.show('stock')")
+    page.locator("#vault [data-part='heart'] + .ar-leave").click()
+    wait("#lair[open]")
+    page.locator("#hunt .fd-back:visible").click()
+    wait("#vault[open]")
+    assert js("document.querySelector('.ar-tabs [aria-pressed=true]').innerText") == "재료"
+    # 접힌 단추는 창의 버튼을 가리지 않는 자리에 앉는다.
+    js("localStorage.removeItem('acorn-hunt-spot');save()")
+    page.wait_for_timeout(600)
+    page.reload()
+    ready(page)
+    for w, h in [(360, 640), (390, 844), (844, 390), (1366, 768)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        for k in ("egg", "wheat", "fish", "ore", "wood", "syrup"):
+            js("k=>{" + shut + ";Finder.fetch(k,{title:'햇살 뱃지',verb:'제작하러',want:{[k]:99},back:['part','badge'],gear:23});document.querySelector('#hunt .fd-stop').click()}", k)
+            page.wait_for_timeout(120)
+            hit = js('''()=>{const root=[...document.querySelectorAll('dialog[open]')].at(-1)||document.querySelector('main'),mine=[...document.querySelectorAll('#hunt > button')].map(e=>e.getBoundingClientRect())
+              if(mine.some(r=>!r.width||r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight))return ['화면 밖']
+              return [...root.querySelectorAll('button')].filter(e=>!e.closest('#hunt')&&e.checkVisibility({visibilityProperty:true})).filter(e=>{const r=e.getBoundingClientRect();return r.width&&mine.some(t=>r.left<t.right&&r.right>t.left&&r.top<t.bottom&&r.bottom>t.top)}).map(e=>e.innerText||e.id)}''')
+            assert not hit, (w, k, hit)
     # 모든 목적지에 오류 없이 도착한다.
     for key in js("Object.keys(Finder.places)"):
         js("k=>Finder.visit(k)", key)
@@ -129,4 +169,4 @@ with sync_playwright() as pw:
           return r.x>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&b.contains(e)})"""), (w, h)
     assert not errors, errors
     browser.close()
-print("재료마다 얻는 곳, 잠긴 길 안내, 바로 이동, 진행 표시, 돌아가기, 다른 화면의 바로가기 확인")
+print("재료마다 얻는 곳, 잠긴 길 안내, 바로 이동, 진행 표시, 보던 장비로 돌아가기, 다른 화면의 바로가기 확인")

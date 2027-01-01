@@ -310,6 +310,7 @@ window.Awards = (() => {
     toast.textContent = queue.shift()
     toast.hidePopover()
     toast.showPopover()
+    Perch.place(toast)
     setTimeout(() => {
       toast.hidePopover()
       showing = false
