@@ -206,3 +206,13 @@ public/art/skills/<장비 번호>.webp는 [PixelFX](https://github.com/patch-gg/
 ## 강화 광채
 
 장비별 광채는 gear-light.js의 SVG와 CSS로 그린다. 강화 성공 순간의 art/skills/forge-burst.png는 [PixelFX](https://github.com/patch-gg/pixelfx)의 pickups/collect-burst를 24fps로 내보냈다. 라이선스는 같은 폴더의 LICENSE.txt에 있다.
+
+## 장비 창고 일러스트
+
+public/art/expedition/ — leaf, pearl, sap, core, wheat, syrup, coral, ribbon, rune, star, frost, steam, vault, anvil, satchel, coins (.webp)
+
+A professional game asset atlas, exactly FOUR columns and FOUR rows in a square, 16 individual inventory icons, each centered in its own equally sized square. TRUE TRANSPARENT ALPHA around each object. No backdrop, no frames, no ground, no UI text, no boxes except the specified chest, no numbers, no floating particles. Clean generous clear space 12% on all four sides of every cell. Premium hand painted high-end Korean fantasy roleplaying game item art for a cozy acorn village, bold chunky cel-shaded dark aubergine ink contours, warm honey gold filigree, luminous saturated jewel facets, bright white polished edge highlights and strong silhouette readable when very small. Each a single distinct iconic object. EXACT row-major order:
+Row 1: single magical GOLD oak leaf with emerald veins; one iridescent pearl nestled in an open aqua shell; big translucent emerald sap droplet enclosing a tiny glowing leaf; rugged dark bronze geode rock split open with a cluster of bright cyan crystal shards.
+Row 2: small tied sheaf of golden wheat; miniature round glass bottle of amber acorn syrup with acorn stopper; bright pink branching coral with starfish; gorgeous red festival ribbon bow with gold trim.
+Row 3: dark slate rune tablet with cyan carved spiral glyph; gold four point celestial star crystal with violet center; exquisite six point blue snowflake crystal; smooth stacked jade hot spring pebbles with three curling wisps of pastel steam.
+Row 4: closed treasure chest with gold oak leaf trim and glowing aqua acorn lock; small angled artisan hammer with gold trim and blue gem on steel anvil; warm leather satchel with acorn clasp; cluster of shining gold acorn coins.

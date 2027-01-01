@@ -913,3 +913,172 @@ main #to-vault {
   font: bold 20px/1 system-ui;
 }
 .ar-doll .ar-turn:is(:hover,:focus-visible) { background: #654486; }
+
+/* 장비 창고와 제작대 */
+main #to-vault img { width:32px; height:30px; object-fit:contain; }
+#vault {
+  --night:#28223e;
+  --bronze:#c59656;
+  --parchment:#faf1df;
+  color:#382736;
+  border:2px solid #d5aa69;
+  border-radius:23px;
+  background:var(--parchment);
+  box-shadow:0 0 0 4px #322032,0 22px 60px #100c1c80;
+}
+#vault::backdrop { background:#110d21b8; backdrop-filter:blur(4px); }
+#vault .ar-head {
+  background:radial-gradient(ellipse at 8% 0%,#61416e 0%,transparent 65%),linear-gradient(155deg,#392b50,#201b35);
+  border-bottom:1px solid #d3ac70;
+  padding:12px 16px;
+}
+.ar-mark img { width:52px; display:block; filter:drop-shadow(0 3px 3px #160c24aa); }
+#vault .ar-head h2 { color:#fff3ce; font-size:25px; margin-bottom:3px; }
+#vault .ar-head .ar-purse { color:#ecdbcd; font-size:15px; white-space:normal; word-break:keep-all; line-height:1.25; }
+#vault .ar-head .grove-close {
+  display:grid; place-items:center; flex:none; width:40px; height:40px;
+  min-width:0; padding:0; color:#fce9c2; font:26px/1 system-ui;
+  border:1px solid #ffffff38; border-radius:14px; background:#ffffff0e; box-shadow:none;
+}
+#vault .ar-tabs {
+  padding:4px; gap:4px; border-radius:15px; background:#140f248c; box-shadow:inset 0 1px 3px #130c24a6;
+}
+#vault .ar-tabs button {
+  display:flex; min-width:0; min-height:40px; padding:5px 11px; gap:6px; align-items:center;
+  justify-content:center; border:1px solid transparent; border-radius:11px;
+  font-size:18px; background:transparent; box-shadow:none; color:#e9dbf3; white-space:nowrap;
+}
+.ar-tabs img { width:26px; height:26px; object-fit:contain; }
+#vault .ar-tabs [aria-pressed=true] {
+  background:linear-gradient(#ffedba,#f6c26e); color:#442339;
+  border-color:#ffedb5; box-shadow:0 2px 6px #130b21a6,inset 0 -2px #b56b353b;
+}
+#vault .ar-new {
+  top:-4px; right:-2px; width:16px; height:16px; font:700 11px/1 system-ui; border:1px solid #ffedbc;
+  background:#e34340; box-shadow:0 1px 3px #4e122873;
+}
+#vault .ar-mirror {
+  background:radial-gradient(ellipse at top,#49385c,transparent 75%),var(--night);
+  border-color:#b88b55;
+}
+#vault .ar-stats { gap:6px; }
+#vault .ar-stats div { background:#ffffff0d; border:1px solid #ffffff21; border-radius:10px; }
+#vault .ar-stats dt { font-size:15px; color:#d8c6df; }
+#vault .ar-stats dd { font-size:21px; color:#fff1ce; }
+#vault .ar-bonus { font-size:16px; line-height:1.45; color:#ffdd9e; }
+#vault .ar-sets .on { border:1px solid #c69b58; color:#ffe29c; background:#60452f; }
+.ar-peek { display:none; }
+#vault .ar-page { background:linear-gradient(#f7e8cc,#fbf4e6 285px); }
+.ar-section-title, .ar-step-label {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  font-size:20px; line-height:1.15;
+}
+.ar-section-title b { display:flex; align-items:center; gap:7px; }
+.ar-section-title b::before {
+  content:''; width:8px; height:8px; background:#a26438;
+  transform:rotate(45deg); box-shadow:inset 0 0 0 2px #edb966;
+}
+.ar-section-title small { font-size:15px; color:#734c39; }
+.ar-jump {
+  max-width:65%; min-height:36px; padding:3px 8px; font:inherit; font-size:16px;
+  border-radius:10px; border:1px solid #d7b585; color:#583843; background:#fff9eb;
+}
+#vault .ar-places {
+  position:relative; margin-block:0 5px; padding-block:10px 12px;
+  scroll-snap-type:x proximity; scrollbar-color:#bd9864 transparent;
+}
+#vault .ar-places button {
+  scroll-snap-align:center; width:94px; min-width:0; padding:7px 2px 8px; gap:4px;
+  color:#503243; background:radial-gradient(circle at 50% 23%,color-mix(in srgb,var(--tone) 21%,white),#fffaf0 62%);
+  border:1px solid #dabd94; border-radius:15px; box-shadow:0 3px 0 #cfae803f;
+}
+#vault .ar-places button:last-child { width:120px; }
+#vault .ar-places button .part-art,#vault .ar-places button .equipment {
+  width:43px; height:43px; filter:drop-shadow(0 2px 2px #66251642);
+}
+#vault .ar-places span { font-size:17px; }
+#vault .ar-places small { font-size:14px; color:#805c4b; }
+#vault .ar-places .complete small { color:#257854; }
+#vault .ar-places [aria-pressed=true] {
+  background:radial-gradient(ellipse at 50% 18%,color-mix(in srgb,var(--tone) 48%,#463355),#30223f 76%);
+  color:#fff8df; border-color:#fff2b6; outline:2px solid #bc843d; box-shadow:0 4px 9px #64271940;
+}
+#vault .ar-places [aria-pressed=true] small { color:#ffda8d; }
+#vault .ar-origin {
+  position:relative; padding:14px; display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  gap:12px; color:#fff9e8; border:1px solid #a67546;
+  background:radial-gradient(circle at 10% 50%,color-mix(in srgb,var(--tone) 40%,#34263e),transparent 50%),linear-gradient(135deg,#46304b,#252039);
+}
+#vault .ar-origin > .part-art { width:74px; height:74px; filter:drop-shadow(0 5px 4px #1209198c); }
+#vault .ar-origin > div { gap:4px; }
+#vault .ar-origin b { color:#fff6dc; font-size:23px; word-break:keep-all; }
+.ar-source { font-size:15px; color:#ead8eb; }
+#vault .ar-origin small { font-size:16px; color:#ece4f4; line-height:1.3; }
+#vault .ar-held { color:#ffdb87; font-size:16px; }
+#vault .ar-go {
+  min-width:58px; min-height:42px; padding:5px 10px; border:1px solid #fff0c4;
+  border-radius:12px; font-size:17px; color:#4a2931; background:linear-gradient(#ffe8ae,#efb85d);
+  box-shadow:0 3px 0 #9d6234;
+}
+.ar-step-label, #vault .ar-steps {
+  background:#fffbf1; border:1px solid #dcc39b; border-top:0;
+}
+.ar-step-label { padding:12px 14px 6px; font-size:17px; border-bottom:0; }
+.ar-step-label span { color:#805437; font-size:15px; }
+#vault .ar-steps { padding:3px 14px 13px; margin-bottom:18px; gap:7px; font-size:16px; color:#755847; }
+#vault .ar-steps li { align-items:baseline; line-height:1.3; word-break:keep-all; }
+#vault .ar-steps b {
+  width:auto; min-width:39px; text-align:center; background:#f2e7d4; border-radius:7px; font-size:14px; padding:3px 6px;
+}
+#vault .ar-steps .on b { color:#166547; background:#daf1dc; }
+#vault .ar-steps .on:after { font-size:14px; }
+#vault .ar-card { border:1px solid #dcc49d; border-left:4px solid var(--rank); background:#fffdf7; box-shadow:0 3px 7px #5d341610; }
+#vault .ar-card.have { background:linear-gradient(100deg,var(--soft),#fffcf4 60%); }
+#vault button:focus-visible, #vault select:focus-visible { outline:3px solid #db8b39; outline-offset:2px; }
+@media(max-width:860px){
+  #vault .ar-mirror:has(.ar-peek) {
+    display:flex; flex-direction:column; padding:8px 12px; border-bottom:1px solid #c69758;
+  }
+  #vault .ar-peek {
+    display:flex; order:2; width:100%; min-height:32px; align-items:center; justify-content:center;
+    background:transparent; border:none; padding:4px; color:#ffdfa2; font-size:15px; box-shadow:none;
+  }
+  .ar-peek::after { content:'착용 장비와 추가 효과  ⌄'; }
+  .expanded .ar-peek::after { content:'접기  ⌃'; }
+  .ar-mirror:has(.ar-peek):not(.expanded) :is(.ar-stage,.ar-bonus,.ar-sets) { display:none; }
+  #vault .ar-mirror:has(.ar-peek):not(.expanded) .ar-stats { margin:0; }
+}
+@media(max-width:680px){
+  #vault .ar-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; padding:10px 12px; gap:9px; }
+  .ar-mark img { width:42px; }
+  #vault .ar-head h2 { font-size:23px; }
+  #vault .ar-head .ar-purse { font-size:14px; }
+  #vault .ar-tabs { display:grid; grid-area:2 / 1 / 3 / 4; grid-template-columns:repeat(3,1fr); margin:0; }
+  #vault .ar-tabs button { padding:4px; font-size:17px; }
+  #vault .ar-places button { width:82px; }
+  #vault .ar-origin { padding:12px 10px; gap:8px; }
+  #vault .ar-origin > .part-art { width:54px; height:54px; }
+  #vault .ar-origin b { font-size:21px; }
+  #vault .ar-origin small { font-size:15px; }
+  #vault .ar-trophies { grid-template-columns:repeat(2,23px); }
+  #vault .ar-trophies .part-art { width:23px; height:23px; }
+  #vault .ar-stats div { gap:4px; flex-wrap:wrap; }
+  #vault .ar-stats dd { font-size:18px; }
+  #vault .ar-stats dt { font-size:14px; }
+  main #to-vault img { width:26px; height:25px; }
+}
+@media(max-width:380px){
+  #vault .ar-origin { grid-template-columns:50px minmax(0,1fr); }
+  #vault .ar-go { grid-area:1 / 1; margin-top:57px; padding:3px; min-height:34px; min-width:48px; }
+  #vault .ar-origin > :is(.part-art,.ar-trophies) { grid-area:1 / 1; margin-bottom:42px; }
+  #vault .ar-origin > div { grid-area:1 / 2; }
+  #vault .ar-tabs img { width:21px; height:21px; }
+  #vault .ar-mark img { width:34px; }
+}
+
+#vault .ar-purse { display:flex; gap:2px 9px; flex-wrap:wrap; }
+#vault .ar-coins { display:inline-flex; align-items:center; gap:4px; color:#ffdc90; }
+.ar-coins::before { content:''; width:16px; height:16px; background:center / contain no-repeat url(art/expedition/coins.webp); }
+#vault .ar-step-label + .ar-steps li.on { color:#176044; }
+#vault .ar-places button:focus-visible { outline:3px solid #a46c3a; }
+@media (min-width:861px) { #vault button.ar-peek { display:none; } }

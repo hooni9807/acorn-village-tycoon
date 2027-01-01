@@ -154,9 +154,19 @@ window.Armory = (() => {
     window.Finder.fetch(k, { title: c.set + ' 세트', verb: '제작하러', want: { [k]: Math.max(Raid.stock(S, k) + 1, ...goal) }, back: ['craft', contents.indexOf(c)] })
   }
 
-  let sideView = false
+  let sideView = false, expanded = false
   function mirror(body) {
     const side = el(body, 'section', 'ar-mirror')
+    if (page !== 'bag') {
+      const toggle = button(side, 'ar-peek', '', () => {
+        expanded = !expanded
+        side.classList.toggle('expanded', expanded)
+        toggle.ariaExpanded = String(expanded)
+      })
+      side.classList.toggle('expanded', expanded)
+      toggle.ariaExpanded = String(expanded)
+      toggle.ariaLabel = '착용 장비와 추가 효과 보기'
+    }
     const stage = el(side, 'div', 'ar-stage')
     const doll = el(stage, 'div', 'ar-doll')
     Actors.tag(doll)
@@ -280,16 +290,31 @@ window.Armory = (() => {
   const job = (i) => ({ title: gear[i].name, verb: '제작하러', want: gear[i].recipe, back: ['craft', contents.findIndex((c) => c.ids.includes(i))], gear: i })
   const ready = (i) => !R.items[i] && Raid.canCraft(S, i) && S.gold >= Raid.craftCost(i)
   function craft(body) {
+    const heading = el(body,'div','ar-section-title')
+    el(heading,'b','','제작 세트')
+    const jump = el(heading,'select','ar-jump')
+    jump.ariaLabel = '제작 세트 선택'
+    contents.forEach((set,i)=>{
+      const option = el(jump,'option','',set.set+'  ·  '+set.ids.filter(id=>R.items[id]).length+'/'+set.ids.length)
+      option.value = i
+      option.selected = i === group
+    })
+    jump.onchange = () => { group = Number(jump.value); flash = ''; paint() }
     const nav = el(body, 'div', 'ar-places')
+    nav.ariaLabel = '세트별 보유 장비 수'
     contents.forEach((c, k) => {
       const b = button(nav, '', null, () => {
         group = k
         flash = ''
         paint()
       })
-      b.append(c.part ? GearArt.part(c.part[0]) : GearArt.part('heart'))
+      b.style.setProperty('--tone',c.colors[0])
+      const ownedCount = c.ids.filter(i=>R.items[i]).length
+      b.classList.toggle('complete',ownedCount === c.ids.length)
+      b.append(c.part ? GearArt.part(c.part[0]) : GearArt.item(57))
       el(b, 'span', '', c.set)
-      el(b, 'small', '', c.ids.filter((i) => R.items[i]).length + '/' + c.ids.length)
+      el(b, 'small', '', '보유 '+ownedCount+'/'+c.ids.length)
+      b.ariaLabel = c.set+' 세트 · '+c.ids.length+'개 중 '+ownedCount+'개 보유'+(c.ids.some(ready)?' · 제작 가능':'')
       if (c.ids.some(ready)) el(b, 'i', 'ar-new', '!')
       b.ariaPressed = String(group === k)
       b.dataset.set = c.key
@@ -304,16 +329,24 @@ window.Armory = (() => {
       Raid.trophies.forEach(([k]) => row.append(GearArt.part(k)))
     }
     const words = el(head, 'div')
-    el(words, 'b', '', c.name + ' · ' + c.set + ' 세트')
+    el(words,'span','ar-source',c.name)
+    el(words, 'b', '', c.set + ' 세트')
     el(words, 'small', '', c.part ? c.how + ' ' + c.part[1] + '을 얻어요'.replace(/^을/, josa(c.part[1])) : '원정에서 이긴 보스마다 다른 재료를 줘요')
-    if (c.part) el(words, 'span', 'ar-held', '보유 ' + Raid.stock(S, c.part[0]))
-    button(head, 'ar-go', '가기', () => seek(c))
+    if (c.part) el(words, 'span', 'ar-held', c.part[1]+' '+comma(Raid.stock(S,c.part[0]))+'개 보유')
+    button(head, 'ar-go', '가기 ›', () => seek(c)).ariaLabel = c.name+' 가기'
+    const info = el(body,'div','ar-step-label')
+    el(info,'b','','세트 효과')
+    el(info,'span','','착용 '+on+' / '+c.ids.length)
     const steps = el(body, 'ul', 'ar-steps')
     c.steps.forEach((n, k) => {
       const li = el(steps, 'li', on >= n ? 'on' : '')
       el(li, 'b', '', n + '개')
       el(li, 'span', '', power(c.bonus[k]).join(' · '))
     })
+    const recipes = el(body,'div','ar-section-title')
+    el(recipes,'b','','제작 장비')
+    const available = c.ids.filter(ready).length
+    el(recipes,'small','',available?'제작 가능 '+available+'개':'보유 '+c.ids.filter(i=>R.items[i]).length+' / '+c.ids.length)
     const free = window.Admin?.on?.()
     for (const i of c.ids) {
       const g = gear[i],
@@ -385,8 +418,8 @@ window.Armory = (() => {
   const makers = gear.map((g, i) => i).filter((i) => gear[i].crafted)
   const key = () => [makers.filter((i) => S.gold >= Raid.craftCost(i)).length, JSON.stringify(R.materials), JSON.stringify(R.items), JSON.stringify(S.forest.items), !!window.Admin?.on?.(), window.Awards.equipped(), window.Status.level()].join()
   function cash() {
-    const text = '장비 ' + owned().length + '점 · ' + won(S.gold),
-      at = panel.querySelector('.ar-purse')
+    const text = won(S.gold)
+    const at = panel.querySelector('.ar-coins')
     if (at && at.textContent !== text) at.textContent = text
   }
   // 누르거나 넘기는 동안 화면을 새로 그리면 손을 놓치므로 잠시 기다린다.
@@ -411,7 +444,9 @@ window.Armory = (() => {
     mark.innerHTML = chest
     const words = el(head, 'div')
     el(words, 'h2', '', '장비 창고').id = 'vault-label'
-    el(words, 'small', 'ar-purse')
+    const purse = el(words, 'small', 'ar-purse')
+    el(purse,'span','','장비 '+owned().length+'점')
+    el(purse,'span','ar-coins')
     cash()
     const nav = el(head, 'div', 'ar-tabs')
     for (const [k, label] of [['bag', '창고'], ['craft', '제작'], ['stock', '재료']]) {
@@ -420,29 +455,32 @@ window.Armory = (() => {
         flash = ''
         paint()
       })
+      const icon = document.createElement('img')
+      icon.alt = ''
+      icon.src = 'art/expedition/'+({bag:'satchel',craft:'anvil',stock:'core'})[k]+'.webp'
+      b.prepend(icon)
       b.ariaPressed = String(page === k)
       if (k === 'craft' && gear.some((g, i) => g.crafted && ready(i))) el(b, 'i', 'ar-new', '!')
     }
-    button(head, 'grove-close', '닫기', () => panel.close())
+    button(head, 'grove-close', '×', () => panel.close()).ariaLabel = '장비 창고 닫기'
     const body = el(panel, 'div', 'ar-body')
     mirror(body)
     const main = el(body, 'div', 'ar-page')
     if (flash) el(main, 'p', 'ar-flash', flash).role = 'status'
     ;({ bag, craft, stock })[page](main)
+    const same = kept === panel.dataset.at
     const rails = panel.querySelector('.ar-places')
     if (rails) {
-      rails.scrollLeft = rail
       const on = rails.querySelector('[aria-pressed=true]')
-      if (on.offsetLeft < rails.scrollLeft || on.offsetLeft + on.offsetWidth > rails.scrollLeft + rails.clientWidth) rails.scrollLeft = on.offsetLeft - 20
+      rails.scrollLeft = same ? rail : on.offsetLeft - (rails.clientWidth - on.offsetWidth)/2
     }
-    const same = kept === panel.dataset.at
     main.scrollTop = same ? keep : 0
-    // 분야를 바꿔도 맨 위로 튀지 않고 새 목록의 첫 줄에 맞춘다.
-    body.scrollTop = same ? slid : Math.min(slid, main.offsetTop - body.offsetTop)
+    // 세트를 바꾸면 새 재료 안내부터 보여 준다.
+    body.scrollTop = same ? slid : 0
     if (page === 'bag') D.seen = crafted()
     refocus()
   }
-  const chest = `<svg viewBox="0 0 64 60" aria-hidden="true" stroke="#4a2316" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 28Q6 8 24 8H40Q58 8 58 28V52Q58 56 54 56H10Q6 56 6 52Z" fill="#c9793a"/><path d="M6 28Q6 8 24 8H40Q58 8 58 28Z" fill="#e59a4c"/><path d="M6 28H58M17 10V55M47 10V55" fill="none"/><path d="M13 27V54M51 27V54" stroke="#8e4d24" stroke-width="2"/><path d="M25 23H39V38Q32 44 25 38Z" fill="#ffd24a"/><circle cx="32" cy="30" r="3" fill="#4a2316" stroke="none"/><path d="M14 19Q18 13 26 13" fill="none" stroke="#fff" stroke-opacity=".6"/></svg>`
+  const chest = '<img src="art/expedition/vault.webp" alt="">'
   function show(at, set) {
     if (panel.open) return
     if (at) page = at
@@ -451,6 +489,9 @@ window.Armory = (() => {
     count()
     paint()
     panel.showModal()
+    const rail = panel.querySelector('.ar-places')
+    const active = rail?.querySelector('[aria-pressed=true]')
+    if (active) rail.scrollLeft = active.offsetLeft - (rail.clientWidth - active.offsetWidth)/2
   }
   panel.addEventListener('close', () => !panel.open && panel.replaceChildren())
   panel.addEventListener('click', (e) => {
