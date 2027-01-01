@@ -233,16 +233,24 @@ window.Outfit = (() => {
   }
   function layers(code, levels = {}) {
     if (!code || !/^\d{14}$/.test(code)) return null
+    const ranks = {}
     const ids = slots.map((slot, k) => {
-      return decode(code.slice(2*k,2*k+2),slot).id
+      const {id, grade} = decode(code.slice(2*k,2*k+2),slot)
+      ranks[slot] = grade===3 ? levels.stars?.[slot] || 1 : 0
+      return id
     })
+    const plate = (art,id,n,slot) => StarArt.worn(GearLight.plate(art,id,n,slot),ranks[slot],id,slot)
+    const jewel = (art,id,n,x,y) => {
+      const slot = Raid.gear[id]?.slot
+      return StarArt.worn(GearLight.jewel(art,id,n,x,y),ranks[slot],id,slot,x,y)
+    }
     if (ids.every((i) => i < 0)) return null
     const [suit, hat, neck, ear, ring, belt, badge] = ids
     function view(side) {
       const x = side ? 55 : 50
-      let body = GearLight.plate(armor(suit, side), suit, levels.armor, 'armor')
+      let body = plate(armor(suit, side), suit, levels.armor, 'armor')
       if (belt >= 0)
-        body += GearLight.jewel(
+        body += jewel(
           path('M29 74Q50 81 71 74V82Q50 89 29 82Z', belt === 51 ? '#932644' : '#614039', 2) +
             edge('M31 77Q50 83 69 77', gold, 1.3) +
             group(x, 81, 0.94, jewels[belt]),
@@ -271,11 +279,11 @@ window.Outfit = (() => {
       return {
         cape: mantle(suit, side),
         body,
-        pin: GearLight.jewel(pin, badge, levels.badge, side ? 29 : 64, 65),
-        chain: GearLight.jewel(chain, neck, levels.neck, x, 69),
+        pin: jewel(pin, badge, levels.badge, side ? 29 : 64, 65),
+        chain: jewel(chain, neck, levels.neck, x, 69),
         head:
-          GearLight.plate(helmet(hat, side), hat, levels.helm, 'helm') +
-          GearLight.jewel(earring, ear, levels.ear, side ? 23 : 18, 50),
+          plate(helmet(hat, side), hat, levels.helm, 'helm') +
+          jewel(earring, ear, levels.ear, side ? 23 : 18, 50),
       }
     }
     return {
@@ -285,20 +293,20 @@ window.Outfit = (() => {
       back: {
         cape: mantle(suit, false),
         body:
-          GearLight.plate(armor(suit, false), suit, levels.armor, 'armor') +
+          plate(armor(suit, false), suit, levels.armor, 'armor') +
           (belt >= 0
-            ? path('M29 75Q50 81 71 75V81Q50 88 29 81Z', '#6a3936', 1.8) + edge('M31 78Q50 83 69 78', gold)
+            ? jewel(path('M29 75Q50 81 71 75V81Q50 88 29 81Z', '#6a3936', 1.8) + edge('M31 78Q50 83 69 78', gold),belt,levels.belt,50,81)
             : ''),
         head:
-          GearLight.plate(rearHelmet(hat), hat, levels.helm, 'helm') +
-          (ear >= 0 ? GearLight.jewel(group(82, 48, 1, jewels[ear], 'kit-drop'), ear, levels.ear, 82, 48) : ''),
+          plate(rearHelmet(hat), hat, levels.helm, 'helm') +
+          (ear >= 0 ? jewel(group(82, 48, 1, jewels[ear], 'kit-drop'), ear, levels.ear, 82, 48) : ''),
       },
       side: view(true),
       front: view(false),
       ring:
         ring < 0
           ? ''
-          : GearLight.jewel(
+          : jewel(
               group(0, 0, 0.75, path('M-7 -2H7V3H-7Z', gold, 1.4) + jewels[ring], 'kit-ring'),
               ring,
               levels.ring,
@@ -323,14 +331,15 @@ window.Outfit = (() => {
     fan: [40, 51, 83, 28],
   }
   const special = { 54: [70, 86, 14, 156], 46: [57, 20, 86, -14], 27: [57, 22, 80, -17], 48: [69, 17, 81, -22] }
-  function weapon(id, level, grade) {
+  function weapon(id, level, grade, stars) {
     const item = Raid.gear[id]
     if (!Number.isInteger(id) || !item?.weapon) return null
     const [size, gx, gy, angle] = special[id] || grips[item.kind] || grips.blade
     const orb = item.kind === 'orb'
     const tint = Raid.elements[item.element]?.[1] || gold
     const image = (x, y, rotation, width, px, py, cls) => {
-      const art = `<image href="art/expedition/${grade===3 && item.ascArt ? item.ascArt : 'gear-'+id}.webp" x="${(-width * px) / 100}" y="${(-width * py) / 100}" width="${width}" height="${width}"/>`
+      const art = `<image href="art/expedition/${grade===3 && item.ascArt ? item.ascArt : 'gear-'+id}.webp" x="${(-width * px) / 100}" y="${(-width * py) / 100}" width="${width}" height="${width}"/>` +
+        (grade===3 ? `<g transform="translate(${-width*px/100} ${-width*py/100}) scale(${width/100})">${StarArt.ornament(id,stars||1)}</g>` : '')
       return `<g class="town-weapon ${cls}" transform="translate(${x} ${y})"><g class="town-grip"><g transform="rotate(${rotation})">${GearLight.weapon(art, id, level, width, px, py)}</g></g></g>`
     }
     const hand = (side) => {

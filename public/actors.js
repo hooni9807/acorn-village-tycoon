@@ -112,7 +112,7 @@ const Actors = (() => {
   function sprite(look) {
     const { icon, wear, pet, outfit, townWeapon, townGrade, glints } = look?.kit ? visitor(look) : look ?? townLook()
     const levels = GearLight.read(glints)
-    const weapon = Outfit.weapon(townWeapon,levels.weapon,townGrade)
+    const weapon = Outfit.weapon(townWeapon,levels.weapon,townGrade,levels.stars.weapon)
     const [i, fur, dark] = companions[pet] || [+icon, ...(cast[icon] || cast[0]).slice(2)]
     const kit = outfit ? Outfit.layers(outfit,levels) : null
     const [shirt, cap, trinket] = [...(wear || '010')].map(Number)

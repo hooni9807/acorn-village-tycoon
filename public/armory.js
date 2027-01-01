@@ -460,6 +460,26 @@ window.Armory = (() => {
       el(words,'b','',(tier===3?'★'+Raid.stars(next)+' ':'제작 후 ')+numbers(i,item?.level||0,next).join(' · '))
     }
     if(tier===3){
+      const gallery=el(hero,'section','star-gallery')
+      const caption=el(gallery,'div','star-caption')
+      caption.setAttribute('aria-live','polite')
+      const choices=el(gallery,'div','star-choices')
+      const show=j=>{
+        display.replaceChildren(GearArt.item(i,tier,j))
+        caption.textContent='외형 미리보기  ·  '+j+'성 '+StarArt.label(j)+(have===j?'  (현재)':'')
+        Array.from(choices.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k+1)))
+      }
+      for(let j=1;j<=10;j++){
+        const b=el(choices,'button')
+        b.type='button'
+        b.setAttribute('aria-label',j+'성 '+StarArt.label(j)+' 미리보기')
+        const crest=el(b,'img')
+        crest.alt=''
+        crest.src=StarArt.src(j)
+        el(b,'span','',j+'성')
+        b.onclick=()=>show(j)
+      }
+      show(have||1)
       const meter=el(card,'div','asc-track')
       const stars=el(meter,'div','asc-stars')
       for(let j=1;j<=10;j++)el(stars,'span',have>=j?'lit':'','★')

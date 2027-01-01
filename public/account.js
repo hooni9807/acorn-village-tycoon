@@ -38,6 +38,7 @@ const scripts = [
   'harbor',
   'raid-core',
   'gear',
+  'star-art',
   'gear-art',
   'gear-light',
   'boss-art',

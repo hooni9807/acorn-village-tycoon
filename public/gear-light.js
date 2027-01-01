@@ -6,13 +6,24 @@ window.GearLight = (() => {
     return slots
       .map((s) => {
         const i = Raid.worn(R, s)
-        return i >= 0 && Raid.gear[i]?.slot === s ? level(R.items[i]?.level) : 0
+        if (i < 0 || Raid.gear[i]?.slot !== s) return 0
+        const n = level(R.items[i]?.level)
+        const rank = Raid.stars(R.items[i])
+        // 기존 8칸 형식 유지. 앞자리 0 + 성급 두 자리 + 강화 단계
+        return rank && String(n).length <= 13 ? '0'+String(rank).padStart(2,'0')+n : n
       })
       .join(',')
   }
   function read(code) {
     const values = typeof code === 'string' && /^[0-9]{1,16}(,[0-9]{1,16}){7}$/.test(code) ? code.split(',') : []
-    return Object.fromEntries(slots.map((slot, i) => [slot, level(Number(values[i]))]))
+    const stars = {}
+    const result = Object.fromEntries(slots.map((slot,i) => {
+      const raw = values[i] || '0'
+      const tagged = /^0(0[1-9]|10)\d+$/.test(raw)
+      stars[slot] = tagged ? Number(raw.slice(1,3)) : 0
+      return [slot, level(Number(tagged ? raw.slice(3) : raw))]
+    }))
+    return {...result, stars}
   }
   const colors = [
     '',

@@ -774,7 +774,10 @@ window.Lair = (() => {
       body.append(actor)
       const arm = el(body, 'span', 'la-arm arm-' + p.kind)
       if (!still()) WeaponFX.prepare(p.gear)
-      if (gear[p.gear]) arm.append(Raid.gearArt(p.gear, GearLight.read(p.glints).weapon,p.ascended?3:0))
+      if (gear[p.gear]) {
+        const light = GearLight.read(p.glints)
+        arm.append(Raid.gearArt(p.gear,light.weapon,p.ascended?3:0,light.stars.weapon))
+      }
       const shield = el(body, 'span', 'la-shield')
       const tags = el(h, 'span', 'la-ails')
       Actors.tag(h, p)

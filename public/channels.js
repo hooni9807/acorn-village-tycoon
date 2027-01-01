@@ -163,10 +163,10 @@ function wardrobe(root,others) {
     Outfit.equipment(code).forEach(({id,slot,grade})=>{
       const tile = el(items,'div','closet-slot')
       const n = levels[slot]
-      if (id>=0) tile.append(Raid.gearArt(id,n,grade))
+      if (id>=0) tile.append(Raid.gearArt(id,n,grade,levels.stars[slot]))
       const label = el(tile,'span')
       el(label,'small','',Raid.slots[slot])
-      const title = el(label,'b','',id>=0 ? (grade===3?'초월 ':'')+Raid.gear[id].name : '미착용')
+      const title = el(label,'b','',id>=0 ? (grade===3?'초월 ★'+(levels.stars[slot]||1)+' ':'')+Raid.gear[id].name : '미착용')
       if (id>=0 && n) el(title,'span','', ' +' + n).style.color = GearLight.tone(n)[0]
     })
   }

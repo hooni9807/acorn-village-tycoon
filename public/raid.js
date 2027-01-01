@@ -55,7 +55,7 @@
     icon.ariaHidden = 'true'
     return icon
   }
-  const itemArt = (i, level = R.items[i]?.level, grade = R.items[i]?.grade) => GearLight.icon(GearArt.item(i,grade), i, level)
+  const itemArt = (i, level = R.items[i]?.level, grade = R.items[i]?.grade, stars) => GearLight.icon(GearArt.item(i,grade,stars), i, level)
   Raid.art = picture
   Raid.gearArt = itemArt
   const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
