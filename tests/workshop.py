@@ -47,8 +47,11 @@ with sync_playwright() as pw:
         assert js("S.raid.weapon===7 && S.raid.materials.ember===0 && S.forest.items.gem===0 && S.gold===1780")
         click(".relic-controls button:last-child")
         assert "100%" in page.inner_text(".forge-chance")
+        # 드물게 나오는 대성공(+3, +5)이 섞이지 않게 주사위를 고정한다.
+        js("window.dice=Math.random;Math.random=()=>.5")
         click("#raid .major")
         assert js("S.raid.items[7].level===1")
+        js("Math.random=dice")
         assert "90%" in page.inner_text(".forge-chance")
         js("Object.assign(S.raid.items[8],{level:4,miss:1}); S.raid.shards=1;save()")
         click(".gear-picker button:last-child")

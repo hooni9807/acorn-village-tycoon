@@ -156,12 +156,18 @@ window.Armory = (() => {
     panel.close()
     Raid.anvil(i)
   }
-  // 놀이의 재료를 얻으러 간다.
+  // 놀이의 재료를 얻으러 간다. 돌아올 때는 떠난 탭으로 온다.
+  const from = (c) => (page === 'stock' ? ['stock'] : ['craft', contents.indexOf(c)])
   const seek = (c) => {
     const k = c.part?.[0]
-    if (!k) return window.Finder.visit('lair')
+    if (!k) {
+      // 원정 재료는 아직 모자란 것부터 찾는다.
+      const list = Raid.trophies.map(([t]) => t)
+      const t = list.find((x) => c.ids.some((i) => !R.items[i] && (gear[i].recipe[x] || 0) > Raid.stock(S, x))) || list[0]
+      return window.Finder.fetch(t, { title: c.set + ' 세트', verb: '제작하러', want: { [t]: Raid.stock(S, t) + 1 }, back: from(c) })
+    }
     const goal = c.ids.filter((i) => !R.items[i]).map((i) => gear[i].recipe[k] || 0)
-    window.Finder.fetch(k, { title: c.set + ' 세트', verb: '제작하러', want: { [k]: Math.max(Raid.stock(S, k) + 1, ...goal) }, back: ['craft', contents.indexOf(c)] })
+    window.Finder.fetch(k, { title: c.set + ' 세트', verb: '제작하러', want: { [k]: Math.max(Raid.stock(S, k) + 1, ...goal) }, back: from(c) })
   }
 
   // 한 부위의 장비를 세트와 상관없이 모아 본다.
@@ -455,7 +461,7 @@ window.Armory = (() => {
       c = contents[g.group],
       have = !!R.items[i],
       free = window.Admin?.on?.()
-    const task = wide ? { ...job(i), back: ['part', g.slot] } : job(i)
+    const task = wide ? { ...job(i), back: ['part', g.slot === lane ? lane : '', query] } : job(i)
     const box = el(body, 'section', 'ar-card ar-rank-' + rank(i) + (have ? ' have' : ''))
     box.dataset.made = i
     const face = el(box, 'span', 'ar-face')
@@ -726,12 +732,12 @@ window.Armory = (() => {
       paint()
     }
     contents.forEach((c, k) => c.part && row(c.part[0], c.name, c.how, open(k), () => seek(c)))
-    Raid.trophies.forEach(([k], i) => row(k, window.Lair.bosses[i]?.short || '보스 원정', '원정에서 이기면', open(contents.length - 1), () => window.Finder.visit('lair' + i)))
+    Raid.trophies.forEach(([k], i) => row(k, window.Lair.bosses[i]?.short || '보스 원정', '원정에서 이기면', open(contents.length - 1), () => window.Finder.fetch(k, { title: itemName(k), verb: '창고로', want: { [k]: Raid.stock(S, k) + 1 }, back: ['stock'] })))
     el(body, 'h3', 'ar-sub', '함께 쓰는 재료')
     const more = el(body, 'div', 'ar-goods')
     const used = [...new Set(gear.flatMap((g) => (g.crafted ? Object.keys(g.recipe) : [])))].filter((k) => !parts[k])
     for (const k of [...used, ...Object.keys(Raid.materials)]) {
-      const chip = button(more, '', null, () => window.Finder.ask(k, { title: '함께 쓰는 재료', verb: '창고로', want: { [k]: Raid.stock(S, k) + 5 }, back: ['craft', group] }))
+      const chip = button(more, '', null, () => window.Finder.ask(k, { title: '함께 쓰는 재료', verb: '창고로', want: { [k]: Raid.stock(S, k) + 5 }, back: ['stock'] }))
       chip.append(itemArt(k))
       chip.ariaLabel = itemName(k) + ' ' + Raid.stock(S, k) + '개 · 얻는 곳 보기'
       el(chip, 'span', '', itemName(k))
@@ -861,12 +867,12 @@ window.Armory = (() => {
     show('asc')
   }
   // 다른 화면에서 한 부위만 펼쳐 연다.
-  function browse(slot) {
-    if (!slots[slot]) return show('craft')
+  function browse(slot, word = '') {
+    if (!slots[slot] && !word) return show('craft')
     if (panel.open) return look(slot)
     page = 'craft'
-    lane = slot
-    query = ''
+    lane = slot || ''
+    query = String(word)
     only = 'all'
     show()
   }
