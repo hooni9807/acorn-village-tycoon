@@ -1,7 +1,7 @@
 /* 마을, 농장, 갈림길은 장소이고 나머지 세 칸은 메뉴다. */
 main footer {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   width: min(96vw, 900px);
   gap: 0;
   padding: 6px 7px 9px;
@@ -165,7 +165,7 @@ main footer #to-party.joined {
   main footer button:last-child,
   main footer button:first-child {
     flex-direction: column;
-    font-size: clamp(16px, 4.9vw, 24px);
+    font-size: clamp(17px, 4.9vw, 24px);
     gap: 3px;
     border-radius: 13px;
     padding-bottom: 5px;
@@ -226,5 +226,20 @@ main footer .friends-icon canvas:last-child {
     top: -9px;
     right: -2px;
     font-size: 16px;
+  }
+}
+/* 접속 중인 친구 수는 초록, 기다리는 요청은 빨강 */
+main footer button .dot.calm {
+  background: #1c7a41;
+  border-color: #d6f7bd;
+  box-shadow: 0 2px #0c3f22;
+}
+/* 일곱 칸이 가장 좁은 전화기에서도 손가락 크기를 지킨다. */
+@media (max-width: 420px) {
+  body main footer {
+    width: 100vw;
+    max-width: none;
+    padding-inline: 3px;
+    gap: 0;
   }
 }

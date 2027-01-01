@@ -175,6 +175,22 @@ window.Roads = (() => {
     e.innerHTML = html
     return e
   }
+  function tinted(width, tint) {
+    const cv = document.createElement('canvas')
+    const draw = () => {
+      cv.width = width
+      cv.height = Math.round((width * oak.naturalHeight) / oak.naturalWidth)
+      const ctx = cv.getContext('2d')
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(oak, 0, 0, cv.width, cv.height)
+      ctx.globalCompositeOperation = 'source-atop'
+      ctx.fillStyle = tint
+      ctx.fillRect(0, 0, cv.width, cv.height)
+    }
+    if (oak.complete && oak.naturalWidth) draw()
+    else oak.addEventListener('load', draw, { once: true })
+    return cv
+  }
   const grown = (stage) => {
     const cv = document.createElement('canvas')
     Paint.tree(cv, stage)
@@ -199,12 +215,8 @@ window.Roads = (() => {
       }
       return box
     }
-    const woods = (list) => list.map(([x, size]) => {
-      const img = new Image()
-      img.src = oak.src
-      img.alt = ''
-      return [x, img, size]
-    })
+    // 먼 숲은 옅게, 앞 수풀은 어둡고 흐리게 미리 그려 둔다. 움직이는 동안 필터를 다시 계산하지 않는다.
+    const woods = (list, width, tint) => list.map(([x, size]) => [x, tinted(width, tint), size])
     const [left, leftSide] = homes[from](),
       [right, rightSide] = homes[key]()
     const land = layer('land', [
@@ -215,8 +227,8 @@ window.Roads = (() => {
       ...(rightSide ? [[2.24, rightSide, 0.8]] : []),
     ])
     land.prepend(make('div', 'trip-road'))
-    const far = layer('far', woods([[0, 0.6], [0.24, 0.45], [0.52, 0.62], [0.8, 0.42], [1.02, 0.6], [1.3, 0.5], [1.56, 0.62]]))
-    const near = layer('near', woods([[0.45, 1.5], [1.35, 1.7], [2.3, 1.5], [3.2, 1.6]]))
+    const far = layer('far', woods([[0, 0.6], [0.24, 0.45], [0.52, 0.62], [0.8, 0.42], [1.02, 0.6], [1.3, 0.5], [1.56, 0.62]], 200, '#d9ecd066'))
+    const near = layer('near', woods([[0.45, 1.5], [1.35, 1.7], [2.3, 1.5], [3.2, 1.6]], 96, '#16301c70'))
     const party = make('div', 'trip-party ride-' + ride)
     const add = (cls, art) => {
       const box = make('span', cls)
@@ -299,12 +311,16 @@ window.Roads = (() => {
     stage.append(air, sign)
     stage.ariaLabel = name + '(으)로 이동 중'
     document.body.append(stage)
+    // 장면이 다 펴지면 뒤에 가려진 마을은 그리지 않는다.
+    const cover = setTimeout(() => document.body.classList.add('traveling'), 300)
     return new Promise((done) => {
       let over = false
       const finish = () => {
         if (over) return
         over = true
         clearTimeout(timer)
+        clearTimeout(cover)
+        document.body.classList.remove('traveling')
         removeEventListener('keydown', skip, true)
         done()
         stage.classList.add('leaving')

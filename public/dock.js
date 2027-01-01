@@ -66,6 +66,15 @@
       channel.onclick = () => say('채널을 불러오지 못했어요. 새로고침해 주세요.')
     })
   }
+  // 친구 창. 접속 중인 친구는 초록, 기다리는 요청은 빨강으로 세어 friends.js가 넣는다.
+  const pals = document.createElement('button')
+  pals.id = 'to-pals'
+  pals.onclick = () => window.Friends.open()
+  const count = document.createElement('span')
+  count.className = 'dot'
+  count.hidden = true
+  pals.append(Paint.item(11), '친구', count)
+  dock.append(pals)
   const back = document.createElement('button')
   back.textContent = '닫기'
   back.onclick = () => business.close()
@@ -97,7 +106,7 @@
   const badge = document.createElement('span')
   badge.className = 'dot'
   manage.append(badge)
-  const labels = ['마을', '농장', '지도', '상점', '경영', '채널']
+  const labels = ['마을', '농장', '지도', '상점', '경영', '채널', '친구']
   // 탐험 버튼은 roads.js가 지도의 장소로 옮긴다.
   const kept = Array.from(dock.children).filter((b) => b.id !== 'to-forest')
   kept.forEach((b, i) => {

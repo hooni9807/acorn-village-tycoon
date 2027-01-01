@@ -9,7 +9,7 @@
 main .villager {left:0;top:0}
 #daylight {width:100%;transform-origin:left;transition:transform .4s linear;background:linear-gradient(90deg,#ffba53,#fff0a1)}
 /* 모달 뒤 마을의 장식 애니메이션만 멈춘다. */
-body:has(dialog[open]) main :is(.villager,.villager *, .fire, #my-actor .torso, .shop, .plot canvas) {
+main.resting :is(.villager, .fire, .shop, .plot canvas) {
   animation-play-state:paused
 }
 #welcome::before {
@@ -35,7 +35,7 @@ main #lots button:not(.empty) span,main .plot:not(.ready,.lock)>span {
   border:1.5px solid #815039;background:var(--v-paper);color:#4a2c37;
   box-shadow:inset 0 1px white,0 2px #754934,0 4px 7px #39183230
 }
-main #lots button.combo span b{background:#216454;color:#fff8d8;border-radius:12px;padding:2px 6px;font-size:.8em}
+main #lots button.combo span b{background:#216454;color:#fff8d8;border-radius:12px;padding:2px 6px;font-size:max(1em,18px);line-height:1}
 main #lots button.empty span,main .plot.ready>span {
   background:linear-gradient(#e4f9aa,#aada71);color:#1d5136;
   border:1.5px solid #497749;box-shadow:inset 0 1px white,0 2px #3e6442,0 4px 8px #27201536
@@ -66,7 +66,7 @@ main footer button .dot, #business .dot {background:#c63a4c;border:1.5px solid #
 }
 @media(max-width:860px) {
   main footer button[id] .dock-art{width:clamp(26px,8vw,36px)}
-  main footer button[id]{font-size:clamp(15px,4.4vw,19px);line-height:1.05;gap:2px}
+  main footer button[id]{font-size:clamp(17px,4.4vw,19px);line-height:1.05;gap:2px}
 }
 @media(max-height:600px) and (orientation:landscape){
   main footer button[id] .dock-art{width:clamp(20px,4vw,29px)}

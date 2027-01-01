@@ -76,7 +76,11 @@ window.Minimap = (() => {
     return area < 0 ? null : { area, b: Roads.junctions[area].spots[key][0], name: Roads.junctions[area].spots[key][1] }
   }
   const here = () => (view ? 'town' : 'farm')
-  let board, ground, me, line, side, pager, tabs, sheet = 0, turning
+  // 땅 그림은 한 번 그려 두고 크기가 같으면 다시 쓴다.
+  const ground = document.createElement('canvas')
+  ground.setAttribute('aria-hidden', 'true')
+  let drawn = ''
+  let board, me, line, side, pager, tabs, sheet = 0, turning
 
   const at = (key) => (spots[key] ? spots[key][1 + side] : joints[key][side])
 
@@ -89,6 +93,10 @@ window.Minimap = (() => {
     if (!w) return
     side = Number(w / h > 1.15)
     board.classList.toggle('mm-wide', !!side)
+    place()
+    const shape = [w, h, scale, [grass, oak, ...Object.values(pics)].filter((i) => i.naturalWidth).length].join()
+    if (shape === drawn) return
+    drawn = shape
     ground.width = w * scale
     ground.height = h * scale
     const ctx = ground.getContext('2d')
@@ -238,7 +246,9 @@ window.Minimap = (() => {
       ctx.fill()
       if (img.naturalWidth) ctx.drawImage(img, x - size / 2, y - (size * img.naturalHeight) / img.naturalWidth, size, (size * img.naturalHeight) / img.naturalWidth)
     }
-    // 자리 잡기
+  }
+  // 자리 잡기
+  function place() {
     board.querySelectorAll('[data-spot]').forEach((b) => put(b, at(b.dataset.spot)))
     board.querySelectorAll('[data-land]').forEach((b) => put(b, lands[b.dataset.land][1][side]))
     put(me, at(here()))
@@ -293,8 +303,7 @@ window.Minimap = (() => {
   function whole(page) {
     const scroll = el(page, 'div', 'mm-scroll')
     board = el(scroll, 'div', 'mm-board')
-    ground = el(board, 'canvas')
-    ground.setAttribute('aria-hidden', 'true')
+    board.append(ground)
     for (const key of Object.keys(lands)) {
       const b = el(board, 'button', 'mm-land mm-' + key, landName(key))
       b.dataset.land = key
@@ -402,8 +411,10 @@ window.Minimap = (() => {
       b.ariaLabel = label
       b.onclick = () => turn(sheet + step)
     }
+    // 폭은 크기가 바뀔 때만 잰다.
+    new ResizeObserver(([box]) => (wide = box.contentRect.width || wide)).observe(pager)
     pager.onscroll = () => {
-      const i = Math.round(pager.scrollLeft / Math.max(1, pager.clientWidth))
+      const i = Math.round(pager.scrollLeft / Math.max(1, wide))
       if (turning != null && i !== turning) return
       turning = null
       if (i !== sheet) mark(i)
@@ -412,7 +423,13 @@ window.Minimap = (() => {
     pager.onpointerdown = pager.onwheel = () => (turning = null)
   }
   // 고른 마을에 표시를 옮기고 보이지 않는 장은 건너뛰게 한다.
+  let wide = 1
   function mark(i) {
+    flag(i)
+    const t = tabs.children[i]
+    tabs.scrollTo({ left: t.offsetLeft - (tabs.clientWidth - t.offsetWidth) / 2, behavior: Paint.still.matches ? 'auto' : 'smooth' })
+  }
+  function flag(i) {
     sheet = i
     ;[...tabs.children].forEach((t, k) => {
       t.setAttribute('aria-selected', String(k === i))
@@ -421,19 +438,19 @@ window.Minimap = (() => {
     ;[...pager.children].forEach((p, k) => (p.inert = k !== i))
     panel.querySelector('.mm-prev').hidden = !i
     panel.querySelector('.mm-next').hidden = i === villages.length
-    const t = tabs.children[i]
-    tabs.scrollTo({ left: t.offsetLeft - (tabs.clientWidth - t.offsetWidth) / 2, behavior: Paint.still.matches ? 'auto' : 'smooth' })
   }
   function turn(i, quick = Paint.still.matches) {
     if (i < 0 || i > villages.length) return
     turning = quick ? null : i
     mark(i)
-    pager.scrollTo({ left: i * pager.clientWidth, behavior: quick ? 'instant' : 'smooth' })
+    wide = pager.clientWidth || wide
+    pager.scrollTo({ left: i * wide, behavior: quick ? 'instant' : 'smooth' })
   }
   // 마을이나 장소의 이름을 주면 그 마을을 펼치고 장소를 반짝인다.
   function show(key) {
     const glow = panel.open && !key ? sheet : 1 + villages.findIndex(([k]) => k === key || (key && keysOf(k).includes(key)))
     build()
+    flag(glow)
     if (!panel.open) panel.showModal()
     paint()
     turn(glow, true)

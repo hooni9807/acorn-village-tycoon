@@ -768,7 +768,7 @@ const Actors = (() => {
   }
   const villagers = []
   function stroll(time, count) {
-    const width = main.clientWidth, height = main.clientHeight
+    const width = innerWidth, height = innerHeight
     while (villagers.length > count) villagers.pop().remove()
     for (let n = 0; n < count; n++) {
       const pet = n === 0 && S.harbor?.companion >= 0 ? S.harbor.companion : undefined
@@ -809,6 +809,11 @@ const Actors = (() => {
       const py = Math.round(y*height/100)
       const place = 'translate3d('+px+'px,'+py+'px,0)'
       if (actor.walkPosition !== place) {
+        // 길 끝에서 처음으로 돌아갈 때는 화면을 가로지르지 않고 바로 옮긴다.
+        const near = Math.abs(px - actor.walkX) < width * 0.2
+        if (actor.walking !== near) actor.style.transitionDuration = near ? '' : '0s'
+        actor.walking = near
+        actor.walkX = px
         actor.style.transform = place
         actor.walkPosition = place
       }

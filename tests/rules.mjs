@@ -162,7 +162,7 @@ try {
   await assert.rejects(lair(a, 1, { hp: 500 }), /permission_denied/i)
   await assert.rejects(lair(a, 1, { seat: '1' }), /permission_denied/i)
   await assert.rejects(lair(a, 1, { stage: 'fight', round: 1 }), /permission_denied/i)
-  await assert.rejects(lair(a, 1, { boss: 11 }), /permission_denied/i)
+  await assert.rejects(lair(a, 1, { boss: 17 }), /permission_denied/i)
   await lair(a, 1)
   await assert.rejects(lair(b, 1), /permission_denied/i)
   await lair(b, 2, { stage: 'fight', round: 1 })

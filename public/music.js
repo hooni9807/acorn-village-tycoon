@@ -1,64 +1,8 @@
 // 배경음악. 음원 파일 없이 악보를 적어 두고 그 자리에서 연주한다. 가락과 편곡은 모두 이 게임을 위해 지었다.
 window.Music = (() => {
   const M = (S.music ??= { on: sound, vol: 60 })
-  // 마디마다 [화음, 가락]. 가락은 음/박자이고 -는 쉼표다.
-  const songs = {
-    town: {
-      name: '도토리 마을', bpm: 98, beats: 4, style: 'cozy', lead: ['bell', 'flute', 'bell'],
-      a: [
-        ['C', 'E5/1 G5/.5 E5/.5 C5/1 D5/1'], ['Am', 'E5/1 C5/.5 D5/.5 A4/2'], ['F', 'F5/1 E5/.5 D5/.5 C5/1 A4/1'], ['G', 'B4/1 D5/1 G4/2'],
-        ['C', 'E5/1 G5/.5 A5/.5 G5/1 E5/1'], ['Em', 'G5/1 E5/.5 D5/.5 B4/2'], ['F G', 'A4/.5 C5/.5 F5/1 D5/.5 B4/.5 G4/1'], ['C', 'C5/3 -/1'],
-      ],
-      b: [
-        ['F', 'A5/1 F5/.5 A5/.5 C6/1 A5/1'], ['Em', 'G5/1 E5/.5 G5/.5 B5/2'], ['Dm', 'F5/1 D5/.5 F5/.5 A5/1 F5/1'], ['G', 'G5/3 -/1'],
-        ['F', 'A5/1 C6/.5 A5/.5 F5/1 C5/1'], ['Em', 'E5/1 G5/1 B4/1 E5/1'], ['Dm', 'D5/.5 F5/.5 A5/1 F5/1 D5/1'], ['G', 'G4/.5 B4/.5 D5/1 G5/2'],
-      ],
-    },
-    farm: {
-      name: '햇살 농장', bpm: 104, beats: 3, style: 'waltz', lead: ['flute', 'bell', 'flute'],
-      a: [
-        ['G', 'B4/1 D5/1 G5/1'], ['Em', 'F#5/.5 E5/.5 B4/2'], ['C', 'C5/1 E5/1 G5/1'], ['D', 'F#5/1.5 E5/.5 D5/1'],
-        ['G', 'D5/1 B4/.5 D5/.5 G5/1'], ['Em', 'E5/1 G5/1 B5/1'], ['D', 'A5/1 F#5/1 D5/1'], ['G', 'G5/3'],
-      ],
-      b: [
-        ['C', 'E5/1 G5/1 C6/1'], ['G', 'B5/1.5 A5/.5 G5/1'], ['Am', 'A5/1 E5/1 C5/1'], ['D', 'D5/3'],
-        ['C', 'E5/.5 F#5/.5 G5/1 E5/1'], ['G', 'D5/1 B4/1 G4/1'], ['D', 'A4/1 C5/1 F#5/1'], ['G', 'G5/3'],
-      ],
-    },
-    trail: {
-      name: '숲길 탐험', bpm: 110, beats: 4, style: 'walk', lead: ['flute', 'pluck', 'bell'],
-      a: [
-        ['D', 'F#5/1 A5/.5 F#5/.5 D5/1 E5/1'], ['Bm', 'F#5/1.5 E5/.5 D5/1 B4/1'], ['G', 'B4/.5 D5/.5 G5/1 F#5/.5 E5/.5 D5/1'], ['A', 'E5/3 -/1'],
-        ['D', 'A5/1 B5/.5 A5/.5 F#5/1 D5/1'], ['Bm', 'B5/1.5 A5/.5 F#5/2'], ['Em', 'G5/.5 F#5/.5 E5/1 B4/1 E5/1'], ['A', 'C#5/1 E5/1 A4/2'],
-      ],
-      b: [
-        ['G', 'G5/1 B5/1 D6/1.5 B5/.5'], ['D', 'A5/1.5 F#5/.5 D5/2'], ['Em', 'E5/.5 F#5/.5 G5/1 B5/1 G5/1'], ['A', 'A5/3 -/1'],
-        ['G', 'B5/1 A5/.5 G5/.5 D5/1 G5/1'], ['D', 'F#5/.5 G5/.5 A5/1 F#5/2'], ['A', 'E5/1 C#5/1 E5/.5 F#5/.5 E5/1'], ['D', 'D5/3 -/1'],
-      ],
-    },
-    cafe: {
-      name: '도토리 카페', bpm: 116, beats: 4, style: 'bossa', lead: ['bell', 'flute', 'pluck'],
-      a: [
-        ['Fmaj7', 'A4/1.5 C5/.5 E5/1 C5/1'], ['Dm7', 'D5/1.5 C5/.5 A4/2'], ['Gm7', 'Bb4/1.5 D5/.5 F5/1 D5/1'], ['C7', 'E5/1.5 D5/.5 C5/2'],
-        ['Am7', 'C5/.5 E5/1 G5/1.5 E5/1'], ['Dm7', 'F5/1.5 E5/.5 D5/1 A4/1'], ['Gm7', 'Bb4/.5 D5/1 F5/.5 D5/1 Bb4/1'], ['C7', 'G4/1 Bb4/1 E5/2'],
-      ],
-      b: [
-        ['Bbmaj7', 'D5/1.5 F5/.5 A5/2'], ['C7', 'G5/1.5 E5/.5 C5/2'], ['Am7', 'C5/1 E5/.5 G5/.5 E5/2'], ['Dm7', 'F5/1.5 D5/.5 A4/2'],
-        ['Gm7', 'Bb4/1 D5/1 G5/1 F5/1'], ['C7', 'E5/1.5 Bb4/.5 C5/2'], ['Fmaj7', 'A4/1 C5/1 E5/2'], ['C7', '-/2 G4/1 Bb4/1'],
-      ],
-    },
-    battle: {
-      name: '수호단의 결의', bpm: 144, beats: 4, style: 'drive', lead: ['brass', 'pluck', 'brass'],
-      a: [
-        ['Am', 'A4/.5 C5/.5 E5/1 E5/.5 D5/.5 C5/1'], ['F', 'A4/.5 C5/.5 F5/1 E5/1 C5/1'], ['G', 'B4/.5 D5/.5 G5/1 F5/.5 D5/.5 B4/1'], ['Em', 'E5/2 B4/1 G4/1'],
-        ['Am', 'A5/1 G5/.5 E5/.5 C5/1 E5/1'], ['F', 'F5/1 E5/.5 C5/.5 A4/2'], ['Dm', 'D5/.5 F5/.5 A5/1 F5/1 D5/1'], ['E', 'E5/1 G#5/1 B5/2'],
-      ],
-      b: [
-        ['F', 'C6/1.5 A5/.5 F5/2'], ['G', 'D6/1 B5/1 G5/2'], ['Em', 'B5/1 G5/.5 B5/.5 E5/2'], ['Am', 'C6/.5 B5/.5 A5/1 E5/2'],
-        ['Dm', 'F5/1 A5/1 D6/1 A5/1'], ['Am', 'C6/1 A5/1 E5/2'], ['E', 'G#5/1 B5/1 E5/1 D5/1'], ['E', 'B4/1 E5/1 G#5/2'],
-      ],
-    },
-  }
+  // 악보는 songs.js에 있다.
+  const songs = window.Songs
   const scale = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
   const shift = { '#': 1, b: -1 }
   const kinds = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11] }
@@ -170,6 +114,24 @@ window.Music = (() => {
       tone(o, 'triangle', hz(m), at, Math.max(0.45, long), 0.2, { cut: 3600 })
       tone(o, 'sawtooth', hz(m), at, 0.22, 0.03, { cut: 2600 })
     },
+    // 목관: 둥글고 살짝 코맹맹이인 소리
+    reed(o, m, at, long) {
+      tone(o, 'square', hz(m), at, long * 0.92 + 0.03, 0.036, { rise: 0.03, hold: true, cut: 1500 })
+      tone(o, 'sine', hz(m), at, long * 0.95 + 0.03, 0.1, { rise: 0.035, hold: true })
+    },
+    marimba(o, m, at, long) {
+      tone(o, 'sine', hz(m), at, Math.max(0.32, long * 0.8), 0.2, { rise: 0.003 })
+      tone(o, 'sine', hz(m) * 3.9, at, 0.07, 0.05, { rise: 0.002 })
+    },
+    harp(o, m, at, long) {
+      tone(o, 'triangle', hz(m), at, Math.max(1.1, long * 1.7), 0.15, { cut: 3000 })
+      tone(o, 'sine', hz(m) * 2, at, 0.6, 0.03)
+    },
+    // 합창: 조금씩 어긋난 두 소리가 겹친다.
+    choir(o, m, at, long) {
+      for (const off of [0.996, 1.004]) tone(o, 'triangle', hz(m) * off, at, long * 1.05 + 0.08, 0.068, { rise: Math.min(0.16, long / 3), hold: true, cut: 1700 })
+      tone(o, 'sine', hz(m) / 2, at, long + 0.05, 0.035, { rise: 0.12, hold: true })
+    },
     brass(o, m, at, long) {
       tone(o, 'sawtooth', hz(m), at, long * 0.94, 0.062, { rise: 0.02, hold: true, cut: 1900 })
       tone(o, 'triangle', hz(m), at, long * 0.94, 0.09, { rise: 0.015, hold: true })
@@ -218,6 +180,106 @@ window.Music = (() => {
       pad(o, notes, t(from), t(beats) - t(0), 0.02)
     },
   }
+  Object.assign(styles, {
+    // 자장가: 넓게 펼친 분산화음
+    lull(o, { root, notes }, t, from, beats, n) {
+      bass(o, root, t(from), t(beats) - t(0), 0.13)
+      const wave = [0, 1, 2, 1]
+      for (let k = 0; k < beats * 2; k++) string(o, notes[wave[(k + 1) % 4] % notes.length] + (k % 4 === 2 ? 12 : 0), t(from + k / 2), k ? 0.042 : 0.052)
+      pad(o, notes, t(from), t(beats) - t(0), n % 2 ? 0.014 : 0.018)
+    },
+    // 비: 처마에서 떨어지는 물방울
+    drip(o, { root, notes }, t, from, beats, n) {
+      bass(o, root, t(from), t(beats * 0.9) - t(0), 0.12)
+      for (let k = 0; k < beats * 2; k++) string(o, notes[(k * 2 + n) % notes.length] + (k % 3 === 2 ? 12 : 0), t(from + k / 2), 0.04)
+      for (const k of [0.75, 1.5, 2.75, 3.25]) if (k < beats && (n + k * 4) % 3 < 2) tone(o, 'sine', 1500 + ((n * 7 + k * 40) % 5) * 180, t(from + k), 0.07, 0.022, { bend: 900 })
+      brush(o, t(from), t(beats) - t(0), 0.012, 5200)
+      pad(o, notes, t(from), t(beats) - t(0), 0.016)
+    },
+    // 통통 튀는 발걸음
+    swing(o, { root, notes }, t, from, beats, n) {
+      for (let k = 0; k < beats; k++) bass(o, root + [0, 7, 12, 7][k % 4], t(from + k), t(0.62) - t(0), 0.14)
+      for (let k = 0; k < beats; k++) {
+        if (k % 2) for (const m of notes) string(o, m, t(from + k), 0.04)
+        brush(o, t(from + k), 0.05, k % 2 ? 0.045 : 0.02, 6800)
+        brush(o, t(from + k + 0.66), 0.03, 0.02, 7600)
+      }
+      if (n % 4 === 3) string(o, notes[0] + 24, t(from + beats - 0.34), 0.05)
+    },
+    // 대장간: 둘째와 넷째 박에 모루가 울린다
+    anvil(o, { root, notes }, t, from, beats, n) {
+      ;[0, 0.75, 1.5, 2, 3, 3.5].forEach((k, i) => k < beats && bass(o, root + (i === 3 ? 12 : i === 5 ? 7 : 0), t(from + k), t(0.5) - t(0), 0.16))
+      for (let k = 0; k < beats; k++) {
+        if (k % 2) {
+          tone(o, 'square', 2093, t(from + k), 0.16, 0.016, { rise: 0.002 })
+          tone(o, 'sine', 3136, t(from + k), 0.34, 0.03, { rise: 0.002 })
+        } else tone(o, 'sine', 110, t(from + k), 0.16, 0.24, { bend: 46, wet: 0 })
+        brush(o, t(from + k + 0.5), 0.05, 0.03, 4200)
+      }
+      for (const k of [1, 3]) if (k < beats) for (const m of notes) string(o, m, t(from + k + (n % 2 ? 0.5 : 0)), 0.034)
+      pad(o, notes, t(from), t(beats) - t(0), 0.012)
+    },
+    // 동굴: 낮게 깔린 울림과 멀리서 반짝이는 수정
+    cavern(o, { root, notes }, t, from, beats, n) {
+      tone(o, 'triangle', hz(root), t(from), t(beats) - t(0), 0.13, { rise: 0.3, hold: true, cut: 420 })
+      for (const k of [0, 1.5, 3]) if (k < beats) string(o, notes[(n + k * 2) % notes.length] + 12, t(from + k), 0.04)
+      if (n % 2) tone(o, 'sine', hz(notes[1] + 24), t(from + beats * 0.6), 1.1, 0.022)
+      if (n % 4 === 2) tone(o, 'sine', 1300, t(from + 1.25), 0.09, 0.03, { bend: 700 })
+      pad(o, notes, t(from), t(beats) - t(0), 0.022)
+    },
+    // 뱃노래: 파도처럼 첫 박이 크다
+    shanty(o, { root, notes }, t, from, beats, n) {
+      bass(o, root, t(from), t(1.4) - t(0), 0.18)
+      if (n % 2) bass(o, root + 7, t(from + 2), t(0.8) - t(0), 0.12)
+      for (const k of [1, 2]) if (k < beats) for (const m of notes) string(o, m, t(from + k), 0.044)
+      brush(o, t(from), t(beats * 0.9) - t(0), n % 2 ? 0.014 : 0.024, 900)
+      brush(o, t(from + 1), 0.05, 0.03, 6000)
+      pad(o, notes, t(from), t(beats) - t(0), 0.013)
+    },
+    // 야시장: 작은북과 방울
+    lantern(o, { root, notes }, t, from, beats, n) {
+      ;[0, 1.5, 2.5].forEach((k, i) => k < beats && bass(o, root + (i ? 7 : 0), t(from + k), t(0.6) - t(0), 0.15))
+      for (const k of [0, 0.75, 1.5, 2, 2.75, 3.5]) if (k < beats) tone(o, 'sine', k % 1 ? 300 : 210, t(from + k), 0.09, 0.08, { bend: 140, wet: 0 })
+      for (let k = 0; k < beats * 2; k++) string(o, notes[(k + n) % notes.length] + (k % 4 === 3 ? 12 : 0), t(from + k / 2), 0.036)
+      if (n % 2) tone(o, 'sine', 4186, t(from + beats - 1), 0.5, 0.012)
+      for (let k = 0; k < beats; k++) brush(o, t(from + k + 0.5), 0.04, 0.026, 7800)
+    },
+    // 신나는 놀이: 쿵짝쿵짝
+    romp(o, { root, notes }, t, from, beats, n) {
+      for (let k = 0; k < beats; k++) {
+        if (k % 2 === 0) bass(o, root + (k % 4 === 2 ? 7 : 0), t(from + k), t(0.6) - t(0), 0.17)
+        for (const m of notes) string(o, m, t(from + k + 0.5), 0.036)
+        if (k % 2) brush(o, t(from + k), 0.09, 0.07, 2400)
+        else tone(o, 'sine', 120, t(from + k), 0.12, 0.2, { bend: 50, wet: 0 })
+        brush(o, t(from + k + 0.5), 0.03, 0.03, 8200)
+      }
+      if (n % 8 === 7) for (const k of [3, 3.25, 3.5, 3.75]) if (k < beats) brush(o, t(from + k), 0.06, 0.06, 1800)
+    },
+    march(o, { root, notes }, t, from, beats, n) {
+      for (let k = 0; k < beats; k++) bass(o, root + (k % 2 ? 7 : 0), t(from + k), t(0.7) - t(0), 0.15)
+      for (const k of [0, 1, 1.5, 2, 3, 3.25, 3.5, 3.75]) if (k < beats) brush(o, t(from + k), 0.07, k % 2 === 1 ? 0.06 : 0.032, 1900)
+      tone(o, 'sine', 105, t(from), 0.2, 0.26, { bend: 48, wet: 0 })
+      for (const k of [0.5, 1.5, 2.5, 3.5]) if (k < beats) for (const m of notes) string(o, m, t(from + k), 0.03)
+      pad(o, notes, t(from), t(beats) - t(0), n >= 16 ? 0.024 : 0.017)
+    },
+    hymn(o, { root, notes }, t, from, beats, n) {
+      bass(o, root, t(from), t(beats) - t(0), 0.14)
+      pad(o, notes, t(from), t(beats) - t(0), 0.03)
+      pad(o, [notes[0] + 12], t(from), t(beats) - t(0), 0.014)
+      for (let k = 0; k < beats * 2; k++) if (n >= 8 || k % 2 === 0) string(o, notes[k % notes.length] + (k > beats ? 12 : 0), t(from + k / 2), 0.034)
+      if (n % 8 === 0) tone(o, 'sine', hz(notes[2] + 24), t(from), 1.8, 0.02)
+    },
+    // 월드 보스: 큰북과 쉬지 않는 저음
+    epic(o, { root, notes }, t, from, beats, n) {
+      for (let k = 0; k < beats * 4; k++) if (k % 4 !== 1) bass(o, root + (k % 8 === 6 ? 12 : k % 8 === 7 ? 7 : 0), t(from + k / 4), t(0.24) - t(0), k % 4 ? 0.1 : 0.16)
+      for (const k of [0, 1.5, 2, 3]) if (k < beats) tone(o, 'sine', k === 3 ? 92 : 78, t(from + k), 0.34, 0.3, { bend: 36, wet: 1 })
+      for (let k = 1; k < beats; k += 2) brush(o, t(from + k), 0.16, 0.11, 1400)
+      for (let k = 0; k < beats * 2; k++) brush(o, t(from + k / 2), 0.03, 0.022, 8600)
+      if (n % 4 === 3) for (const k of [3, 3.25, 3.5, 3.75]) if (k < beats) tone(o, 'sine', 150 - (k - 3) * 70, t(from + k), 0.16, 0.2, { bend: 50, wet: 0 })
+      pad(o, notes, t(from), t(beats) - t(0), 0.034)
+      pad(o, [notes[0] - 12], t(from), t(beats) - t(0), 0.03)
+    },
+  })
   // 세 번 도는 동안 악기가 바뀌고, 마지막에는 가락이 한 구절 쉬어 간다.
   const form = (song) => [
     ['a', song.lead[0]], ['a', song.lead[1]], ['b', song.lead[1]], ['a', song.lead[0]],
@@ -239,19 +301,52 @@ window.Music = (() => {
     volume,
     woken = false
   const level = () => (M.vol / 100) ** 1.6 * 0.85
-  const places = [
-    ['#movie[open]', ''], // 이야기 장면은 제 가락이 따로 있다.
-    ['#lair[open]', 'battle'],
-    ['#cafe[open]', 'cafe'],
-    ['#visit[open]', 'farm'],
-    ['#forest[open], #harbor[open], #realm[open], #tales[open], #orchard[open]', 'trail'],
-  ]
+  const $open = (id) => {
+    const d = document.getElementById(id)
+    return d?.open ? d : null
+  }
+  // 열린 화면과 그 안의 상황으로 곡을 고른다. 위에 있을수록 먼저 본다. 빈 글자는 조용히, null은 듣던 곡 그대로.
+  const places = {
+    movie: (d) => ({ calm: 'tale', joy: 'victory', dark: 'omen', hope: 'hope' })[d.dataset.mood] ?? '',
+    lair(d) {
+      const end = d.querySelector('.la-show:is(.win, .lose)')
+      if (end) return end.classList.contains('win') ? 'victory' : 'defeat'
+      if (!d.querySelector('.la-field')) return 'camp'
+      // 보스의 체력이 얼마 남지 않으면 곡이 급해진다.
+      if (d.querySelector('.la-foe.angry')) return 'crisis'
+      return d.dataset.rank || 'battle'
+    },
+    cafe: () => 'cafe',
+    visit: () => 'friends',
+    realm: (d) => ({ cave: 'cave', market: 'market', fortune: 'fortune', spa: 'spa', sled: 'sled', dungeon: 'cave' })[d.dataset.mode] || 'cave',
+    harbor: () => 'harbor',
+    forest: (d) => ({ 1: 'pond', 2: 'cave', 6: 'forge', 8: 'plaza' })[d.dataset.screen] || 'trail',
+    tales: () => 'tree',
+    orchard: () => 'farm',
+    store: () => 'shop',
+    vault: () => 'forge',
+    skill: () => 'tree',
+    raid: (d) => ['camp', 'shop', 'forge', 'shop', 'forge'][d.dataset.room] || 'camp',
+    rest: () => 'night',
+    party: (d) => (d.querySelector('.fair-head') ? 'fair' : 'plaza'),
+  }
   function wanted() {
     if (!M.on || document.hidden || main.inert) return ''
-    for (const [where, song] of places) if (document.querySelector(where)) return song
-    if (document.querySelector('dialog[open]')) return now?.key || ''
-    return main.classList.contains('town') ? 'town' : 'farm'
+    for (const id in places) {
+      const d = $open(id)
+      if (d) return places[id](d)
+    }
+    if (window.Pace?.modal()) return now?.key || home()
+    return home()
   }
+  function home() {
+    const outside = document.body
+    if (outside.classList.contains('rain')) return 'rain'
+    if (!main.classList.contains('town')) return 'farm'
+    return outside.dataset.season === '3' ? 'snow' : 'town'
+  }
+  // 들렀다 돌아오면 처음이 아니라 듣던 구절부터 잇는다.
+  const left = {}
   function hush(o, long) {
     const g = o.bus.gain,
       t = ac.currentTime
@@ -264,7 +359,11 @@ window.Music = (() => {
     if (!woken) return
     const key = wanted()
     if ((now?.key || '') !== key) {
-      if (now) hush(now.o, document.hidden || !M.on ? 0.15 : 1.1)
+      if (now) {
+        left[now.key] = now.n - (now.n % 8)
+        // 전투의 고비와 끝은 늘어지지 않게 빨리 바꾼다.
+        hush(now.o, document.hidden || !M.on ? 0.15 : songs[key]?.style === 'drive' || key === 'victory' ? 0.5 : 1.1)
+      }
       now = null
       if (key) {
         try {
@@ -280,15 +379,16 @@ window.Music = (() => {
           volume.connect(even).connect(ac.destination)
           volume.gain.value = level()
         }
-        now = { key, o: stage(ac, volume), n: 0, at: 0 }
+        now = { key, o: stage(ac, volume), n: key === 'victory' || key === 'defeat' ? 0 : left[key] || 0, at: 0 }
       }
+      label()
     }
     if (!now) return
     if (ac.state !== 'running') return void ac.resume().catch(() => {})
     if (!now.at) {
       now.at = ac.currentTime + 0.25
       now.o.bus.gain.setValueAtTime(0, ac.currentTime)
-      now.o.bus.gain.linearRampToValueAtTime(1, ac.currentTime + 1.4)
+      now.o.bus.gain.linearRampToValueAtTime(songs[now.key].gain, ac.currentTime + 1.2)
     }
     const song = songs[now.key]
     // 화면이 잠시 멈췄다 돌아오면 밀린 마디를 건너뛴다.
@@ -305,7 +405,6 @@ window.Music = (() => {
     tick()
   }
   for (const kind of ['pointerup', 'keydown']) addEventListener(kind, wake, { once: true, capture: true })
-  if (navigator.userActivation?.hasBeenActive) wake()
   document.addEventListener('visibilitychange', tick)
 
   // ── 소리 설정 ─────────────────────────────
@@ -364,10 +463,14 @@ window.Music = (() => {
     beep()
   }).id = 'sound-switch'
   const playing = el(box, 'small', 'sound-now')
+  function label() {
+    playing.textContent = now ? '지금 곡 · ' + songs[now.key].name : '장소와 날씨마다 ' + Object.keys(songs).length + '곡이 흘러요'
+  }
   mute.onclick = () => {
-    playing.textContent = now ? '지금 곡 · ' + songs[now.key].name : '숲길, 카페, 전투마다 다른 곡이 흘러요'
+    label()
     box.togglePopover?.()
   }
   face()
+  if (navigator.userActivation?.hasBeenActive) wake()
   return { songs, stage, bar, length, form, on: () => M.on, playing: () => now?.key || '' }
 })()

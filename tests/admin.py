@@ -120,8 +120,8 @@ with sync_playwright() as pw:
     guest.wait_for_function("S.raid.items[0].level===12&&S.raid.items[1]?.level===3")
     assert guest.evaluate("[S.forest.items.wood,S.raid.materials.heart,S.raid.items[0].miss]") == [108, 7, 0]
     note("게임에 반영됐어요")
-    boss.get_by_label("새벽검 강화 단계").fill("100")
-    note("99까지")
+    boss.get_by_label("새벽검 강화 단계").fill("9999999")
+    note("까지 숫자만")
     assert save.is_disabled()
     boss.locator(".admin-bar button").first.click()
     boss.get_by_label("홍련 도끼 장비 지급").click()

@@ -33,7 +33,7 @@ function update(payload) {
   if (
     (action === 'join' || action === 'presence') &&
     (!validHome(home) ||
-      Object.keys(home).length !== 13 ||
+      Object.keys(home).length !== 16 ||
       typeof home.wear !== 'string' ||
       !/^[0-5][0-3][0-3]$/.test(home.wear) ||
       !Number.isInteger(home.honor) ||

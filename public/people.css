@@ -311,16 +311,230 @@
 }
 
 /* 친구 */
-.pals-banner {
+#friends {
+  --pal-live: #2fb457;
+}
+/* 접속 중인 친구가 나와 있는 풀밭. 아무도 없으면 밤이 된다. */
+.pal-meadow {
+  position: relative;
+  overflow: hidden;
+  min-height: 172px;
+  padding: 11px 13px 0;
+  border-bottom: 3px solid #6b4226;
   background:
-    linear-gradient(90deg, #124c63 4%, #124c63eb 40%, #124c6340 82%),
-    url(art/compact/valley.webp) 55% 58% / cover;
+    linear-gradient(#1c5a7433, transparent 42%),
+    radial-gradient(130% 78% at 50% 112%, #79bd4b 70%, #5da33c 71%, #5da33c00 74%),
+    linear-gradient(#8fd6f0, #d8f2d2 72%);
 }
-.pals-banner canvas {
-  right: 19%;
+.pal-meadow.asleep {
+  background:
+    radial-gradient(1.5px 1.5px at 14% 48%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 32% 30%, #ffe9a8, transparent),
+    radial-gradient(1.5px 1.5px at 68% 40%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 88% 58%, #ffe9a8, transparent),
+    radial-gradient(130% 78% at 50% 112%, #37684f 70%, #2b5444 71%, #2b544400 74%),
+    linear-gradient(#232a54, #4c5a86 78%);
 }
-.pals-banner .grove-heading {
-  text-align: left;
+.pal-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pal-head h2 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 400;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 2px #1d4052, 0 0 8px #1d405288;
+}
+.pal-head .grove-close {
+  position: static;
+  margin-left: auto;
+}
+.pal-live {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 7px;
+  padding: 4px 12px 5px;
+  border-radius: 20px;
+  font-size: 18px;
+  line-height: 1.15;
+  color: #fff;
+  background: #3c4468;
+}
+.pal-live.on {
+  background: #155f38;
+}
+.pal-live i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #a9abc0;
+}
+.pal-live.on i {
+  background: #6bf191;
+  box-shadow: 0 0 0 3px #6bf19144;
+}
+.pal-live small {
+  font-size: 16px;
+  color: #e6f3ec;
+}
+.pal-stand {
+  display: flex;
+  justify-content: safe center;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 126px;
+  margin-top: -12px;
+  padding-top: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pal-stand::-webkit-scrollbar {
+  display: none;
+}
+.pal-stand p {
+  margin: 0 0 15px;
+  font-size: 19px;
+  color: #f4f6ff;
+}
+.pal-moon {
+  position: absolute;
+  right: 20%;
+  top: 62px;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  box-shadow: inset 9px -4px 0 #ffe7a1;
+}
+#friends .pal-hello {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  width: 92px;
+  padding: 0 2px 7px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.pal-hello .actor {
+  width: 76px;
+}
+.pal-hello > span:last-child {
+  max-width: 100%;
+  padding: 2px 9px 3px;
+  border-radius: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  color: #fff;
+  background: #123f2bd9;
+}
+/* 이름은 한 줄을 넓게 쓰고, 놀러 가기 버튼은 상태 옆에 놓는다. */
+.pal:is(.online, .away) {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  grid-template-areas: 'face name name' 'face status go' 'face note go';
+  gap: 0 11px;
+}
+.pal:is(.online, .away) :is(.pal-text, .pal-actions) {
+  display: contents;
+}
+.pal:is(.online, .away) .pal-face {
+  grid-area: face;
+  align-self: center;
+}
+.pal:is(.online, .away) .pal-name {
+  grid-area: name;
+  align-self: center;
+  min-height: 34px;
+  align-items: center;
+  padding-right: 46px;
+  font-size: 22px;
+}
+.pal:is(.online, .away) .pal-name b {
+  overflow-wrap: anywhere;
+}
+.pal:is(.online, .away) .pal-name span {
+  flex: none;
+}
+.pal:is(.online, .away) small {
+  grid-area: note;
+  font-size: 17px;
+}
+.pal:is(.online, .away) .pal-status {
+  grid-area: status;
+  justify-self: start;
+}
+.pal:is(.online, .away) .pal-actions button {
+  grid-area: go;
+  align-self: center;
+}
+.pal:is(.online, .away) .pal-actions button:last-child {
+  grid-area: name;
+  justify-self: end;
+}
+@media (max-width: 359px) {
+  .pal:is(.online, .away) {
+    grid-template-areas: 'face name name' 'face status status' 'face note note' 'go go go';
+  }
+  .pal:is(.online, .away) .pal-actions button:first-child {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 400px) {
+  .pal-live small {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  .pal-meadow {
+    min-height: 116px;
+    padding-top: 7px;
+  }
+  .pal-stand {
+    min-height: 0;
+    margin-top: -38px;
+  }
+  .pal-hello .actor {
+    width: 54px;
+  }
+  .pal-stand p {
+    margin: 26px 0 12px;
+  }
+}
+.pal-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #e7cf9f;
+}
+#friends .pal-tabs button {
+  position: relative;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 20px;
+  color: #5d3b22;
+  background: none;
+  box-shadow: none;
+}
+#friends .pal-tabs button[aria-selected='true'] {
+  color: #fff;
+  background: #14594e;
+  box-shadow: 0 2px #0a352e;
+}
+.pal-tabs .dot {
+  position: static;
+  display: inline-block;
+  margin-left: 7px;
+  min-width: 24px;
+  font-style: normal;
 }
 .my-code {
   display: grid;
@@ -420,7 +634,24 @@
   text-align: center;
   font-size: 18px;
   color: #fff;
+  background: #7a6450;
+}
+.pal-asks {
+  border-color: #cf6a3c;
+  background: #fff1da;
+}
+.pal-asks h3 span {
   background: #cf3f1f;
+}
+.pal-on {
+  border-color: #6fb65c;
+  background: #f3fce2;
+}
+.pal-on h3 span {
+  background: #1c7a41;
+}
+.pal-off h3 {
+  color: #6a4c36;
 }
 .pal-group ul {
   display: grid;
@@ -495,7 +726,12 @@
   font-size: 17px;
 }
 .pal.online .pal-status {
-  color: #17683a;
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 9px 2px;
+  border-radius: 12px;
+  color: #fff;
+  background: #1c7a41;
 }
 .pal-actions {
   display: flex;

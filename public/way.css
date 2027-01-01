@@ -572,6 +572,35 @@ button.way-shut:after {
     top: calc(var(--top) + clamp(56px, 8vw, 96px));
   }
 }
+/* 전화기 세로 화면: 둘째 줄의 장비 창고와 월드 보스 오른쪽에 놓는다. */
+@media (min-height: 721px) and (max-width: 560px) {
+  main #to-way {
+    left: auto;
+    right: var(--edge);
+    top: calc(var(--top) + clamp(136px, 36vw, 155px));
+    translate: none;
+    max-width: calc(100vw - 2 * var(--edge) - 210px);
+    padding: 3px 9px 6px 4px;
+    column-gap: 6px;
+    grid-template-columns: auto minmax(0, 1fr);
+    --medal: 30px;
+  }
+  main #to-way b {
+    font-size: 16px;
+  }
+  main #to-way b span {
+    display: none;
+  }
+  main #to-way .track-words {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main #to-way .track-words :is(b, small) {
+    white-space: normal;
+    word-break: keep-all;
+    line-height: 1.1;
+  }
+}
 /* 낮은 화면: 내 정보와 도전 사이에 이름과 막대만 남긴다. */
 @media (max-height: 720px) and (max-aspect-ratio: 6/5) {
   #to-way {

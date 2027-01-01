@@ -30,9 +30,10 @@ assert.equal(S.forest.items.berry, berries - 2)
 assert(Raid.supply(S, 'shard'))
 for (let item of [R.items[0], R.items[6]]) {
   const i = item === R.items[0] ? 0 : 6
+  Raid.equip(R, i)
   for (let n = 0; n < 5; n++)
     assert.equal(
-      Raid.enhance(S, i, false, () => 0),
+      Raid.enhance(S, i, false, () => 0.5),
       1,
     )
   assert.equal(

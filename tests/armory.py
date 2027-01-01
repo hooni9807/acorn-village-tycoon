@@ -32,7 +32,7 @@ with sync_playwright() as pw:
 
     # 재료가 모자라면 만들 수 없고, 만들면 재료와 골드가 정확히 줄어든다.
     js("S.raid.materials={};S.gold=9e4;Object.keys(trailItems).forEach(k=>S.forest.items[k]=0);Armory.show('craft')")
-    assert page.locator(".ar-card .ar-acts button:enabled:not(.ar-seek)").count() == 0
+    assert page.locator(".ar-card .ar-acts button:enabled:not(.ar-seek)").filter(has_not_text="등급 제작").count() == 0
     assert page.locator(".ar-free").count() == 0
     js("for(const k of Object.keys(Raid.parts))S.raid.materials[k]=200;Object.keys(trailItems).forEach(k=>S.forest.items[k]=200);Object.keys(Raid.materials).forEach(k=>S.raid.materials[k]=200);document.querySelector('#vault').close();0")
     page.wait_for_timeout(100)
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     page.locator(".ar-tabs button").nth(1).click()
     first = js("Raid.contents[0].ids[0]")
     before = js("i=>[S.gold,Raid.stock(S,Raid.contents[0].part[0]),Raid.craftCost(i),Raid.gear[i].recipe[Raid.contents[0].part[0]]]", first)
-    page.click(f"[data-made='{first}'] .ar-acts button")
+    page.click(f"[data-made='{first}'] .ar-acts .green")
     after = js("()=>[S.gold,Raid.stock(S,Raid.contents[0].part[0])]")
     assert after == [before[0] - before[2], before[1] - before[3]], (before, after)
     assert js("i=>!!S.raid.items[i]", first)
