@@ -1632,7 +1632,9 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       return s
     }
     // 두 번째와 네 번째 기술은 이름이 크게 지나간다.
-    if (e.stars) await banner(e.name, name+' · '+e.stars+'성 궁극기', face(), 'mine', e.type)
+    if (e.stars) await SetCinema.show({
+      field:ui.field,e,p,name,move,rest,swish,skip:()=>rush || !panel.open || !u.h.isConnected,
+    })
     else if (e.m === 1 || e.m === 3) await banner(e.name, name + '의 기술', face(), 'mine', e.type)
     speak(name + '의 ' + e.name + '!')
     const custom = WeaponFX.has(p.gear) && !rush
@@ -1651,11 +1653,15 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       await connect2(e, st, hits, at)
     }
     if (e.stars) {
-      if (!rush && panel.open) await UltimateFX.play({
-        e,p,u,unit:c,from:heroAt(k),to:at,move,rest,land,add,swish,thud,
-        skip:()=>rush || !panel.open || !u.h.isConnected,
-      })
-      else await land(1)
+      if (!rush && panel.open) {
+        const form=SetCinema.dress(u.actor,e)
+        try {
+          await UltimateFX.play({
+            e,p,u,unit:c,from:heroAt(k),to:at,move,rest,land,add,swish,thud,
+            skip:()=>rush || !panel.open || !u.h.isConnected,
+          })
+        } finally { form.clear() }
+      } else await land(1)
     } else if (custom) {
       await WeaponFX.play({
         p, e, u, unit: c, heroAt, foeAt, move, rest, lunge, retreat, add, land,

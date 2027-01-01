@@ -1,0 +1,54 @@
+.set-cinema {
+  position:absolute;inset:0;z-index:7;isolation:isolate;overflow:hidden;
+  pointer-events:none;color:#fff9dc;
+  background:radial-gradient(ellipse at 50% 42%,var(--flare) 0%,var(--scene) 45%,#100e23 90%);
+  box-shadow:inset 0 3px var(--glint), inset 0 -3px var(--glint)
+}
+.set-cinema::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,#0e081e99,transparent 25%,transparent 60%,#130b21ed);
+  z-index:1
+}
+.set-cinema .cinema-world {
+  position:absolute;width:100%;height:100%;left:0;top:-7%;
+  overflow:visible
+}
+.cinema-wheel,.cinema-rays {transform-origin:0 0}
+.cinema-hills {transform-origin:300px 150px}
+.cinema-cast {
+  position:absolute;left:calc(50% - min(19.5cqw,25.5cqh));top:calc(42% - min(19.5cqw,25.5cqh));
+  width:min(39cqw,51cqh);aspect-ratio:1;
+  
+  margin:0;filter:drop-shadow(0 4px 6px #1f0b3b66)
+}
+.set-cinema .cinema-cast .actor {width:100%;height:100%;display:block}
+.cinema-cast .set-aura {transform-origin:50px 62px}
+.cinema-cast .asc-form {transform-origin:50px 42px}
+.cinema-cast .view-front .paw {transform-box:fill-box;transform-origin:50% 0}
+.cinema-flash {position:absolute;inset:0;background:radial-gradient(var(--glint),transparent 74%);opacity:0}
+.cinema-title {
+  position:absolute;bottom:5%;width:100%;text-align:center;
+  display:grid;justify-items:center;gap:min(5px,1cqh);
+  z-index:2;text-shadow:0 2px 3px #13071f;line-height:1.12
+}
+.cinema-title small {
+  display:block;max-width:94%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;
+  padding:2px 18px;color:var(--glint);font-size:clamp(12px,min(4.4cqw,5.7cqh),21px);
+  background:linear-gradient(90deg,transparent,#160f26cc 18% 82%,transparent)
+}
+.cinema-title b {
+  font-size:clamp(19px,min(9cqw,11cqh),48px);font-weight:400;
+  text-shadow:0 3px #261437,0 0 16px var(--jewel);
+  color:#fff9df;letter-spacing:.02em
+}
+.cinema-title b::before,.cinema-title b::after {
+  content:"";display:inline-block;width:.21em;height:.21em;background:var(--jewel);
+  border:1px solid var(--glint);transform:rotate(45deg);vertical-align:middle;margin:0 .45em
+}
+
+.cinema-zenith {transform-origin:0 0}
+.cinema-echo {
+  position:absolute;left:-20%;top:42%;width:140%;height:min(10px,2cqh);
+  clip-path:polygon(0 50%,32% 30%,70% 0,100% 50%,55% 75%,30% 100%);
+  opacity:0;mix-blend-mode:screen
+}

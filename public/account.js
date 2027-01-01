@@ -52,6 +52,7 @@ const scripts = [
   'raid',
   'outfit',
   'set-wings',
+  'set-cinema',
   'actors',
   'chat',
   'dock',
