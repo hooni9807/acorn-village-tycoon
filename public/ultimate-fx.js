@@ -158,11 +158,84 @@ window.UltimateFX = (() => {
     }
   }
 
+  // 반격은 세트별로 방패를 걷어 내는 방향, 반동, 비행 곡선과 잔상 모양을 달리한다.
+  const parries=[
+    [-18, 18, 14,  35], [-40, 11, -9, 18], [-26,-13,-14,-33],
+    [-16, 22, 35,  58], [ 42, 17,  9,-28], [ 49, 11, -8,-49],
+    [-36, 24, 13,  26], [-20,-20, 16,-64], [-59, 14, 29,-15],
+    [ 31, -7, 26, -32], [-13, 32,  4,  0], [ 55, 12, 12, 48]
+  ]
+  async function counter({e,p,u,unit,from,to,move,rest,land,add,swish,skip}){
+    const [g,n,full]=e.form
+    const [style,back,angle,,wind,d]=arts[g]
+    const [turn,push,jump,curve]=parries[g]
+    if(!shapes.has(g))shapes.set(g,new Path2D(d))
+    const rank=AstralFX.profile(p,0,style,n)
+    const delay=wind*.42+12,flight=210+Math.abs(curve),hits=Math.min(e.dmg,1+Math.floor(n/4))
+    const span=flight+230+(hits-1)*120
+    const point=(x,y)=>x*unit+'px '+y*unit+'px'
+    const pose={arm:u.arm,body:u.body,point,move,idle:0,back:back*.62+turn,delay,flight,hits,
+      close:true,spin:g===4||g===5,thrust:g===1||g===10,kind:Raid.gear[Raid.modes[g].ids[0]].kind,support:false}
+    const emit=(phase,life)=>add('ultimate',0,0,{phase,life,rank,g,n,full,curve,shape:shapes.get(g),
+      unit,from,to,style,m:0,shine:rank.shine,clock:performance.now()})
+    u.actor.dataset.pose='skill'
+    u.h.classList.add('la-counter')
+    try{
+      move(u.shield,[{scale:'1'},{scale:'1.38',rotate:turn+'deg',offset:.23},
+        {scale:'.48',opacity:0,offset:.49},{scale:'1',opacity:1}],delay+span)
+      AstralFX.pose(rank,pose)
+      emit('charge',delay)
+      await rest(delay)
+      if(skip())return
+      move(u.actor,[{translate:'0 0'},{translate:point(push,-jump-rank.jump*.58),rotate:turn*.5+'deg',offset:.41},
+        {translate:point(push*.55,rank.dy*.5),rotate:-turn*.2+'deg',offset:.68},{translate:'0 0',rotate:'0deg'}],span)
+      AstralFX.pose(rank,{...pose,angle:angle-turn,release:12+n,span})
+      swish()
+      emit('return',flight)
+      await rest(flight)
+      if(skip())return
+      emit('impact',410+26*n)
+      await land(hits)
+      await rest(100)
+    } finally {
+      u.actor.dataset.pose=''
+      u.h.classList.remove('la-counter')
+    }
+  }
+  function reflected(c,b,t,stamp){
+    const {g,n,rank,curve,from,to,unit}=b
+    const dx=(to.x-from.x)/unit,dy=(to.y-from.y)/unit
+    const lanes=1+2*Math.floor(n/3)
+    for(let j=0;j<lanes;j++){
+      const side=j-(lanes-1)/2
+      const q=clamp(t-(1-t)*.08*Math.abs(side))
+      const point=v=>{
+        const h=Math.sin(Math.PI*v),r=1-v
+        const [x,y]=path(g,v,side,dx,dy,rank.wave)
+        const w=h*.46
+        return [(1-w)*(-dx*r)+x*w+rank.dx*h,
+          (1-w)*(-dy*r)+y*w+h*(curve+side*16+rank.wave*Math.cos(tau*v))]
+      }
+      c.beginPath()
+      for(let i=0;i<=12;i++)c.lineTo(...point(q*(.22+i*.065)))
+      c.strokeStyle=rank.ink+'a0'
+      c.lineWidth=6+n*.65
+      c.stroke()
+      c.strokeStyle=rank.shine
+      c.lineWidth=2
+      c.stroke()
+      const [x,y]=point(q),[px,py]=point(q-.02)
+      stamp(x,y,Math.atan2(y-py,x-px),side===0 ? .94+n*.047:.52)
+      if(!side&&n>=5){
+        for(let k=1;k<=Math.floor(n/2);k++)stamp(...point(q*(1-k*.11)),k+t*tau,.5-k*.06)
+      }
+    }
+  }
   function draw(c,b){
     const {n,g,rank,phase,from,to,unit,full,shape}=b
     const {ink,shine,wave}=rank
     const t=clamp(b.t/b.life)
-    if(phase!=='summon' && phase!=='surge') AstralFX.draw(c,b)
+    if(phase!=='summon' && phase!=='surge' && phase!=='return') AstralFX.draw(c,b)
     const center=phase==='charge'?from:to
     c.save()
     c.translate(center.x,center.y)
@@ -191,7 +264,9 @@ window.UltimateFX = (() => {
       c.stroke()
     }
     if(b.awake && phase!=='surge')c.scale(.76,.76)
-    if(phase==='surge'){
+    if(phase==='return'){
+      reflected(c,b,t,stamp)
+    }else if(phase==='surge'){
       surge(c,b,t,stamp)
     }else if(phase==='bless'){
       c.globalAlpha=clamp((1-t)*2)
@@ -243,5 +318,5 @@ window.UltimateFX = (() => {
     }
     c.restore()
   }
-  return {play,awaken,draw}
+  return {play,awaken,counter,draw}
 })()

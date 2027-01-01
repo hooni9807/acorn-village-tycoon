@@ -128,13 +128,18 @@ window.Finder = (() => {
   }
   const play = { farm: 'farm', pond: 'pond', forest: 'moss', mine: 'pit', garden: 'garden', cafe: 'cafe', port: 'port', fair: 'channel', dungeon: 'cave', fortune: 'fortune', sled: 'sled', spa: 'spa' }
   function sources(k) {
-    const part = Raid.parts[k]
+    const mode=Raid.modes.find(c=>c.keys.includes(k))
+    const part = Raid.parts[k] || (mode && Raid.parts[mode.part[0]])
     let list = basic[k] || []
     if (boat(k) >= 0) list = [['port', ['산호 여울', '노을 바위섬', '초승달 군도'][boat(k)] + '에 배를 보내요']]
     else if (part?.from === 'boss') list = [['lair' + part.boss, '원정에서 이기면 받아요']]
     else if (part) {
       list = [[play[part.from], part.how + ' 나와요', part.chance < 1 ? Math.round(part.chance * 100) + '%' : '']]
       if (part.from === 'garden') list.push(['ranch', '달걀이나 우유를 받으면 나와요', '확정'])
+    }
+    if(mode && k!==mode.keys[0]){
+      const j=mode.keys.indexOf(k)
+      list=list.map(([key,how])=>[key,how+' · '+Raid.grades[j]+' 추가 추첨',Raid.rates[j]+'%'])
     }
     list = list.map(([key, how, tag]) => ({ key, how, tag, ...places[key] }))
     // 그날의 상점에 나온 재료만 안내한다.
@@ -155,6 +160,7 @@ window.Finder = (() => {
     supply: () => Raid.room(3),
     store: (page) => window.Store.show(page),
     craft: (i) => window.Armory.show('craft', i),
+    asc: (i,tier) => window.Armory.ascend(i,tier),
     trail: (i) => window.openTrail(i),
     decor: () => $('#to-album').click(),
     port: (i) => window.Port.show(i),
@@ -303,7 +309,7 @@ window.Finder = (() => {
     save()
     beep()
     clear()
-    homes[back[0]](back[1])
+    homes[back[0]](back[1],back[2])
     seen = ''
     draw()
   }

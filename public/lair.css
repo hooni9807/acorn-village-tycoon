@@ -2098,3 +2098,7 @@ body:has(> #turn-call.waiting) #tip {
 }
 .la-menu button.form-guard b {font-size:clamp(16px,4.5vw,21px);color:#fff4c2}
 .la-awake .set-aura {transform-origin:50px 60px}
+
+.la-hero.la-counter .la-arm {opacity:1}
+.la-hero.la-counter .la-shield {filter:drop-shadow(0 0 6px var(--form-light))}
+.la-hero.la-counter .set-aura {filter:drop-shadow(0 0 4px var(--form-light))}

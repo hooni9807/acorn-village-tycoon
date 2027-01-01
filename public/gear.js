@@ -214,8 +214,12 @@
   })
 
   // 생활 모드의 기본 소재와 별개로 매 보상마다 한 등급을 추첨한다.
-  const grades = ['일반','희귀','레전드','초월']
-  const rates = [60,26,11,3]
+  // 기존 저장 파일의 레전드(2), 초월(3) 번호는 고정한다.
+  const grades = ['일반','희귀','레전드','초월','전설']
+  const gradeOrder = [0,1,4,2,3]
+  const rates = [48,26,11,3,12]
+  const refining = [[0,1,4],[1,4,2],[4,2,2],[2,3,4]]
+  const operator = () => !!globalThis.Admin?.on?.()
   const seals = ['새싹의 심장','월하의 구슬','숲의 숨결','심층의 나침반','풍요의 문장','황금 로스터','파도의 등불','축제의 훈장','심연의 열쇠','성운의 시계','빙정의 날개','화산의 향로']
   const yields = [2,3,2,3,4,4,6,8,5,12,4,10]
   const modes = contents.filter(c=>c.part)
@@ -235,10 +239,10 @@
     if(!c || !Number.isSafeInteger(times) || times<=0) return []
     const R=S.raid, stock=R.materials ??= {}
     const qty=c.amount*(R.seals?.[key]?2:1)
-    const counts=[qty*times,0,0,0]
+    const counts=grades.map((_,j)=>j?0:qty*times)
     for(let j=0;j<times;j++){
       let roll=random()*100
-      for(let n=0;n<rates.length;n++){
+      for(const n of gradeOrder){
         if(roll<rates[n]) { counts[n]+=qty; break }
         roll-=rates[n]
       }
@@ -262,37 +266,39 @@
     return true
   }
   function sealRecipe(c){return [[c.keys[1],6],[c.keys[2],2]]}
-  function seal(S,c) {
-    if(!modes.includes(c)||S.raid.seals?.[c.key]||!spend(S,sealRecipe(c)))return false
+  function seal(S,c,free=false) {
+    if(!modes.includes(c)||S.raid.seals?.[c.key]||(!(free && operator()) && !spend(S,sealRecipe(c))))return false
     ;(S.raid.seals ??= {})[c.key]=true
     return true
   }
   function refine(S,c,tier,n=1) {
-    if(!modes.includes(c)||![1,2].includes(tier)||!Number.isSafeInteger(n)||n<1)return false
-    if(!spend(S,[[c.keys[tier],4*n]]))return false
-    const k=c.keys[tier+1], bag=S.raid.materials
+    const step=refining.find(([from])=>from===tier)
+    if(!modes.includes(c)||!step||!Number.isSafeInteger(n)||n<1)return false
+    if(!spend(S,[[c.keys[tier],step[2]*n]]))return false
+    const k=c.keys[step[1]], bag=S.raid.materials
     bag[k]=(bag[k]||0)+n
     return true
   }
   function plan(S,i,tier) {
     const c=source(i), item=S.raid.items[i]
-    if(!c || ![1,2,3].includes(tier))return null
+    if(!c || !gradeOrder.slice(1).includes(tier))return null
     const grade=item?.grade||0
-    const room=tier===3 ? 512-(item?.copies||0) : Number(grade<tier)
-    const key=c.keys[tier], amount=[0,4,2,1][tier],fee=[0,1500,6000,20000][tier]
+    const room=tier===3 ? 512-(item?.copies||0) : Number(gradeOrder.indexOf(grade)<gradeOrder.indexOf(tier))
+    const key=c.keys[tier], amount=[0,4,2,1,3][tier],fee=[0,1500,6000,20000,3200][tier]
     const max=Math.max(0,Math.min(room,Math.floor(S.gold/fee),Math.floor((S.raid.materials?.[key]||0)/amount)))
     return {key,amount,fee,max,room}
   }
-  function shape(S,i,tier,n=1) {
+  function shape(S,i,tier,n=1,free=false) {
     const p=plan(S,i,tier)
-    if(!p||!Number.isSafeInteger(n)||n<1||n>p.max||!spend(S,[[p.key,n*p.amount]],p.fee*n))return false
+    if(!p||!Number.isSafeInteger(n)||n<1||n>p.room)return false
+    if(!(free && operator()) && (n>p.max||!spend(S,[[p.key,n*p.amount]],p.fee*n)))return false
     const item=S.raid.items[i] ??= {level:0,miss:0}
     item.grade=tier
     // 합성을 마친 장비는 1성 환산 수량의 각 비트가 해당 성급 1개를 나타낸다.
     if(tier===3)item.copies=(item.copies||0)+n
     return true
   }
-  Object.assign(Raid,{grades,rates,modes,source,stars,title,harvest,sealRecipe,seal,refine,plan,shape})
+  Object.assign(Raid,{grades,gradeOrder,refining,rates,modes,source,stars,title,harvest,sealRecipe,seal,refine,plan,shape})
   // 입은 장비의 세트별 개수와 효과 합계
   const wearing = (R) => Object.keys(slots).map((s) => Raid.worn(R, s)).filter((i) => i >= 0)
   const pieces = (R, group) => wearing(R).filter((i) => gear[i].group === group).length

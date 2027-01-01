@@ -3,8 +3,8 @@
 #vault[data-at=asc] .ar-body{display:block;overflow:auto;scrollbar-width:thin}
 #vault[data-at=asc] .ar-page{overflow:visible;min-height:100%;height:auto}
 #vault .ar-rank-6,.q1{--rank:#3984b6;--soft:#e3f5ff}
-#vault .ar-rank-7,.q2{--rank:#c46723;--soft:#ffebc4}
-#vault .ar-rank-8,.q3{--rank:#8856c3;--soft:#f1e2ff}
+#vault .ar-rank-8,.q2{--rank:#c46723;--soft:#ffebc4}
+#vault .ar-rank-9,.q3{--rank:#8856c3;--soft:#f1e2ff}
 .grade-1{filter:drop-shadow(0 0 4px #32abff) hue-rotate(25deg)}
 .grade-2{filter:drop-shadow(0 0 5px #ff9800) saturate(1.5)}
 .grade-3{filter:drop-shadow(0 0 5px #c981ff) hue-rotate(125deg)}
@@ -69,3 +69,39 @@
 @media(max-width:860px){#vault .ar-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:680px){#vault .ar-head .ar-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}#vault .ar-tabs button{padding:3px 1px;font-size:16px;gap:2px}#vault .ar-tabs img{width:21px;height:21px}}
 @media(max-width:390px){#vault .asc-room button{padding:6px;font-size:15px}.asc-hero{padding-inline:9px}.asc-copy b{font-size:15px}.asc-seal-icon{width:32px;height:32px}.asc-refine{font-size:15px}}
+
+/* 모드 소재와 해당 장비의 등급을 같은 순서로 배치한다. */
+#vault .ar-rank-7,.q4{--rank:#ad4067;--soft:#ffe3ec}
+.grade-4{filter:hue-rotate(307deg) saturate(1.6) drop-shadow(0 0 4px #ef789c)}
+#vault .asc-table {grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#vault .asc-table .quality{padding:7px 1px;grid-template-columns:minmax(0,1fr);align-content:start}
+#vault .asc-table .part-art{width:clamp(25px,7vw,44px);height:auto;aspect-ratio:1;grid-row:auto}
+#vault .asc-table b {font-size:clamp(13px,3.5vw,17px);line-height:1.1}
+#vault .asc-table em{padding:2px 6px}
+:is(#vault,#raid) .quality-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0}
+:is(#vault,#raid) .quality-grid button.quality-card {
+  display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 2px 6px;gap:4px;
+  border-radius:14px;border:1px solid var(--rank);color:#37243c;line-height:1.12;
+  box-shadow:0 3px color-mix(in srgb,var(--rank) 72%,#331f32),inset 0 1px white;
+  background:radial-gradient(ellipse at 50% 12%,#fff 8%,var(--soft) 86%);text-shadow:none
+}
+:is(#vault,#raid) .quality-grid button.quality-card[aria-pressed=true]{
+  background:radial-gradient(ellipse at top,var(--rank),#281830 93%);
+  color:#fff5da;border-color:#ffe194;box-shadow:0 0 0 2px var(--rank),inset 0 0 8px #ffe7a43d
+}
+:is(#vault,#raid) .quality-card :is(.equipment,.part-art){width:min(76%,54px);height:auto;aspect-ratio:1}
+:is(#vault,#raid) .quality-card b{font-size:clamp(15px,4vw,20px);color:inherit}
+:is(#vault,#raid) .quality-card small{font-size:clamp(12px,3vw,15px);color:inherit;overflow-wrap:anywhere}
+:is(#vault,#raid) .quality-card > span:last-child{padding:3px 5px;font-size:13px;color:white;background:var(--rank);border-radius:9px}
+:is(#vault,#raid) .quality-card[aria-pressed=true] > span:last-child{background:#ffde8e;color:#492f26}
+#vault .artisan-admin{display:grid;gap:8px;border:1px solid #a984b8;background:#f5ebff;border-radius:16px;padding:12px}
+#vault .artisan-admin small{color:#714d7e;font-size:14px}
+#vault .artisan-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#vault .artisan-actions button:not(:disabled){background:var(--soft);border-color:var(--rank);color:var(--rank);padding-inline:2px}
+#vault .artisan-admin > button{background:#472959;color:#fff1b0}
+@media(max-width:400px){
+  :is(#vault,#raid) .quality-grid{gap:4px}
+  :is(#vault,#raid) .quality-card > span:last-child{font-size:12px;padding-inline:3px}
+  #vault .asc-table small{font-size:13px}
+  #vault .asc-table em{font-size:12px}
+}

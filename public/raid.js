@@ -305,7 +305,7 @@
           'green',
           !equipped,
         )
-        btn(options, '강화하기', () => {
+        if(equipped) btn(options, '강화하기', () => {
           forge = i
           visit(2)
         })
@@ -353,9 +353,10 @@
     shelfLeft = 0
   const wearing = (i) => Raid.worn(R, gear[i].slot) === i
   function smith() {
-    const owned = Object.keys(R.items).map(Number).filter(Raid.forgeable).sort((a, b) => wearing(b) - wearing(a) || a - b)
+    const owned = Raid.wearing(R).filter(i=>R.items[i] && Raid.forgeable(i))
     if (!owned.length) {
-      add(body, 'p', '', '장비점에서 무기나 방어구를 먼저 마련하세요.')
+      add(body, 'p', '', '장비를 착용하면 이곳에서 강화할 수 있어요.')
+      btn(body,'장비 창고에서 착용하기',()=>{panel.close();window.Armory.show('bag')},'major')
       btn(body, '장비점으로', () => visit(1), 'major')
       return
     }
@@ -369,7 +370,7 @@
       paint(true)
     }
     const tools = add(body,'div','market-heading')
-    add(tools,'b','','강화할 장비')
+    add(tools,'b','','착용 장비 · '+owned.length+'개')
     const jump = add(tools,'select','market-select')
     jump.ariaLabel = '장비 바로 선택'
     list.forEach(i=>{
@@ -589,10 +590,10 @@
       if (R.items[id]) add(b, 'em', '', Raid.worn(R, gear[id].slot) === id ? '착용' : '보유')
       else if (craftable(id)) add(b, 'i', 'ar-new', '!')
     }
-    if (now.part) btn(body,'희귀 · 레전드 · 초월 제작과 확률표  ›',()=>{
+    if(now.part)window.Armory.gradesAt(body,now,i,true,j=>{
       panel.close()
-      window.Armory.ascend(i)
-    },'asc-link')
+      window.Armory.ascend(i,j)
+    })
     const hero = add(body, 'div', 'relic-show ' + (g.art || 'crafted'))
     if (g.crafted) {
       hero.style.setProperty('--tone', g.colors[0])
@@ -649,7 +650,7 @@
         'green',
         !equipped,
       )
-      btn(controls, '강화소로', () => {
+      if(equipped) btn(controls, '강화소로', () => {
         forge = i
         visit(2)
       })

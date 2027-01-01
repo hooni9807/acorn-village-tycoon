@@ -1106,6 +1106,7 @@ window.Lair = (() => {
         el(state,'strong','','위력 ×'+rule.formPower(f).toFixed(2))
         const ward=rule.formDefense(f)
         el(state,'small','','방어력 +'+ward.defense+'%  ·  보스 공격 피해 −'+ward.resist+'%')
+        el(state,'small','','버티기 성공 시 '+rule.counterName(f)+' 자동 발동')
       }
       const choices = rule.moves(p).map((mv,m)=>({mv,m}))
       choices.sort((a,b)=>Number(!!b.mv.stars)-Number(!!a.mv.stars))
@@ -1191,14 +1192,14 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         update()
       }
       make('m-fight', '싸우기', gear[p.gear]?.name || '맨손', go('fight'))
-      const guard=p.form ? Raid.modes[p.form.ultimate].set+' 방어' : '버티기'
+      const guard=p.form ? '방어 · 반격' : '버티기'
       make('m-guard',guard,p.held?'연속 방어 50%':p.perk==='wall'?'완전 방어':'받는 피해 75% 감소',()=>choose('guard'))
       if(p.form){
         const b=grid.querySelector('.m-guard')
         b.classList.add('form-guard')
         b.style.setProperty('--sigil',StarArt.palette(p.form.stars)[0])
         const def=rule.formDefense(p.form)
-        b.title='변신 중 방어력 +'+def.defense+'% · 보스 공격 피해 −'+def.resist+'%'
+        b.title=Raid.modes[p.form.ultimate].set+' · 방어 성공 시 자동 반격 · 방어력 +'+def.defense+'% · 보스 공격 피해 −'+def.resist+'%'
       }
       make('m-bag', '가방', '물약 ' + vials() + '병', go('bag'))
       make('m-cheer', '응원', link ? '친구에게 힘을 줘요' : '스스로 기운을 북돋아요', link ? go('cheer') : () => choose('cheer', k))
@@ -1970,6 +1971,15 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     const u = ui.heroes[e.who],
       name = who(e.who, st),
       at = heroAt(e.who)
+    if(e.t==='counter'){
+      const [ultimate,stars,complete]=e.form
+      transformHero(u,{ultimate,stars,complete:!!complete})
+      const to=foeAt()
+      speak(name+' · '+stars+'성 반격! '+e.name,'good')
+      label(at,e.name,StarArt.palette(stars)[1],22)
+      return UltimateFX.counter({e,p:st.team[e.who],u,unit:unit(),from:at,to,move,rest,add,swish,
+        land:hits=>connect2(e,st,hits,to),skip:()=>rush||!panel.open||!u.h.isConnected})
+    }
     if (e.t === 'move') return heroMove(e, st)
     if (e.t === 'guard') {
       u.guard = true

@@ -131,7 +131,7 @@ const Raid = (() => {
     }
   }
   // 등급과 별 보너스를 미리보기와 실제 전투에서 함께 사용한다.
-  const gradeBonus = (item,values,step) => values[item?.grade||0]+Math.max(0,(api.stars?.(item)||0)-1)*step
+  const gradeBonus = (item,values,step) => (item?.grade===4 ? Math.round((values[1]+values[2])/2) : values[item?.grade||0])+Math.max(0,(api.stars?.(item)||0)-1)*step
   const attr = (i, level, item) => {
     const slot=gear[i].slot
     const bonus=slot==='weapon' ? gradeBonus(item,[0,30,115,420],160)
@@ -263,7 +263,7 @@ const Raid = (() => {
   function enhance(S, i, protect = false, random = Math.random, stone = false) {
     const R = S.raid,
       item = R.items[i]
-    if (!item || !forgeable(i)) return null
+    if (!item || !forgeable(i) || worn(R,gear[i].slot)!==i) return null
     const plain = odds(item),
       o = odds(item, stone)
     if (protect && (!o.drop || !R.shards)) return null

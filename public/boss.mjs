@@ -67,6 +67,13 @@ const ultimates = [
   ['영구동토의 창','water','phys',1,7,'slow'],
   ['화산의 숨결','fire','magic',2,6,'burn'],
 ]
+const ripostes=[
+  ['가시뿌리 역습','leaf'],['역류의 작살','water'],['정령의 반시','leaf'],
+  ['지맥 파쇄','rock'],['황금 되베기','light'],['불꽃 뒤집기','fire'],
+  ['산호 역파','water'],['축포 반사탄','fire'],['룬 반전참','dark'],
+  ['궤도 반전','light'],['빙정 관통','water'],['열천 분출','fire']
+]
+export const counterName = f => ripostes[f.ultimate][0]
 function setMoves(p) {
   if(!/^\d{14}$/.test(p.outfit || '')) return []
   const glints=String(p.glints || '').split(',')
@@ -392,7 +399,7 @@ function step(st, live, now) {
     mine(next)
   }
   if (st.hp && !next) {
-    for (const x of st.plan) if (alive(st).length) theirs(x)
+    for (const x of st.plan) if (st.hp && alive(st).length) theirs(x)
     finish(st)
     // 새 턴의 첫 사람이 잠들었거나 나갔으면 그 자리도 지나친다.
     next = st.stage === 'fight' && alive(st).find((k) => live.includes(k) && !team[k].sleep)
@@ -535,6 +542,22 @@ function arena(st) {
     if (fx && fx !== 'first') e.fx = fx
   }
 
+  // 반격은 이미 사용한 방어 행동의 결과다. 다음 사람의 행동과 피해 한도는 건드리지 않는다.
+  function counter(k) {
+    const p=team[k], f=p.form
+    if (!st.hp || !p.hp || !f || !p.guard) return
+    const [name,type]=ripostes[f.ultimate]
+    const scale=(1.2+.23*f.stars)*(f.complete?1.15:1)
+    const eff=match(type,b.type)
+    const raw=p.atk*scale*eff*(p.guard===1?1.15:p.guard<.75 ? .7 : 1)
+    const cap=Math.round(st.cap*(.65+.15*f.stars)*(f.complete?1.15:1))
+    const dmg=Math.min(st.hp,cap,Math.max(1,Math.round(raw)))
+    st.hp-=dmg
+    p.dealt=(p.dealt||0)+dmg
+    if(eff>1)p.weak=(p.weak||0)+1
+    log.push({who:k,t:'counter',name,type,dmg,eff,left:st.hp,
+      form:[f.ultimate,f.stars,+f.complete,f.turns]})
+  }
   function theirs(step) {
     const a = plot(st, step)
     const e = { who: 'b', t: 'move', name: a.name, type: a.type, all: Number(a.to === 'all') }
@@ -585,6 +608,7 @@ function arena(st) {
         return true
       })
     if (e.ail) e.fx = a.fx
+    for (const k of targets) counter(k)
   }
   return { mine, theirs, wound, hurt }
 }
