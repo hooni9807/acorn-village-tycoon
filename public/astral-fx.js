@@ -31,9 +31,9 @@ window.AstralFX = (() => {
     [ 0,14,115, 38,-26,-73, 48, 52]
   ]
   const shapes = new Map()
-  function profile(p,m,style) {
-    if (!p.ascended || !weapons[style]) return null
-    const n = GearLight.read(p.glints).stars.weapon || 1
+  function profile(p,m,style,setStars) {
+    if ((!p.ascended && !setStars) || !weapons[style]) return null
+    const n = setStars || GearLight.read(p.glints).stars.weapon || 1
     const [angle,x,y,arc,lean,d] = weapons[style]
     if (!shapes.has(style)) shapes.set(style,new Path2D(d))
     const [dx,dy,turn,jump,end,finish,reset,wave] = forms[n]

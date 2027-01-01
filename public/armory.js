@@ -494,6 +494,7 @@ window.Armory = (() => {
       el(meter,'b','',have===10?'10성 달성':(have?have+'성 → '+(have+1)+'성':'초월 1성')+' · '+copies+' / '+next.copies+'점')
       el(meter,'small','','같은 세트 초월 2개 착용 시 날개와 오라 · 3개는 문장과 광륜 추가')
       el(meter,'small','','완성 세트 우선 · 세트 내 가장 낮은 성급으로 표시')
+      el(meter,'small','','보스전에서 세트마다 궁극기 해금 · 3개 착용 시 궁극기 위력과 피해 상한 15% 증가')
       const bar=el(meter,'progress')
       bar.max=next.copies
       bar.value=copies

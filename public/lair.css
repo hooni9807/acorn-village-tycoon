@@ -2033,3 +2033,39 @@ body:has(> #turn-call.waiting) #tip {
 
 .la-body .armored + .la-arm { left: 61%; }
 .la-body .armored + .la-arm.arm-bow { left: 59%; }
+
+/* 기본 기술과 함께 스크롤되는 세트 궁극기 */
+.la-moves:has(.la-ultimate) {
+  max-height:clamp(145px,32dvh,280px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:2px 3px 6px;
+  scrollbar-width:thin;
+}
+.la-moves button.la-ultimate {
+  grid-column:1/-1;
+  min-height:54px;
+  padding:6px 12px;
+  border:1px solid var(--gem);
+  background:radial-gradient(ellipse at left bottom,color-mix(in srgb,var(--gem) 36%,transparent),transparent 62%),
+    linear-gradient(115deg,#211934,#412751 68%,#201832);
+  color:#fff8dc;
+  box-shadow:inset 0 0 0 2px #241735,inset 0 0 0 3px #ffebac46,0 3px #190e26;
+  text-shadow:0 1px 2px #22152f;
+}
+.la-moves .la-ultimate img {
+  width:38px;height:38px;object-fit:contain;
+  filter:drop-shadow(0 0 4px var(--gem))
+}
+.la-moves .la-ultimate b {font-size:18px;padding:0;color:#fff9e5}
+.la-moves .la-ultimate small {color:#ffe6ab;font-size:14px;line-height:1.24}
+.la-moves .la-ultimate > .la-ult-power {
+  flex:0 0 auto;display:flex;align-items:center;gap:5px;
+  padding:4px 8px;border-radius:10px;background:#130d2680
+}
+.la-moves .la-ultimate .type-sign {width:23px;height:23px}
+.la-moves .la-ultimate:focus-visible {outline:2px solid #ffed91;outline-offset:-4px}
+@media(max-height:660px){
+  .la-moves:has(.la-ultimate) {max-height:36dvh;gap:5px}
+  .la-moves:has(.la-ultimate) button {min-height:44px}
+}

@@ -52,6 +52,50 @@ const effects = {
   shield: '두 턴 동안 모두가 받는 피해를 35% 줄여요',
 }
 // 기술: 이름, 속성, 갈래, 위력, 명중률
+// Outfit의 초월 외형 번호 60~95 순서. 열은 기술명, 속성, 갈래, 방어구/장신구 슬롯, 추가 효과.
+const ultimates = [
+  ['세계수의 심판','leaf','magic',1,4,'drain'],
+  ['해일 삼지창','water','phys',1,3,'soften'],
+  ['정령의 화살비','leaf','phys',2,4,'first'],
+  ['지심 대붕괴','rock','phys',2,6,'slow'],
+  ['황금의 수확','light','phys',2,7,'drain'],
+  ['홍련 로스팅','fire','phys',1,7,'burn'],
+  ['산호 용오름','water','phys',2,3,'slow'],
+  ['천공 대축제','fire','magic',1,5,'burn'],
+  ['고대 룬의 단죄','dark','phys',1,5,'soften'],
+  ['성운 대폭발','light','magic',2,4,'first'],
+  ['영구동토의 창','water','phys',1,7,'slow'],
+  ['화산의 숨결','fire','magic',2,6,'burn'],
+]
+function setMoves(p) {
+  if(!/^\d{14}$/.test(p.outfit || '')) return []
+  const glints=String(p.glints || '').split(',')
+  const found=new Map()
+  // 전투에서 주고받는 슬롯 순서는 무기, 갑옷, 투구, 목, 귀, 반지, 허리, 배지.
+  function count(group,slot) {
+    const rank=/^0(0[1-9]|10)\d+$/.exec(glints[slot])
+    const s=found.get(group) || {group,stars:10,count:0}
+    s.stars=Math.min(s.stars,rank ? Number(rank[1]) : 1)
+    s.count++
+    found.set(group,s)
+  }
+  const weapon=(p.gear-9)/3
+  if(p.ascended && Number.isInteger(weapon) && ultimates[weapon]) count(weapon,0)
+  for(let slot=1;slot<=7;slot++){
+    const index=Number(p.outfit.slice(slot*2-2,slot*2))-60
+    const group=Math.floor(index/3)
+    if(index>=0 && index%3 && ultimates[group]?.[2+index%3]===slot) count(group,slot)
+  }
+  return [...found.values()].filter(s=>s.count>=2)
+    .sort((a,b)=>b.count-a.count || b.stars-a.stars || a.group-b.group)
+    .map(({group,stars,count})=>{
+      const [name,type,kind,,,fx]=ultimates[group]
+      const bonus=count===3 ? 1.15 : 1
+      return {name,type,kind,fx,tip:effects[fx],acc:100,group,stars,count,
+        pow:Math.round((85+25*stars)*bonus), ceiling:(1+stars*.2)*bonus}
+    })
+}
+
 export function moves(card) {
   const [, kind, names, fx] = styles[card.kind] || styles.blade
   const calm = ['up', 'mark', 'cheer', 'heal', 'shield'].includes(fx)
@@ -60,6 +104,7 @@ export function moves(card) {
     { name: names[1], type: card.type, kind, pow: 85, acc: 85 },
     { name: names[2], type: card.sub, kind: other[kind], pow: 55, acc: 100 },
     { name: names[3], type: card.sub, kind, pow: calm ? 0 : fx === 'slow' || fx === 'soften' ? 40 : 45, acc: 100, fx, tip: effects[fx] },
+    ...setMoves(card),
   ]
 }
 
@@ -357,10 +402,12 @@ function arena(st) {
   const b = bosses[st.boss],
     { team, log } = st
   let budget = st.cap * alive(st).length // 한 번에 줄 수 있는 피해의 합
-  const wound = (n) => {
-    const real = Math.max(0, Math.min(Math.round(n), st.cap, budget, st.hp))
+  const wound = (n, ceiling = 1) => {
+    // 궁극기 추가 피해는 다른 파티원의 기본 공격 몫을 소모하지 않는다.
+    const extra = Math.round(st.cap * (ceiling - 1))
+    const real = Math.max(0, Math.min(Math.round(n), st.cap + extra, budget + extra, st.hp))
     st.hp -= real
-    budget -= real
+    budget -= Math.min(real,st.cap)
     return real
   }
   const hurt = (k, n) => {
@@ -423,6 +470,7 @@ function arena(st) {
       }
     }
     const e = { ...say, t: 'move', m: pick.m, name: mv.name, type: mv.type }
+    if (mv.stars) Object.assign(e,{ultimate:mv.group,stars:mv.stars,complete:mv.count===3})
     log.push(e)
     const { fx } = mv
     if (!mv.pow) {
@@ -441,7 +489,7 @@ function arena(st) {
     if (p.burn && mv.kind === 'phys') n *= 0.7
     if (st.soft) n *= 1.25
     if (p.perk === 'bless' && pick.m === 1) n *= 1.3
-    const real = wound(Math.max(1, n))
+    const real = wound(Math.max(1, n), mv.ceiling)
     p.dealt = (p.dealt || 0) + real
     Object.assign(e, { dmg: real, left: st.hp })
     if (eff !== 1) e.eff = eff

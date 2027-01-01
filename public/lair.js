@@ -1083,7 +1083,26 @@ window.Lair = (() => {
     })
     if (menu === 'fight') {
       const grid = el(ui.command, 'div', 'la-moves')
-      rule.moves(p).forEach((mv, m) => {
+      const choices = rule.moves(p).map((mv,m)=>({mv,m}))
+      choices.sort((a,b)=>Number(!!b.mv.stars)-Number(!!a.mv.stars))
+      choices.forEach(({mv,m}) => {
+        if (mv.stars) {
+          const b=button(grid,'la-ultimate',null,()=>choose(m),!sending)
+          b.style.setProperty('--gem',StarArt.palette(mv.stars)[0])
+          const crest=el(b,'img')
+          crest.alt=''
+          crest.src=StarArt.src(mv.stars)
+          const info=el(b,'span')
+          const set=Raid.modes[mv.group].set
+          el(info,'small','',set+' · '+mv.stars+'성 궁극기'+(mv.count===3?' ✦':''))
+          el(info,'b','',mv.name)
+          const power=el(b,'span','la-ult-power')
+          power.append(badge(mv.type))
+          el(power,'small','',({drain:'흡혈',first:'선제',soften:'약화',slow:'둔화',burn:'화상'})[mv.fx]+' '+mv.pow)
+          b.title=mv.tip+' · 위력 '+mv.pow+' · 피해 상한 '+Math.round(mv.ceiling*100)+'%'
+          b.ariaLabel=set+' '+mv.stars+'성 궁극기 '+mv.name+' '+b.title
+          return
+        }
         const b = button(grid, '', null, () => choose(m), !sending)
         b.style.setProperty('--type', elements[mv.type][1])
         b.append(badge(mv.type))
@@ -1282,7 +1301,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     c.clearRect(0, 0, w, h)
     let live = 0
     for (const b of bits) {
-      if (b.k === 'world' || b.k === 'expedition' || b.k === 'weapon' || b.k === 'ward') {
+      if (b.k === 'world' || b.k === 'expedition' || b.k === 'weapon' || b.k === 'ward' || b.k === 'ultimate') {
         b.t = Math.max(0,at-b.clock)*pace - (b.lag || 0)
       } else b.t += dt
       if (!rush && b.t < b.life) bits[live++] = b
@@ -1291,6 +1310,10 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     if (live) frame = requestAnimationFrame(draw)
     for (const b of bits) {
       if (b.t < 0) continue
+      if (b.k === 'ultimate') {
+        UltimateFX.draw(c,b)
+        continue
+      }
       if (b.k === 'ward') {
         WardFX.draw(c,b)
         continue
@@ -1609,7 +1632,8 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       return s
     }
     // 두 번째와 네 번째 기술은 이름이 크게 지나간다.
-    if (e.m === 1 || e.m === 3) await banner(e.name, name + '의 기술', face(), 'mine', e.type)
+    if (e.stars) await banner(e.name, name+' · '+e.stars+'성 궁극기', face(), 'mine', e.type)
+    else if (e.m === 1 || e.m === 3) await banner(e.name, name + '의 기술', face(), 'mine', e.type)
     speak(name + '의 ' + e.name + '!')
     const custom = WeaponFX.has(p.gear) && !rush
     const support = e.dmg == null && !e.miss
@@ -1626,7 +1650,13 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       if (e.miss) return miss()
       await connect2(e, st, hits, at)
     }
-    if (custom) {
+    if (e.stars) {
+      if (!rush && panel.open) await UltimateFX.play({
+        e,p,u,unit:c,from:heroAt(k),to:at,move,rest,land,add,swish,thud,
+        skip:()=>rush || !panel.open || !u.h.isConnected,
+      })
+      else await land(1)
+    } else if (custom) {
       await WeaponFX.play({
         p, e, u, unit: c, heroAt, foeAt, move, rest, lunge, retreat, add, land,
         buff: () => buff(e, st), swish, noise, thud, accent: tint[e.type][0],
