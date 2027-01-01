@@ -45,6 +45,7 @@ const scripts = [
   'expedition-fx',
   'world-fx',
   'astral-fx',
+  'ward-fx',
   'weapon-fx',
   'skirmish',
   'raid',

@@ -783,7 +783,7 @@ window.Lair = (() => {
       Actors.tag(h, p)
       const mark = several(st) && el(h, 'span', 'la-flag')
       if (mark) mark.ariaHidden = 'true'
-      ui.heroes[k] = { h, body, actor, arm, shield, tags, mark, kind: p.kind }
+      ui.heroes[k] = { h, body, actor, arm, shield, tags, mark, kind: p.kind, ward: WardFX.profile(p) }
     }
     ui.canvas = el(ui.cam, 'canvas')
     ui.canvas.ariaHidden = 'true'
@@ -1282,7 +1282,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     c.clearRect(0, 0, w, h)
     let live = 0
     for (const b of bits) {
-      if (b.k === 'world' || b.k === 'expedition' || b.k === 'weapon') {
+      if (b.k === 'world' || b.k === 'expedition' || b.k === 'weapon' || b.k === 'ward') {
         b.t = Math.max(0,at-b.clock)*pace - (b.lag || 0)
       } else b.t += dt
       if (!rush && b.t < b.life) bits[live++] = b
@@ -1291,6 +1291,10 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     if (live) frame = requestAnimationFrame(draw)
     for (const b of bits) {
       if (b.t < 0) continue
+      if (b.k === 'ward') {
+        WardFX.draw(c,b)
+        continue
+      }
       if (b.k === 'weapon') {
         WeaponFX.draw(c,b)
         continue
@@ -1717,7 +1721,10 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       for (const k of all) {
         const at = heroAt(k)
         ring(at.x, at.y + 28 * unit(), 76, tint[e.type][0], 0.35, 620)
-        if (e.fx === 'shield') add('dome', at.x, at.y, { size: 62 * unit(), life: 900 })
+        if (e.fx === 'shield') {
+          if (!WardFX.play(ui.heroes[k],at,'team',unit(),move,add))
+            add('dome', at.x, at.y, { size: 62 * unit(), life: 900 })
+        }
         else for (let i = 0; i < 14; i++) add(shape[e.type], at.x + rand(-24, 24), at.y + 30, { vy: rand(-0.2, -0.06), life: rand(400, 800), size: rand(5, 11) * unit(), col: tint[e.type][i % 2], a: rand(0, 6) })
       }
     await rest(420)
@@ -1733,15 +1740,16 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         at = heroAt(k),
         c = unit(),
         held = u.guard
+      const ward = WardFX.play(u,at,held?'block':'hit',c,move,add)
       if (held) {
-        add('dome', at.x, at.y, { size: 58 * c, life: 460 })
+        if (!ward) add('dome', at.x, at.y, { size: 58 * c, life: 460 })
         sparks(at.x + 24 * c, at.y - 8 * c, 18, '#bdf6ff', 1.1)
         clang()
-        move(u.shield, [{ transform: 'scale(1)' }, { transform: 'scale(1.35) rotate(-9deg)' }, { transform: 'scale(1)' }], 260)
-        move(u.body, [{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], 300)
+        if (!ward) move(u.shield, [{ transform: 'scale(1)' }, { transform: 'scale(1.35) rotate(-9deg)' }, { transform: 'scale(1)' }], 260)
+        if (!ward) move(u.body, [{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], 300)
         label(at, n ? '막음 -' + n : '완전 방어!', '#bdf6ff', 24)
       } else {
-        move(u.body, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translate(-20px,-8px) rotate(-20deg)', filter: 'brightness(2.6)', offset: 0.25 }, { transform: 'translate(-12px,0) rotate(-6deg)', filter: 'brightness(1)', offset: 0.6 }, { transform: 'none' }], 460)
+        if (!ward) move(u.body, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translate(-20px,-8px) rotate(-20deg)', filter: 'brightness(2.6)', offset: 0.25 }, { transform: 'translate(-12px,0) rotate(-6deg)', filter: 'brightness(1)', offset: 0.6 }, { transform: 'none' }], 460)
         sparks(at.x, at.y, 14, '#ff8d72', 1)
         add('star', at.x, at.y, { size: 42 * c, life: 160 })
         label(at, '-' + n, '#ff9478', 29)
@@ -1889,7 +1897,8 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     if (e.t === 'guard') {
       u.guard = true
       u.h.classList.add('guarding')
-      add('dome', at.x, at.y, { size: 56 * unit(), life: 620 })
+      if (!WardFX.play(u,at,'guard',unit(),move,add))
+        add('dome', at.x, at.y, { size: 56 * unit(), life: 620 })
       clang()
       speak(subject(name) + (e.away ? ' 자리를 비워 버티고 있어요' : ' 방패를 들고 버텨요!'))
       return rest(420)
