@@ -94,7 +94,7 @@ window.Visit = (() => {
       paint()
     }
   }
-  const look = () => ({ name: window.Friends.me().name, ...Actors.profile(), honor: window.Awards.equipped(), level: Math.min(999, window.Status.level()) })
+  const look = () => ({ name: window.Friends.me().name, ...Actors.profile(), kit: Actors.gearCode(), honor: window.Awards.equipped(), level: Math.min(999, window.Status.level()) })
   function mine() {
     const beds = {}
     S.trees.forEach((t, i) => {
@@ -107,8 +107,8 @@ window.Visit = (() => {
         to: planted ? t : 0,
       }
     })
-    const { name, icon, wear, honor, level } = look()
-    return { gate: T.gate, name, icon, wear, honor, level, lots: V.lots.join(''), decor: [0, 1, 2].map((i) => Number(hasDecor(i))).join(''), beds }
+    const { name, icon, wear, honor, level, kit } = look()
+    return { gate: T.gate, name, icon, wear, honor, level, kit, lots: V.lots.join(''), decor: [0, 1, 2].map((i) => Number(hasDecor(i))).join(''), beds }
   }
   let sent = '',
     sentAt = 0,
@@ -250,7 +250,7 @@ window.Visit = (() => {
       f.innerHTML = fruitArt(kind)
     }
     const rest = put(stage, 'span', 'vi-rest', ...places.rest, 104)
-    rest.append(Actors.sprite({ icon: h.icon, wear: h.wear }))
+    rest.append(Actors.sprite(h))
     el(rest, 'span', 'vi-sign', '')
     el(rest, 'i', 'vi-zzz', 'Z')
     view.onclick = (e) => {
@@ -339,14 +339,12 @@ window.Visit = (() => {
         const actor = self ? Actors.sprite() : Actors.sprite(p)
         node.append(actor)
         el(node, 'small', '', '')
-        w = { node, actor, x: p.x, y: p.y, tx: p.x, ty: p.y, step: p.step, look: p.icon + p.wear }
+        w = { node, actor, x: p.x, y: p.y, tx: p.x, ty: p.y, step: p.step, look: Actors.lookKey(p) }
         walkers.set(id, w)
       }
-      if (w.look !== p.icon + p.wear) {
-        w.look = p.icon + p.wear
-        const next = self ? Actors.sprite() : Actors.sprite(p)
-        w.actor.replaceWith(next)
-        w.actor = next
+      if (w.look !== Actors.lookKey(p)) {
+        w.look = Actors.lookKey(p)
+        Actors.redress(w.actor, self ? undefined : p)
       }
       if (w.rank !== p.level + ':' + p.honor) {
         w.rank = p.level + ':' + p.honor
@@ -585,7 +583,7 @@ window.Visit = (() => {
     const plate = el(hud, 'div', 'vi-plate')
     const { home: h } = data
     const f = el(plate, 'span', 'vi-face')
-    f.append(Actors.sprite({ icon: h.icon, wear: h.wear }))
+    f.append(Actors.sprite(h))
     const words = el(plate, 'div')
     el(words, 'h2', '', (own() ? '우리' : h.name + '네') + ' 농장').id = 'visit-label'
     const list = crowd()
@@ -595,6 +593,10 @@ window.Visit = (() => {
     button(hud, 'vi-exit', own() ? '돌아가기' : '집으로', () => goHome())
     const rest = stage.querySelector('.vi-rest')
     rest.hidden = there
+    if (rest.dataset.look !== Actors.lookKey(h)) {
+      Actors.redress(rest.querySelector('.actor'),h)
+      rest.dataset.look = Actors.lookKey(h)
+    }
     rest.querySelector('.vi-sign').textContent = h.name
     rest.classList.toggle('vi-busy', !there && playing(trip.id))
   }
@@ -609,7 +611,7 @@ window.Visit = (() => {
   function person(parent, p, title, text) {
     const line = el(parent, 'div', 'vi-line')
     const f = el(line, 'span', 'vi-face')
-    if (p.icon) f.append(Actors.sprite({ icon: p.icon, wear: p.wear }))
+    if (p.icon) f.append(Actors.sprite(p))
     else f.innerHTML = box
     const w = el(line, 'div')
     el(w, 'b', '', title)
@@ -774,10 +776,10 @@ window.Visit = (() => {
     const open = list.length && !trip && !main.inert && (home || (greeting && now() < greeting.until))
     if (invite.hidden !== !open) invite.hidden = !open
     const face = open ? list.find(([id]) => id === greeting?.id) || list[0] : null
-    const key = face ? JSON.stringify([face[0], face[1].name, face[1].icon, face[1].wear, list.length]) : ''
+    const key = face ? JSON.stringify([face[0], face[1].name, face[1].icon, face[1].wear, face[1].kit, list.length]) : ''
     if (key && key !== greeted) {
       invite.replaceChildren()
-      el(invite, 'span', 'vi-face').append(Actors.sprite({ icon: face[1].icon, wear: face[1].wear }))
+      el(invite, 'span', 'vi-face').append(Actors.sprite(face[1]))
       el(invite, 'b', '', '만나기')
       if (list.length > 1) el(invite, 'span', 'dot', list.length)
       invite.ariaLabel = invite.title = face[1].name + (list.length > 1 ? '님 외 ' + (list.length - 1) + '명이' : '님이') + ' 놀러 왔어요. 만나러 가기'
@@ -792,16 +794,14 @@ window.Visit = (() => {
       const actor = Actors.sprite(g)
       node.append(actor)
       el(node, 'small', '', g.name)
-      w = { node, actor, x, y, step: g.step, look: g.icon + g.wear, from: [x, y], t0: 0, t1: 0 }
+      w = { node, actor, x, y, step: g.step, look: Actors.lookKey(g), from: [x, y], t0: 0, t1: 0 }
       porch.set(id, w)
       place(w, x, y, 0)
       return
     }
-    if (w.look !== g.icon + g.wear) {
-      w.look = g.icon + g.wear
-      const next = Actors.sprite(g)
-      w.actor.replaceWith(next)
-      w.actor = next
+    if (w.look !== Actors.lookKey(g)) {
+      w.look = Actors.lookKey(g)
+      Actors.redress(w.actor, g)
     }
     if (w.node.lastChild.className !== 'ch-bubble' && w.node.querySelector('small').textContent !== g.name) w.node.querySelector('small').textContent = g.name
     const moved = w.step !== g.step
@@ -1035,7 +1035,7 @@ window.Visit = (() => {
   function paint() {
     if (!panel.open) return
     if (!trip) {
-      const sig = JSON.stringify([state?.connected, state?.own.guests && Object.keys(state.own.guests), state?.own.gifts, fresh(), state?.open, home, T, message, busy, connecting, window.Friends.list(), window.Friends.me(), Actors.profile()])
+      const sig = JSON.stringify([state?.connected, state?.own.guests && Object.entries(state.own.guests).map(([id,g]) => [id,Actors.lookKey(g)]), state?.own.gifts, fresh(), state?.open, home, T, message, busy, connecting, window.Friends.list(), window.Friends.me(), Actors.profile()])
       if (sig === signature || panel.querySelector('.vi-sky')) return
       signature = sig
       return drawPort()
@@ -1044,7 +1044,7 @@ window.Visit = (() => {
     people()
     plots()
     chatter()
-    const sig = JSON.stringify([data.home.name, data.home.lots, data.home.gate, crowd().map(([id, g]) => [id, g.name, g.icon, g.wear]), playing(trip.id), data.gifts, data.book, tray, T, busy, tray === 'gift' && Object.keys(goods).map(stock)])
+    const sig = JSON.stringify([data.home.name, Actors.lookKey(data.home), data.home.lots, data.home.gate, crowd().map(([id, g]) => [id, g.name, Actors.lookKey(g)]), playing(trip.id), data.gifts, data.book, tray, T, busy, tray === 'gift' && Object.keys(goods).map(stock)])
     if (sig === signature) return
     signature = sig
     drawHud()
@@ -1085,7 +1085,9 @@ window.Visit = (() => {
       if (now() - peeked > 10000 || (!Object.keys(home).length && window.Friends.list().length)) lookAround()
     }
     if (!trip) return
-    if (now() - beat > 25000) share()
+    const kit = Actors.gearCode()
+    if (me && me.kit !== kit) share({kit})
+    else if (now() - beat > 25000) share()
     if (trip.missing && now() - trip.missing > 5000 && state.connected) return lost(trip)
     paint()
   }

@@ -789,3 +789,38 @@ main:not(.town) #my-actor:has([data-pose]:not([data-pose=''])):after {
 }
 @keyframes town-pack-step { 50% { transform: translateY(-2px) rotate(4deg); } }
 @keyframes town-swing { 28% { rotate: -57deg; } 56%,65% { rotate: 67deg; } 100% { rotate: 0deg; } }
+
+/* 같은 채널의 마을 손님은 건물과 이동 조작을 막지 않는다. */
+.town-guest {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  width: clamp(50px, min(8vw, 11vh), 88px);
+  translate: -50% -50%;
+  transition: left .5s linear, top .5s linear;
+  line-height: 0;
+}
+main.town .town-guest { display: block; }
+.town-guest .actor {
+  width: 100%;
+  filter: drop-shadow(0 2px 2px #24153266);
+}
+.town-guest > span:last-child {
+  position: absolute;
+  left: 50%;
+  bottom: 96%;
+  translate: -50% 0;
+  padding: 2px 7px;
+  color: #fff9de;
+  background: #27213ee6;
+  border: 1px solid #93e2ca;
+  border-radius: 12px;
+  box-shadow: 0 2px 3px #20173850;
+  white-space: nowrap;
+  font-size: clamp(12px,1.1vw,15px);
+  line-height: 1.2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-guest { transition: none; }
+}

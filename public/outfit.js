@@ -318,5 +318,11 @@ window.Outfit = (() => {
     const stowed = image(23, 59, orb ? 0 : backAngle - 65, Math.min(size, 54), 50, 50, 'town-stowed')
     return { front: hand(false), side: hand(true), back, stowed }
   }
-  return { snapshot, layers, weapon }
+  function equipment(code) {
+    return ['weapon', ...slots].map((slot,k) => {
+      const id = Number(code.slice(k*2,k*2+2))-1
+      return {slot,id:Raid.gear[id]?.slot === slot ? id : -1}
+    })
+  }
+  return { snapshot, layers, weapon, equipment }
 })()

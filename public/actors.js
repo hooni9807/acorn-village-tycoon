@@ -83,6 +83,24 @@ const Actors = (() => {
     [9, '#a77962', '#623f38'],
     [6, '#f4faff', '#9eacd5'],
   ]
+  // 앞 두 자리는 무기, 뒤 열네 자리는 방어구와 장신구. 00은 빈 슬롯이다.
+  const gearCode = () => String(S.raid.weapon + 1).padStart(2,'0') + Outfit.snapshot(S.raid)
+  const lookKey = (p) => [p.icon,p.wear,p.kit || ''].join(':')
+  function visitor(p) {
+    const code = typeof p.kit === 'string' && /^[0-9]{16}$/.test(p.kit) ? p.kit : ''
+    return {
+      icon:p.icon, wear:p.wear,
+      townWeapon:code ? Number(code.slice(0,2))-1 : -1,
+      outfit:code.slice(2),
+    }
+  }
+  function redress(actor,look) {
+    const next = sprite(look)
+    actor.replaceChildren(...next.childNodes)
+    for (const cls of ['armored','outfitted','town-armed']) actor.classList.toggle(cls,next.classList.contains(cls))
+    if (look) delete actor.dataset.townSelf
+    else actor.dataset.townSelf = next.dataset.townSelf
+  }
   function townLook() {
     return { ...profile(), outfit: Outfit.snapshot(S.raid), townWeapon: S.raid.weapon }
   }
@@ -91,7 +109,7 @@ const Actors = (() => {
     return [p.icon,p.wear,p.outfit,p.townWeapon].join(':')
   }
   function sprite(look) {
-    const { icon, wear, pet, outfit, townWeapon } = look ?? townLook()
+    const { icon, wear, pet, outfit, townWeapon } = look?.kit ? visitor(look) : look ?? townLook()
     const weapon = Outfit.weapon(townWeapon)
     const [i, fur, dark] = companions[pet] || [+icon, ...(cast[icon] || cast[0]).slice(2)]
     const kit = outfit ? Outfit.layers(outfit) : null
@@ -449,10 +467,7 @@ const Actors = (() => {
     lastLook = key
     for (const actor of document.querySelectorAll('.actor[data-town-self]')) {
       if (actor.dataset.townSelf === key) continue
-      const next = sprite()
-      actor.replaceChildren(...next.childNodes)
-      for (const cls of ['armored','outfitted','town-armed']) actor.classList.toggle(cls,next.classList.contains(cls))
-      actor.dataset.townSelf = key
+      redress(actor)
     }
   }
   let worn = ''
@@ -814,6 +829,9 @@ const Actors = (() => {
   animateTown()
   return {
     profile,
+    gearCode,
+    lookKey,
+    redress,
     syncEquipment,
     townKey,
     sprite,

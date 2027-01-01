@@ -251,3 +251,60 @@
 #party .member.me {
   cursor: pointer;
 }
+
+#party .party-closet {
+  margin: 0 0 14px;
+  padding: 0 12px;
+  color: #ffefcb;
+  background: linear-gradient(135deg,#362746,#211b34);
+  border: 2px solid #be9456;
+  border-radius: 15px;
+  text-align: left;
+}
+.party-closet summary { cursor:pointer; padding: 9px 2px; font-size: 18px; }
+.closet-tabs { display:flex; gap:6px; overflow:auto; padding:3px 2px 6px; }
+#party .closet-tabs button {
+  flex:none;
+  color:#f6e6fc;
+  font-size:16px;
+  padding:5px 10px;
+  background:#554466;
+  border:1px solid #9982ac;
+  box-shadow:none;
+}
+#party .closet-tabs [aria-pressed=true] { background:#ffe29c; color:#472343; border-color:#ffbb49; }
+.closet-view { display:grid; grid-template-columns: 26% 1fr; align-items:center; gap:10px; padding:8px 0 14px; }
+#party .closet-model {
+  width:100%;
+  display:grid;
+  justify-items:center;
+  padding:10px 0;
+  color:#fff2cc;
+  border:0;
+  background:radial-gradient(ellipse,#9569a9aa,transparent 70%);
+  box-shadow:none;
+}
+.closet-model .actor { width:min(95%,165px); }
+.closet-model small { margin-top:5px; font-size:15px; }
+.closet-grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:5px; }
+.closet-slot {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 7px;
+  background:#ffffff0e;
+  border:1px solid #ffffff18;
+  border-radius:9px;
+  line-height:1.15;
+  font-size:16px;
+  word-break:keep-all;
+}
+.closet-slot small { display:block; color:#d4bddf; font-size:13px; }
+.closet-slot .equipment { width:34px; }
+@media (max-width:570px) {
+  .closet-view { grid-template-columns:1fr; }
+  #party .closet-model { padding:0; }
+  .closet-model .actor { width:125px; }
+  .closet-slot { font-size:14px; padding:5px; }
+  .closet-slot .equipment { width:27px; }
+}

@@ -58,9 +58,10 @@ export function createSquare(move, mine) {
         actors.set(p.uid, entry)
       }
       const node = entry.node
-      const look = me ? Actors.townKey() : p.icon + p.wear
+      const look = me ? Actors.townKey() : Actors.lookKey(p)
       if (entry.look !== look) {
-        node.firstChild.replaceWith(me ? Actors.sprite() : Actors.sprite(p))
+        if (entry.look == null) node.firstChild.replaceWith(me ? Actors.sprite() : Actors.sprite(p))
+        else Actors.redress(node.firstChild,me ? undefined : p)
         entry.look = look
       }
       const rank = me ? { level: window.Status.level(), honor: window.Awards.equipped() } : p

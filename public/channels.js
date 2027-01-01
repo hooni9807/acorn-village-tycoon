@@ -71,6 +71,108 @@ let mode = 'fair',
   rev = '',
   ack = '',
   outgoing = ''
+// 채널 안에서 마을에 있는 친구들만 표시한다. 광장 좌표는 별도로 유지한다.
+const townGuests = new Map()
+function townPosition() {
+  const [x,y] = Actors.place()
+  return Math.round(Math.max(9,Math.min(91,x))) * 100 + Math.round(Math.max(25,Math.min(74,y)))
+}
+function showTownGuests() {
+  const village = document.querySelector('#my-actor').parentElement
+  const group = room && connected && all[room]?.tag === channelTag ? players(room) : []
+  const guests = group.filter(([,p]) => p.uid !== uid && p.place === 'town')
+  for (const [id,entry] of townGuests) {
+    if (guests.some(([,p])=>p.uid===id)) continue
+    entry.node.remove()
+    townGuests.delete(id)
+  }
+  const taken = [Actors.place()]
+  const gap = Math.min(20,Math.max(8,86/innerWidth*100))
+  for (const [seatId,p] of guests) {
+    let entry = townGuests.get(p.uid)
+    const look = Actors.lookKey(p)
+    if (!entry) {
+      const node = document.createElement('div')
+      node.className = 'town-guest'
+      const actor = Actors.sprite(p)
+      const label = document.createElement('span')
+      node.append(actor,label)
+      village.append(node)
+      entry = {node,actor,label,look}
+      townGuests.set(p.uid,entry)
+    }
+    const {node,actor,label} = entry
+    if (look !== entry.look) {
+      Actors.redress(actor,p)
+      entry.look = look
+    }
+    label.textContent = titleFor(seatId,p)
+    const pos = p.townPos ?? 4351
+    const tx = Math.max(9,Math.min(91,Math.floor(pos/100)))
+    const ty = Math.max(25,Math.min(74,pos%100))
+    // 같은 곳에서 등장해도 다른 친구의 장비를 가리지 않도록 빈자리를 찾는다.
+    let x=tx,y=ty
+    for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[-2,0]]) {
+      const left=tx+i*gap,top=ty+j*14
+      if(left<8 || left>92 || top<23 || top>78) continue
+      if(taken.some(([a,b])=>Math.abs(left-a)<gap*.85 && Math.abs(top-b)<12)) continue
+      x=left
+      y=top
+      break
+    }
+    taken.push([x,y])
+    if (entry.x!==undefined && (x!==entry.x || y!==entry.y))
+      Actors.walk(actor,(x-entry.x)*innerWidth,(y-entry.y)*innerHeight,510)
+    node.style.left=x+'%'
+    node.style.top=y+'%'
+    entry.x=x
+    entry.y=y
+  }
+}
+// 작은 장신구는 광장의 확대 보기에서도 같은 착용 정보를 사용한다.
+let wardrobeOpen = false, inspecting = '', facing = 'down'
+function wardrobe(root,others) {
+  if (!others.length) return
+  const box = el(root,'details','party-closet')
+  box.open = wardrobeOpen
+  box.ontoggle = () => { if (box.isConnected) wardrobeOpen = box.open }
+  el(box,'summary','','장비 보기')
+  const nav = el(box,'div','closet-tabs')
+  const display = el(box,'div','closet-view')
+  const tabs = []
+  function show(key,p) {
+    inspecting = p.uid
+    for (const [tab,id] of tabs) tab.ariaPressed = String(id === inspecting)
+    display.replaceChildren()
+    const code = p.uid === uid ? Actors.gearCode() : p.kit
+    const model = p.uid === uid ? Actors.sprite() : Actors.sprite(p)
+    const turn = button(display,'',()=>{
+      facing = facing === 'down' ? 'right' : facing === 'right' ? 'up' : 'down'
+      model.dataset.dir = facing
+    },'closet-model')
+    turn.ariaLabel = titleFor(key,p)+' 방향 바꾸기'
+    model.dataset.dir = facing
+    turn.append(model)
+    el(turn,'small','','↻ 돌려보기')
+    if (!/^[0-9]{16}$/.test(code || '')) {
+      el(display,'p','','아직 장비 정보가 없어요.')
+      return
+    }
+    const items = el(display,'div','closet-grid')
+    Outfit.equipment(code).forEach(({id,slot})=>{
+      const tile = el(items,'div','closet-slot')
+      if (id>=0) tile.append(Raid.gearArt(id))
+      const label = el(tile,'span')
+      el(label,'small','',Raid.slots[slot])
+      el(label,'b','',id>=0 ? Raid.gear[id].name : '미착용')
+    })
+  }
+  for (const [key,p] of others) {
+    const tab = button(nav,p.uid===uid?'나':titleFor(key,p),()=>show(key,p),'')
+    tabs.push([tab,p.uid])
+  }
+  show(...(others.find(([,p])=>p.uid===inspecting) || others.find(([,p])=>p.uid!==uid) || others[0]))
+}
 function snapshot() {
   const farm = S.trees
     .map((t, i) =>
@@ -87,6 +189,8 @@ function snapshot() {
   return {
     ...motion,
     wear: Actors.profile().wear,
+    kit: Actors.gearCode(),
+    townPos: view ? townPosition() : 4351,
     farm,
     honor: window.Awards?.equipped() || 0,
     level: window.Status.level(),
@@ -185,6 +289,9 @@ function reset() {
   outgoing = ''
 
   room = seat = undefined
+  wardrobeOpen = false
+  inspecting = ''
+  showTownGuests()
   window.Lair.connect(null)
   lastPlace = ''
   window.Chat.part('room')
@@ -287,6 +394,7 @@ setInterval(() => {
 setInterval(() => {
   if (room) {
     presence()
+    showTownGuests()
   }
 }, 600)
 addEventListener('outfit', () => {
@@ -872,6 +980,7 @@ function drawRoom(root) {
       ['hunt', 'boss'].includes(mode) && !p.armed ? '무기 필요' : places[p.place],
     )
   }
+  wardrobe(root,others)
   if (mode === 'fair' || kinds.includes(mode)) {
     fair.draw(root, {
       mode,
@@ -913,6 +1022,7 @@ function partyTools(root) {
   button(tools, '채널 나가기', leave, 'exit')
 }
 function paint() {
+  showTownGuests()
   const count = room ? players(room).length : 0
   const title = solo ? '혼자 도전' : room ? '채널 ' + room.slice(1) : '채널'
   if (label.textContent !== title) label.textContent = title
@@ -933,6 +1043,7 @@ function paint() {
         p.uid,
         p.icon,
         p.wear,
+        p.kit,
         p.place,
         p.ready,
         p.armed,

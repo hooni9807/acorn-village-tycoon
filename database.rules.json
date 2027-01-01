@@ -47,6 +47,12 @@
             "tag": {
               ".validate": "newData.val() === newData.parent().parent().parent().child('tag').val()"
             },
+            "kit": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{16}$/)"
+            },
+            "townPos": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 925 && newData.val() <= 9174 && newData.val() % 100 >= 25 && newData.val() % 100 <= 74"
+            },
             "wear": {
               ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
             },
@@ -530,6 +536,9 @@
           "icon": {
             ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
           },
+          "kit": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{16}$/)"
+          },
           "wear": {
             ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
           },
@@ -581,6 +590,9 @@
             },
             "icon": {
               ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+            },
+            "kit": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{16}$/)"
             },
             "wear": {
               ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
