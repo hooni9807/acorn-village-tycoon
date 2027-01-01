@@ -85,6 +85,7 @@ window.WeaponFX = (() => {
       m = e.m,
       k = e.who
     const [idle, back, finish, wind, lift, reach, style, ink, shine] = styles[id]
+    const rank = AstralFX.profile(p,m,style)
     const support = e.dmg == null && !e.miss
     const close = !support && (melee.includes(kind) ? m !== 2 : m === 2 && kind !== 'bow')
     const heavy = m === 1
@@ -111,6 +112,7 @@ window.WeaponFX = (() => {
     const fx = (phase, from, to, life, extra = {}) =>
       add('weapon', 0, 0, {
         phase,
+        rank,
         id,
         kind,
         m,
@@ -129,30 +131,34 @@ window.WeaponFX = (() => {
     const torso = u.actor.querySelector('.view-side .torso')
     const paw = u.actor.querySelector('.view-side .paw.near')
     const foot = u.actor.querySelector('.view-side .foot.far')
+    const motion = {arm, body:u.body, point, move, idle, back, delay, flight, hits, close, spin, thrust, kind, support}
     const charge = () => {
       const here = heroAt(k)
       u.actor.dataset.pose = 'skill'
-      const crouch = close ? 9 : 2
-      const lean = kind === 'bow' ? -16 : close ? -12 : -6
-      const pull = kind === 'bow' ? -12 : thrust ? -19 : -4
-      animate(
-        u.body,
-        [
-          { transform: 'none' },
-          { transform: 'translateY(' + crouch * unit + 'px) rotate(' + lean + 'deg)' },
-          { transform: 'none' },
-        ],
-        delay + 95,
-      )
-      animate(
-        arm,
-        [
-          { rotate: idle + 'deg' },
-          { rotate: back + 'deg', translate: point(pull, -lift * 0.11), offset: 0.82 },
-          { rotate: back + 'deg', translate: point(pull, -lift * 0.11) },
-        ],
-        delay + 20,
-      )
+      if (rank) AstralFX.pose(rank,motion)
+      else {
+        const crouch = close ? 9 : 2
+        const lean = kind === 'bow' ? -16 : close ? -12 : -6
+        const pull = kind === 'bow' ? -12 : thrust ? -19 : -4
+        animate(
+          u.body,
+          [
+            { transform: 'none' },
+            { transform: 'translateY(' + crouch * unit + 'px) rotate(' + lean + 'deg)' },
+            { transform: 'none' },
+          ],
+          delay + 95,
+        )
+        animate(
+          arm,
+          [
+            { rotate: idle + 'deg' },
+            { rotate: back + 'deg', translate: point(pull, -lift * 0.11), offset: 0.82 },
+            { rotate: back + 'deg', translate: point(pull, -lift * 0.11) },
+          ],
+          delay + 20,
+        )
+      }
       animate(
         torso,
         [{ rotate: '0deg' }, { rotate: lean + 'deg', offset: 0.62 }, { rotate: '7deg' }, { rotate: '0deg' }],
@@ -168,8 +174,9 @@ window.WeaponFX = (() => {
     }
     if (close) {
       const near = { x: attack.x - reach * unit, y: attack.y + 24 * unit }
-      fx('dash', start, near, wind + 135, { lift })
-      await lunge(k, near, wind, lift * unit)
+      const height = lift + (rank ? rank.jump * rank.power : 0)
+      fx('dash', start, near, wind + 135, { lift:height })
+      await lunge(k, near, wind, height * unit)
     }
     if (skip()) return
     charge()
@@ -181,34 +188,37 @@ window.WeaponFX = (() => {
     const release = thrust ? 30 : kind === 'bow' ? 14 : recoil ? -16 : 8
     const follow = spin ? angle + 360 : angle
     const span = flight + 230 + (hits - 1) * 120
-    const frames = [{ rotate: back + 'deg', translate: point(0, -lift * 0.11), offset: 0 }]
-    for (let i = 0; i < hits; i++) {
-      const a = i % 2 ? back : follow
-      const impact = flight + i * 120
-      frames.push(
-        { rotate: a + 'deg', translate: point(release, -7), offset: (impact - 32) / span },
-        { rotate: a + 'deg', translate: point(release, -7), offset: (impact + 19) / span },
+    if (rank) AstralFX.pose(rank,{...motion,span,angle,release})
+    else {
+      const frames = [{ rotate: back + 'deg', translate: point(0, -lift * 0.11), offset: 0 }]
+      for (let i = 0; i < hits; i++) {
+        const a = i % 2 ? back : follow
+        const impact = flight + i * 120
+        frames.push(
+          { rotate: a + 'deg', translate: point(release, -7), offset: (impact - 32) / span },
+          { rotate: a + 'deg', translate: point(release, -7), offset: (impact + 19) / span },
+        )
+      }
+      frames.push({ rotate: idle + 'deg', translate: '0 0', offset: 1 })
+      animate(arm, frames, span)
+      animate(
+        u.body,
+        [
+          { transform: 'none' },
+          {
+            transform:
+              'translate(' +
+              point(recoil ? -11 : 6, close ? -4 : -lift * 0.5).replace(' ', ',') +
+              ') rotate(' +
+              (recoil ? -19 : close ? 16 : 7) +
+              'deg)',
+            offset: 0.34,
+          },
+          { transform: 'none' },
+        ],
+        span,
       )
     }
-    frames.push({ rotate: idle + 'deg', translate: '0 0', offset: 1 })
-    animate(arm, frames, span)
-    animate(
-      u.body,
-      [
-        { transform: 'none' },
-        {
-          transform:
-            'translate(' +
-            point(recoil ? -11 : 6, close ? -4 : -lift * 0.5).replace(' ', ',') +
-            ') rotate(' +
-            (recoil ? -19 : close ? 16 : 7) +
-            'deg)',
-          offset: 0.34,
-        },
-        { transform: 'none' },
-      ],
-      span,
-    )
     if (recoil) thud(1.15)
     else if (close) swish()
     else noise(185, kind === 'bow' ? 2200 : 1200, 0.1, 'bandpass')
@@ -566,6 +576,7 @@ window.WeaponFX = (() => {
       }
     }
     c.restore()
+    if (b.rank && phase !== 'dash') AstralFX.draw(c,b)
   }
   return { prepare, play, draw, has: (id) => !!styles[id] }
 })()

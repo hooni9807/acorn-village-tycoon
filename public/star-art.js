@@ -77,5 +77,6 @@ window.StarArt = (() => {
       :mark(n,x,y,slot==='ring'?.32:.38)
     return '<g class="star-worn" style="--star-tint:'+levels[n][3]+'">'+art+trim+'</g>'
   }
-  return {mark,ornament,icon,worn,label,src}
+  const palette = n => levels[n].slice(3,5)
+  return {mark,ornament,icon,worn,label,src,palette}
 })()
