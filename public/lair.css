@@ -2023,3 +2023,10 @@ body:has(> #turn-call.waiting) #tip {
   animation: none;
   opacity: 0;
 }
+
+.la-arm.arm-orb { transform-origin: 50% 70%; }
+.la-arm.arm-cannon { transform-origin: 28% 68%; }
+.la-arm.arm-fan { transform-origin: 50% 90%; }
+.la-arm.arm-spear { rotate: 30deg; }
+.la-arm .equipment[style*="gear-54.webp"] { rotate: 180deg; }
+.la-hero .actor[data-pose='skill'] .torso { animation: none; }

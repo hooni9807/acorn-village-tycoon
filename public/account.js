@@ -41,6 +41,7 @@ const scripts = [
   'gear-art',
   'boss-art',
   'expedition-fx',
+  'weapon-fx',
   'skirmish',
   'raid',
   'actors',

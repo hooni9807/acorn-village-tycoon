@@ -174,3 +174,31 @@ Create the ATTACK KEYFRAME of this exact 3 columns x 2 rows fantasy game sprite 
 Remove all white backing and soft shadows. Output isolated sprite cutouts on fully transparent alpha zero background. Preserve all six exact attacking characters in their 3x2 grid, keep a little clear margin between the figures, absolutely no white matte. No props, no backdrop, transparent PNG.
 
 타격 시트 6종은 [PixelFX](https://github.com/patch-gg/pixelfx)의 fire/flame-pillar, water/splash, shadow/dark-explosion, nature/thorns, fire/fire-ring, arcane/mana-burst 효과를 --sheet --no-actor --fps 24 옵션으로 내보냈다. 라이선스는 public/art/expedition/PIXELFX-LICENSE.txt에 있다.
+
+## 무기별 전투 효과
+
+public/art/skills/<장비 번호>.webp는 [PixelFX](https://github.com/patch-gg/pixelfx)의 투명 시트를 16fps로 출력해 게임 크기로 포장했다. 라이선스는 같은 폴더의 LICENSE.txt에 있다. 손동작, 공격 궤적, 기술별 연출은 public/weapon-fx.js에서 그린다.
+
+- 0 — holy/sunburst
+- 1 — melee/spin-slash
+- 2 — nature/leaf-storm
+- 3 — ice/snowflake-burst
+- 7 — fire/fire-ring
+- 9 — nature/healing-bloom
+- 12 — water/splash
+- 15 — nature/spore-burst
+- 18 — melee/hammer-smash
+- 21 — holy/feather-burst
+- 24 — explosions/small-explosion
+- 27 — melee/double-slash
+- 30 — explosions/firework-burst
+- 33 — arcane/magic-circle-cast
+- 36 — arcane/mana-burst
+- 39 — ice/ice-shatter
+- 42 — explosions/smoke-bomb
+- 46 — fire/flame-pillar
+- 48 — lightning/zap-hit
+- 50 — shadow/dark-explosion
+- 52 — nature/thorns
+- 54 — explosions/dirt-explosion
+- 56 — holy/heal-aoe

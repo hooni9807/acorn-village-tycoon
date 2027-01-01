@@ -672,6 +672,7 @@ window.Lair = (() => {
       actor.dataset.dir = 'right'
       body.append(actor)
       const arm = el(body, 'span', 'la-arm arm-' + p.kind)
+      if (!still()) WeaponFX.prepare(p.gear)
       if (gear[p.gear]) arm.append(Raid.gearArt(p.gear))
       const shield = el(body, 'span', 'la-shield')
       const tags = el(h, 'span', 'la-ails')
@@ -1151,14 +1152,18 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
     c.clearRect(0, 0, w, h)
     bits = bits.filter((b) => {
-      if (b.k === 'expedition') {
-        b.t = Math.max(0,at-b.clock)*pace
+      if (b.k === 'expedition' || b.k === 'weapon') {
+        b.t = Math.max(0,at-b.clock)*pace - (b.lag || 0)
         return !rush && b.t < b.life
       }
       return (b.t += dt) < b.life
     })
     for (const b of bits) {
       if (b.t < 0) continue
+      if (b.k === 'weapon') {
+        WeaponFX.draw(c,b)
+        continue
+      }
       if (b.k === 'expedition') {
         ExpeditionFX.draw(c,b)
         continue
@@ -1467,7 +1472,9 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     // 두 번째와 네 번째 기술은 이름이 크게 지나간다.
     if (e.m === 1 || e.m === 3) await banner(e.name, name + '의 기술', face(), 'mine', e.type)
     speak(name + '의 ' + e.name + '!')
-    if (e.dmg == null && !e.miss) return buff(e, st)
+    const custom = WeaponFX.has(p.gear) && !rush
+    const support = e.dmg == null && !e.miss
+    if (!custom && support) return buff(e, st)
     const at = foeAt(),
       kind = p.kind,
       big = e.m === 1 ? 1.45 : 1
@@ -1480,7 +1487,14 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       if (e.miss) return miss()
       await connect2(e, st, hits, at)
     }
-    if (melee[kind] && e.m !== 2) {
+    if (custom) {
+      await WeaponFX.play({
+        p, e, u, unit: c, heroAt, foeAt, move, rest, lunge, retreat, add, land,
+        buff: () => buff(e, st), swish, noise, thud, accent: tint[e.type][0],
+        skip: () => rush || !panel.open || !u.h.isConnected,
+      })
+      if (support || rush || !panel.open) return
+    } else if (melee[kind] && e.m !== 2) {
       const near = { x: at.x - 58 * c, y: at.y + 34 * c }
       move(u.body, [{ transform: 'none' }, { transform: 'scale(1.12,.84)' }, { transform: 'none' }], 200)
       await rest(130)
