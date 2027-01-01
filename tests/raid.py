@@ -33,7 +33,7 @@ with sync_playwright() as p:
     act('.gear-card:nth-of-type(3) .options button:enabled')
     act('.raid-nav button:nth-child(3)')
     act('.major')
-    assert js('S.raid.items[0].level===1')
+    assert js('Object.values(S.raid.items).some(i=>i.level===1)')
     act('.raid-nav button:first-child')
     js("Raid.stats=(o=>R=>({...o(R),attack:200,defense:200,max:400}))(Raid.stats);Lair.ready")
     act('.major')

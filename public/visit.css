@@ -883,7 +883,14 @@
     animation: none;
   }
 }
-/* 낮은 가로 화면은 왼쪽 버튼이 가운데까지 내려오므로 구석에 둔다. */
+/* 넓은 화면은 왼쪽 버튼이 가운데까지 내려오므로 오른쪽에 둔다. */
+@media (min-aspect-ratio: 6/5) {
+  #to-guest {
+    left: auto;
+    right: var(--edge);
+  }
+}
+/* 낮은 가로 화면은 구석에 둔다. */
 @media (max-height: 600px) and (orientation: landscape) {
   #to-guest {
     top: auto;

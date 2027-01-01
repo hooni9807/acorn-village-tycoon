@@ -748,6 +748,8 @@ window.Lair = (() => {
   }
   function build(st) {
     drawn = 'fight:' + st.id
+    // 배경음악이 상대에 맞는 곡을 고른다.
+    panel.dataset.rank = st.boss >= worldStart ? 'world' : st.boss >= first && !st.cave ? 'hunt' : 'battle'
     leaving = false
     menu = ''
     const b = bosses[st.boss]

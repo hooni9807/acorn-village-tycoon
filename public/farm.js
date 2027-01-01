@@ -562,7 +562,7 @@ scene()
 render()
 save()
 setInterval(render, 400)
-for (let i = 0; i < 30; i++) {
+for (let i = 0; i < 14; i++) {
   const f = document.createElement('i')
   f.className = 'fire'
   $('main').append(f)

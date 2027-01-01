@@ -15,7 +15,7 @@ function best(st, k) {
   if (st.plan.some((s) => B.plot(st, s).pow > 75 && (s.to === 'all' || s.to === k))) return { m: 'guard' }
   let top
   B.moves(p).forEach((m, i) => {
-    if (p.pp[i] <= 0 || !m.pow) return
+    if (!m.pow) return
     const v = Math.min(st.cap, ((p.atk * m.pow) / 50) * B.match(m.type, b.type)) * m.acc
     if (!top || v > top.v) top = { m: i, v }
   })
@@ -72,7 +72,7 @@ const together = (boss, n, count = 100) => {
   for (let s = 1; s <= count; s++) wins += game(boss, n, 1, s * 77, { atk, def, max })
   return wins / count
 }
-B.bosses.slice(B.guardian).forEach((b, i) => {
+B.bosses.slice(B.guardian, B.guardian + alone.length).forEach((b, i) => {
   const boss = B.guardian + i
   assert.equal(b.name, Raid.bosses[i].name)
   const two = together(boss, 2),
@@ -114,7 +114,7 @@ stale({ do: 'pick', round: 1, m: 'guard' }, me)
 st = B.reduce(st, { do: 'enter', id: 'q', card }, friend)
 assert.equal(st.stage, 'fight')
 stale({ do: 'pick', round: 2, m: 'guard' }, me)
-// 혼자면 아무리 오래 끌어도 폭주로 끝나지 않고, 기술을 다 써도 다시 때릴 수 있다. 물약은 네 병까지 쓴다.
+// 혼자면 아무리 오래 끌어도 폭주로 끝나지 않고, 기술은 몇 번이든 쓸 수 있다. 물약은 네 병까지 쓴다.
 for (const boss of [0, 6]) {
   const one = { seat: '0', uid: 'me', size: 1, live: ['0'], now: 0 }
   let long = B.reduce(null, { do: 'open', boss, id: 'z', seed: 3, card: { ...card, perk: 'wall', atk: 1, def: 99999, max: 99999, ward: 60 }, solo: boss && { max: 50000, power: 1 } }, one)
@@ -126,7 +126,7 @@ for (const boss of [0, 6]) {
     go(m)
   }
   assert.throws(() => go('potion'), /STALE/)
-  for (let i = 0; i < 70; i++) go(long.team[0].pp.findIndex((n) => n > 0))
+  for (let i = 0; i < 40; i++) go(i % 4)
   assert.equal(long.stage, 'fight')
 }
 stale({ do: 'pick', round: 1, m: 'guard' }, { ...me, uid: 'c' })

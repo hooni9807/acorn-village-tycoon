@@ -736,7 +736,12 @@ window.Visit = (() => {
     seatAt = 0,
     greeted = ''
   // 농장 장면의 좌표와 화면의 밭 위치를 서로 맞춘다. 좌표가 같으면 두 화면에서 같은 나무 옆에 선다.
+  // 밭의 자리는 화면 크기가 바뀔 때만 달라지므로 한 번 잰 값을 잠시 쓴다.
+  let gauge = null,
+    gaugeAt = 0
   function measure() {
+    const key = innerWidth + 'x' + innerHeight
+    if (gauge?.key === key && performance.now() - gaugeAt < 5000) return gauge
     const box = main.getBoundingClientRect()
     const at = [0, 2, 3].map((i) => fields[i].getBoundingClientRect())
     if (!at[0].width) return null
@@ -750,7 +755,8 @@ window.Visit = (() => {
     // 밭 위와 아래는 화면마다 길이가 달라, 농장의 끝과 화면의 끝을 맞추고 그 사이를 고르게 나눈다.
     const farm = [330, vy0, vy1, H - 8],
       yard = [Math.min(box.height * 0.27, y0 - 20), y0, y1, Math.max(box.height * 0.8, y1 + 20)]
-    return { x0, kx: (x1 - x0) / (vx1 - vx0), ky: (y1 - y0) / (vy1 - vy0), vx0, farm, yard, w: box.width }
+    gaugeAt = performance.now()
+    return (gauge = { key, x0, kx: (x1 - x0) / (vx1 - vx0), ky: (y1 - y0) / (vy1 - vy0), vx0, farm, yard, w: box.width, tall: $('#my-actor').offsetHeight || 80 })
   }
   const between = (v, from, to) => {
     const k = v < from[1] ? 0 : v < from[2] ? 1 : 2
@@ -833,7 +839,7 @@ window.Visit = (() => {
       return
     }
     const [px, py] = Actors.place()
-    const size = $('#my-actor').offsetHeight || 80
+    const size = grid.tall
     const [x, y] = toFarm((px * innerWidth) / 100, (py * innerHeight) / 100 + size / 2)
     const next = { ...look(), x, y, say: 0 }
     const same = seatMe && Object.keys(next).every((k) => k === 'x' || k === 'y' ? Math.abs(next[k] - seatMe[k]) < 4 : next[k] === seatMe[k])

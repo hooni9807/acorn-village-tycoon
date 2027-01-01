@@ -530,8 +530,13 @@ main:not(.town) #my-actor:has([data-pose]:not([data-pose=''])):after {
     transform: rotate(-13deg);
   }
 }
+/* 박자는 pace.js가 넘긴다. */
+:is(main, body > [data-scene]) .actor > svg * {
+  animation-play-state: paused !important;
+}
 .villager {
   position: absolute;
+  transition: transform 0.26s linear;
   z-index: 0;
   translate: -50% -91%;
   width: clamp(42px, min(13vw, 9vh), 70px);

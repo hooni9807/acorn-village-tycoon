@@ -1942,11 +1942,11 @@ body:has(> #turn-call.waiting) #tip {
 }
 @media (prefers-reduced-motion: no-preference) {
   .la-show .la-portrait, .la-foe .la-portrait {
-    animation: la-hover 3.4s ease-in-out infinite alternate;
+    animation: la-sway 3.4s ease-in-out infinite alternate;
   }
   .la-list button:hover .la-portrait { translate: 0 -3px; }
 }
-@keyframes la-hover { to { translate: 0 -2%; } }
+@keyframes la-sway { to { translate: 0 -2%; } }
 .la-gallery .la-show {
   border-bottom: 2px solid #bf935d;
   container-type: inline-size;

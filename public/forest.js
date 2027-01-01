@@ -251,6 +251,7 @@
   function draw() {
     let scroll = panel.scrollTop
     const refocus = keepFocus(panel)
+    panel.dataset.screen = screen
     panel.replaceChildren()
     scenery = ''
     let bar = text(panel, '', 'div', 'bar')

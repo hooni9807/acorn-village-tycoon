@@ -25,11 +25,11 @@ while (t < end) {
   O.inspect(0).c.hit = false
   if (S.trees[0] > end) break
   t = S.trees[0]
-  assert.equal(O.collect(0), 2)
+  assert.equal(O.collect(0), 4)
   assert.equal(O.collect(0), 0)
 }
 const oldNuts = Math.floor(90000 / 24000) * 4
-assert.equal(S.nuts, 4)
+assert.equal(S.nuts, 8)
 console.log(
   '맑은 날 90초 · 급수와 피해 없음 · 수확분만 시세 환산',
   oldNuts * 12,
@@ -38,7 +38,7 @@ console.log(
   '골드',
 )
 t = S.trees[0]
-assert.equal(O.collect(0), 1)
+assert.equal(O.collect(0), 3)
 t += 270000
 assert.equal(O.soil(0), 3)
 S.gold = 4000

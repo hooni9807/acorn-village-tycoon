@@ -10,6 +10,7 @@ window.Friends = (() => {
     naming = false,
     leaving = '',
     ideas = [],
+    page = 'list',
     known = []
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
@@ -26,8 +27,10 @@ window.Friends = (() => {
   el(launch, 'span', '', '친구')
   const mark = el(launch, 'i', 'dot')
   mark.hidden = true
-  launch.onclick = () => {
+  const dock = $('#to-pals')
+  const open = (launch.onclick = () => {
     message = ''
+    page = 'list'
     naming = false
     leaving = ''
     // 닫힌 창은 다시 그리지 않으므로 먼저 열어야 그동안 온 요청이 보인다.
@@ -35,7 +38,7 @@ window.Friends = (() => {
     connect()
     draw()
     panel.scrollTop = 0
-  }
+  })
   $('aside').append(launch)
   $('aside').insertBefore(launch, $('#to-rest'))
 
@@ -88,17 +91,35 @@ window.Friends = (() => {
     if (ids.some((id) => !known.includes(id)) && !panel.open)
       say('새 친구 요청이 왔어요 · 친구 창에서 확인하세요')
     known = ids
+    greet()
     badge()
     draw()
+  }
+  // 친구가 들어오면 알린다. 처음 불러올 때와 잠깐 끊겼다 돌아온 때는 조용히 넘어간다.
+  const met = {}
+  let since = 0
+  function greet() {
+    if (!state.connected) return void (since = 0)
+    since ||= Date.now()
+    const came = []
+    for (const [id, f] of Object.entries(state.list)) {
+      if (!f.online) continue
+      if (Date.now() - since > 6000 && Date.now() - (met[id] || 0) > 180000) came.push(f.card?.name)
+      met[id] = Date.now()
+    }
+    const name = came.find(Boolean)
+    if (name && !panel.open && !window.Pace.modal()) say(name + '님' + (came.length > 1 ? ' 외 ' + (came.length - 1) + '명' : '') + '이 접속했어요! · 친구 창에서 만나요')
   }
   function badge() {
     const asked = Object.keys(state?.requests || {}).length
     const waiting = asked + (window.Visit?.news() || 0)
     const online = sorted().filter(([, f]) => f.online).length
-    mark.hidden = !waiting && !online
-    mark.textContent = waiting || online
-    mark.classList.toggle('calm', !waiting)
-    launch.ariaLabel = launch.title =
+    for (const dot of [mark, dock.querySelector('.dot')]) {
+      dot.hidden = !waiting && !online
+      dot.textContent = waiting || online
+      dot.classList.toggle('calm', !waiting)
+    }
+    dock.ariaLabel = launch.ariaLabel = launch.title =
       '친구 · ' + (asked ? '받은 요청 ' + asked + '건' : waiting ? '농장 새 소식 ' + waiting + '건' : '접속 중 ' + online + '명')
   }
   async function run(task, done) {
@@ -234,15 +255,10 @@ window.Friends = (() => {
     const refocus = keepFocus(panel)
     const scroll = panel.scrollTop
     panel.replaceChildren()
-    const hero = el(panel, 'div', 'grove-banner pals-banner')
-    const heading = el(hero, 'div', 'grove-heading')
-    const list = sorted()
-    const online = list.filter(([, f]) => f.online).length
-    el(heading, 'small', '', state ? '친구 ' + list.length + '명 · 접속 중 ' + online + '명' : '숲지기 모임')
-    el(heading, 'h2', '', '내 친구').id = 'friends-label'
-    hero.append(Paint.friend(1))
-    const close = el(hero, 'button', 'grove-close', '닫기')
-    close.onclick = () => panel.close()
+    const list = sorted(),
+      here = list.filter(([, f]) => f.online),
+      gone = list.filter(([, f]) => !f.online)
+    meadow(here, list.length)
     const body = el(panel, 'div', 'sheet')
     if (!state) {
       const wait = el(body, 'div', 'pal-empty')
@@ -257,74 +273,29 @@ window.Friends = (() => {
     if (window.villageAccount.preview)
       el(body, 'small', 'sheet-note', '체험 화면이에요. 예시 친구를 보여 주며 요청은 전송하지 않아요.')
     if (!state.connected) el(body, 'p', 'pal-offline', '연결이 끊겼어요. 마지막으로 확인한 상태예요.')
-    const fly = button(body, 'green fly-out', '', () => {
-      panel.close()
-      window.Visit.show()
-    })
-    fly.append(Paint.prop(3))
-    const words = el(fly, 'span', '', '친구 농장 놀러 가기')
-    el(words, 'small', '', window.Visit.news() ? '우리 농장에 새 소식 ' + window.Visit.news() + '건!' : '물도 주고 선물도 두고 와요')
-    mine(body)
-    form(body)
+    const asked = Object.entries(state.requests)
+    const bar = el(body, 'div', 'pal-tabs')
+    bar.role = 'tablist'
+    for (const [key, name, n] of [['list', '친구 목록', asked.length], ['add', '친구 추가', 0]]) {
+      const b = button(bar, '', name, () => {
+        page = key
+        message = ''
+        draw()
+        panel.scrollTop = 0
+      }, false)
+      b.role = 'tab'
+      b.ariaSelected = String(page === key)
+      b.dataset.page = key
+      if (n) el(b, 'i', 'dot', n)
+    }
     const note = el(body, 'p', 'pal-message', message)
     note.role = 'status'
     note.hidden = !message
-
-    const requests = Object.entries(state.requests)
-    if (requests.length) {
-      const ul = group(body, '받은 요청', requests.length)
-      for (const [id, card] of requests) {
-        const { row, text } = person(ul, card, 'asking')
-        el(text, 'small', '', ago(card.at).replace('접속', '요청'))
-        const acts = el(row, 'div', 'pal-actions')
-        button(acts, 'green', '수락', () => run(() => api.accept(id), card.name + '님과 친구가 됐어요!'))
-        button(acts, '', '거절', () => run(() => api.dismiss(id), '요청을 거절했어요.'))
-      }
-    }
-    const ul = group(body, '친구 목록')
-    for (const [id, f] of list) {
-      const { row, text } = person(ul, f.card, f.online ? 'online' : 'away')
-      const status = el(text, 'small', 'pal-status', !f.ready ? '확인 중' : f.online ? '접속 중' : ago(f.last))
-      if (!f.online && f.last) status.title = new Date(f.last).toLocaleString('ko-KR')
-      if (f.card)
-        el(text, 'small', '', [window.Awards.title(f.card.honor), '초당 ' + f.card.rate.toFixed(2) + '개'].filter(Boolean).join(' · '))
-      const acts = el(row, 'div', 'pal-actions')
-      if (leaving === id) {
-        button(acts, 'danger', '삭제', () => {
-          leaving = ''
-          run(() => api.remove(id), '친구 목록에서 지웠어요.')
-        })
-        button(acts, '', '취소', () => {
-          leaving = ''
-          draw()
-        })
-      } else {
-        const go = button(acts, '', '놀러 가기', () => {
-          panel.close()
-          window.Visit.go(id, f.card)
-        })
-        go.ariaLabel = (f.card?.name || '친구') + '네 농장에 놀러 가기'
-        const b = button(acts, 'pal-more', '✕', () => {
-          leaving = id
-          draw()
-        })
-        b.ariaLabel = (f.card?.name || '친구') + ' 삭제'
-      }
-    }
-    if (!list.length) {
-      const empty = el(ul.parentElement, 'div', 'pal-empty')
-      empty.append(Paint.friend(0), Paint.friend(1))
-      el(empty, 'p', '', state.loaded ? '아직 친구가 없어요. 내 코드를 보내거나 친구 코드를 입력해 보세요.' : '친구 목록을 불러오고 있어요')
-    }
-    const sent = Object.entries(state.sent)
-    if (sent.length) {
-      const ul = group(body, '수락 기다리는 중', sent.length)
-      for (const [id, s] of sent) {
-        const row = el(ul, 'li', 'pal waiting')
-        el(row, 'div', 'pal-text', s.code.slice(0, 4) + ' ' + s.code.slice(4))
-        button(row, '', '요청 취소', () => run(() => api.dismiss(id), '요청을 취소했어요.'))
-      }
-    }
+    if (page === 'add') {
+      mine(body)
+      form(body)
+      waiting(body)
+    } else people(body, asked, here, gone)
     ;['friend-code', 'friend-name'].forEach((id, i) => {
       const input = $('#' + id)
       // 요청을 보낸 뒤에는 비운 값을 유지한다.
@@ -337,6 +308,114 @@ window.Friends = (() => {
     } else refocus()
     panel.scrollTop = scroll
     seen = labels()
+  }
+  // 창 위쪽의 풀밭. 지금 접속 중인 친구가 나와서 손을 흔든다.
+  function meadow(here, total) {
+    const field = el(panel, 'div', 'pal-meadow' + (here.length ? '' : ' asleep'))
+    const head = el(field, 'div', 'pal-head')
+    el(head, 'h2', '', '내 친구').id = 'friends-label'
+    if (state) {
+      const live = el(head, 'span', 'pal-live' + (here.length ? ' on' : ''))
+      el(live, 'i')
+      live.append(here.length ? '접속 중 ' + here.length + '명' : '모두 쉬는 중')
+      el(live, 'small', '', '전체 ' + total + '명')
+    }
+    const close = el(head, 'button', 'grove-close', '닫기')
+    close.onclick = () => panel.close()
+    const stand = el(field, 'div', 'pal-stand')
+    if (!here.length) {
+      el(stand, 'span', 'pal-moon').ariaHidden = 'true'
+      el(stand, 'p', '', !state ? '' : total ? '친구가 들어오면 여기서 손을 흔들어요' : '첫 친구를 기다리고 있어요')
+      return
+    }
+    for (const [id, { card }] of here.slice(0, 12)) {
+      const b = el(stand, 'button', 'pal-hello')
+      b.ariaLabel = (card?.name || '친구') + '네 농장에 놀러 가기'
+      const a = Actors.sprite(card || undefined)
+      a.dataset.pose = 'wave'
+      b.append(a)
+      el(b, 'span', '', card?.name || '친구')
+      b.onclick = () => {
+        panel.close()
+        window.Visit.go(id, card)
+      }
+    }
+  }
+  function people(body, requests, here, gone) {
+    if (requests.length) {
+      const ul = group(body, '받은 요청', requests.length)
+      ul.parentElement.classList.add('pal-asks')
+      for (const [id, card] of requests) {
+        const { row, text } = person(ul, card, 'asking')
+        el(text, 'small', '', ago(card.at).replace('접속', '요청'))
+        const acts = el(row, 'div', 'pal-actions')
+        button(acts, 'green', '수락', () => run(() => api.accept(id), card.name + '님과 친구가 됐어요!'))
+        button(acts, '', '거절', () => run(() => api.dismiss(id), '요청을 거절했어요.'))
+      }
+    }
+    for (const [title, list, cls] of [['접속 중', here, 'pal-on'], ['쉬는 중', gone, 'pal-off']]) {
+      if (!list.length) continue
+      const ul = group(body, title, list.length)
+      ul.parentElement.classList.add(cls)
+      for (const [id, f] of list) friend(ul, id, f)
+    }
+    if (!here.length && !gone.length) {
+      const empty = el(body, 'div', 'pal-empty')
+      empty.append(Paint.friend(0), Paint.friend(1))
+      el(empty, 'p', '', state.loaded ? '아직 친구가 없어요. 친구 코드를 주고받으면 접속한 모습이 보여요.' : '친구 목록을 불러오고 있어요')
+      if (state.loaded) button(empty, 'green', '친구 추가하기', () => {
+        page = 'add'
+        draw()
+        panel.scrollTop = 0
+      })
+    }
+    const fly = button(body, 'green fly-out', '', () => {
+      panel.close()
+      window.Visit.show()
+    })
+    fly.append(Paint.prop(3))
+    const words = el(fly, 'span', '', '친구 농장 놀러 가기')
+    el(words, 'small', '', window.Visit.news() ? '우리 농장에 새 소식 ' + window.Visit.news() + '건!' : '물도 주고 선물도 두고 와요')
+  }
+  function friend(ul, id, f) {
+    const { row, text } = person(ul, f.card, f.online ? 'online' : 'away')
+    const status = el(text, 'small', 'pal-status', !f.ready ? '확인 중' : f.online ? '접속 중' : ago(f.last))
+    if (!f.online && f.last) status.title = new Date(f.last).toLocaleString('ko-KR')
+    if (f.card)
+      el(text, 'small', '', [window.Awards.title(f.card.honor), '초당 ' + f.card.rate.toFixed(2) + '개'].filter(Boolean).join(' · '))
+    const acts = el(row, 'div', 'pal-actions')
+    if (leaving === id) {
+      button(acts, 'danger', '삭제', () => {
+        leaving = ''
+        run(() => api.remove(id), '친구 목록에서 지웠어요.')
+      })
+      button(acts, '', '취소', () => {
+        leaving = ''
+        draw()
+      })
+    } else {
+      const go = button(acts, f.online ? 'green' : '', '놀러 가기', () => {
+        panel.close()
+        window.Visit.go(id, f.card)
+      })
+      go.ariaLabel = (f.card?.name || '친구') + '네 농장에 놀러 가기'
+      const b = button(acts, 'pal-more', '✕', () => {
+        leaving = id
+        draw()
+      })
+      b.ariaLabel = (f.card?.name || '친구') + ' 삭제'
+    }
+  }
+  function waiting(body) {
+    const sent = Object.entries(state.sent)
+    if (sent.length) {
+      const ul = group(body, '수락 기다리는 중', sent.length)
+      for (const [id, s] of sent) {
+        const row = el(ul, 'li', 'pal waiting')
+        el(row, 'div', 'pal-text', s.code.slice(0, 4) + ' ' + s.code.slice(4))
+        button(row, '', '요청 취소', () => run(() => api.dismiss(id), '요청을 취소했어요.'))
+      }
+    }
   }
   const labels = () => sorted().map(([, f]) => (f.online ? 1 : ago(f.last))).join()
   let next = now() + 1500,
@@ -360,5 +439,5 @@ window.Friends = (() => {
   }
   addEventListener('online', () => (failed = false))
   badge()
-  return { tick, badge, list: () => sorted().map(([id, f]) => ({ id, card: f.card, online: f.online })), me: () => state?.me, leave: async () => api?.stop() }
+  return { open, tick, badge, list: () => sorted().map(([id, f]) => ({ id, card: f.card, online: f.online })), me: () => state?.me, leave: async () => api?.stop() }
 })()
