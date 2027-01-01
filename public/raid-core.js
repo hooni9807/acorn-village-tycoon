@@ -296,6 +296,31 @@ const Raid = (() => {
     }
     return true
   }
+  // 모자란 재료를 골드로 채워 바로 사는 값. 숲 재료는 파는 값의 세 배이고, 보스 재료가 모자라면 살 수 없다.
+  function quote(S, i) {
+    const g = gear[i],
+      short = {}
+    if (!g?.recipe || S.raid.items[i]) return null
+    let sum = craftCost(i)
+    for (const [k, n] of Object.entries(g.recipe)) {
+      const need = n - stock(S, k)
+      if (need <= 0) continue
+      const one = price(k) || (materials[k] || api.parts[k] ? 0 : (api.values?.[k] || 0) * 3)
+      if (!one) return null
+      short[k] = need
+      sum += one * need
+    }
+    return { short, sum }
+  }
+  function order(S, i) {
+    const q = quote(S, i)
+    if (!q || S.gold < q.sum || !cost(S, q.sum - craftCost(i))) return false
+    for (const [k, n] of Object.entries(q.short)) {
+      const bag = api.parts[k] ? (S.raid.materials ??= {}) : S.forest.items
+      bag[k] = (bag[k] || 0) + n
+    }
+    return acquire(S, i, 'craft')
+  }
   function supply(S, k) {
     const R = S.raid
     if (k === 'brew') {
@@ -365,6 +390,8 @@ const Raid = (() => {
     depart,
     triumph,
     supply,
+    quote,
+    order,
     craftCost,
     enough,
   }
