@@ -98,11 +98,11 @@
       ],
     },
     {
-      key: 'cafe', name: '도토리 카페', set: '볶음 장인', part: ['syrup', '도토리 시럽', 0.4], how: '손님에게 음료를 내면', go: 'cafe', colors: ['#a35f37', '#ffd79a'], rank: 2,
+      key: 'cafe', name: '도토리 주방', set: '볶음 장인', part: ['syrup', '도토리 시럽', 0.4], how: '요리를 만들면', go: 'cafe', colors: ['#a35f37', '#ffd79a'], rank: 2,
       bonus: [{ bake: 6 }, { visit: 12 }],
       items: [
         [w, 'pan', '무쇠 볶음 팬', '도토리도 보스도 노릇하게', { syrup: 6, ore: 10, milk: 2 }, ['fire', 'rock']],
-        ['armor', 'apron', '카페 앞치마', '시럽이 튀어도 걱정 없어요', { syrup: 5, milk: 3, berry: 4 }],
+        ['armor', 'apron', '요리사 앞치마', '시럽이 튀어도 걱정 없어요', { syrup: 5, milk: 3, berry: 4 }],
         ['badge', 'cup', '단골 뱃지', '찻잔에서 김이 모락모락', { syrup: 4, berry: 4, egg: 2 }, { visit: 8 }],
       ],
     },
@@ -233,7 +233,7 @@
   })
   const source = i => modes[gear[i]?.group]
   const stars = item => item?.grade===3 ? 1+Math.floor(Math.log2(item.copies || 1)) : 0
-  const title = item => item?.grade ? grades[item.grade]+(item.grade===3?' ★'+stars(item):'') : ''
+  const title = item => item?.grade ? (item.myth?"신화":grades[item.grade])+(item.grade===3?' ★'+stars(item):'') : ''
   function harvest(S,key,times=1,random=Math.random) {
     const c=modes.find(x=>x.key===key)
     if(!c || !Number.isSafeInteger(times) || times<=0) return []
@@ -293,11 +293,46 @@
     if(!p||!Number.isSafeInteger(n)||n<1||n>p.room)return false
     if(!(free && operator()) && (n>p.max||!spend(S,[[p.key,n*p.amount]],p.fee*n)))return false
     const item=S.raid.items[i] ??= {level:0,miss:0}
+    // 승급 전에 같은 등급으로 만든 예비 무기를 먼저 합성해 돌파 단계를 승계한다.
+    if(item.spare && item.grade!==tier)Raid.mergeWeapon(S.raid,i,item.spare.count)
     item.grade=tier
     // 합성을 마친 장비는 1성 환산 수량의 각 비트가 해당 성급 1개를 나타낸다.
     if(tier===3)item.copies=(item.copies||0)+n
     return true
   }
+  // 두 세트씩 연결한다. 성급과 세트 기술은 초월 장비의 기록을 이어 쓴다.
+  const mythDrops=[
+    ['사령왕 모르간','불멸의 혼등',[2,8],'#69f9b4','M26 19Q32 1 46 9L40 27 32 41 24 27 18 9Q25 10 26 19'],
+    ['혈마 진무극','혈월의 심장',[5,7],'#ff6b89','M32 44Q11 36 32 10Q53 36 32 44'],
+    ['뇌검장군 카이','창뢰의 검핵',[1,10],'#70dcff','M38 8L19 31H29L25 48 46 23H35Z'],
+    ['소림 금강대사','금강 사리',[3,11],'#ffb04c','M32 10L44 27 32 44 20 27Z'],
+    ['태양의 발키리','태양의 깃털',[0,4],'#fff193','M20 45L26 18 46 10 42 26 32 30 38 32Z'],
+    ['공허제 녹티스','공허의 왕인',[6,9],'#d69cff','M18 17L27 25 32 10 37 25 46 17 41 38 23 38Z']
+  ].map(([boss,name,groups,color,path],id)=>({boss,name,groups,color,path,id,key:'myth'+id,sets:groups.map(g=>modes[g])}))
+  const relicFor=i=>mythDrops.find(r=>r.groups.includes(gear[i]?.group))
+  function relicArt(r){
+    const icon=document.createElement('span')
+    icon.className='myth-gem'
+    icon.style.color=r.color
+    icon.innerHTML=`<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#211733" stroke="#e8ba78" stroke-width="2" d="M32 2L57 16V45L32 62 7 45V16Z"/><path stroke="currentColor" fill="none" d="M32 7L52 20V42L32 55 12 42V20Z"/><path fill="currentColor" stroke="white" stroke-width="1.4" d="${r.path}Z"/><path fill="#fff" d="M47 5l2 7 6 2-6 2-2 7-2-7-6-2 6-2Z"/></svg>`
+    return icon
+  }
+  function mythPlan(S,i){
+    const r=relicFor(i),item=S.raid.items[i]
+    if(!r)return null
+    const needs=[[r.key,2],[source(i).keys[3],8]],fee=100000
+    const ready=!item?.myth && stars(item)>=3 && S.gold>=fee && needs.every(([k,n])=>Raid.stock(S,k)>=n)
+    return {r,needs,fee,ready}
+  }
+  function myth(S,i,free=false){
+    const p=mythPlan(S,i), item=S.raid.items[i]
+    if(!p || item?.myth || stars(item)<3)return false
+    if(!(free && operator()) && (!p.ready || !spend(S,p.needs,p.fee)))return false
+    if(item.spare)Raid.mergeWeapon(S.raid,i,item.spare.count)
+    item.myth=true
+    return true
+  }
+  Object.assign(Raid,{mythDrops,relicFor,relicArt,mythPlan,myth})
   Object.assign(Raid,{grades,gradeOrder,refining,rates,modes,source,stars,title,harvest,sealRecipe,seal,refine,plan,shape})
   // 입은 장비의 세트별 개수와 효과 합계
   const wearing = (R) => Object.keys(slots).map((s) => Raid.worn(R, s)).filter((i) => i >= 0)

@@ -17,7 +17,7 @@ window.Records = (() => {
     칭호목록: [24, () => window.Awards.bits(), (id, on) => window.Awards.grant(id, on)],
     업적목록: [125, () => window.Feats.bits(), (id, on) => window.Feats.grant(id, on)],
     장비목록: [Raid.gear.length, () => Raid.gear.map((_, i) => Number(!!S.raid.items[i])).join(''), (id, on) => Raid.give(S.raid, id - 1, on)],
-    강화목록: [999999, () => Raid.gear.map((_, i) => S.raid.items[i]?.level || 0), (i, n) => Raid.setLevel(S.raid, i, n)],
+    강화목록: [Raid.maxLevel, () => Raid.gear.map((_, i) => S.raid.items[i]?.level || 0), (i, n) => Raid.setLevel(S.raid, i, n)],
     아이템목록: [999999, () => bag.map((key) => Raid.stock(S, key)), (i, n, before) => hand(bag[i], n - before)],
     칭호: [24, () => window.Awards.equipped(), (n) => window.Awards.give(n)],
     누적납품: [1e9, () => S.sold, (n) => (S.sold = n)],
@@ -41,7 +41,7 @@ window.Records = (() => {
   // 목록은 번호 순서대로 달성은 1, 미달성은 0을 적은 글자다.
   const lists = { 칭호목록: 24, 업적목록: 125, 장비목록: Raid.gear.length }
   // 쉼표로 이은 숫자 목록. 강화목록은 장비 번호, 아이템목록은 bag의 순서다.
-  const counts = { 강화목록: { size: Raid.gear.length, max: 999999, name: '강화 단계' }, 아이템목록: { size: bag.length, max: 999999, name: '아이템' } }
+  const counts = { 강화목록: { size: Raid.gear.length, max: Raid.maxLevel, name: '강화 단계' }, 아이템목록: { size: bag.length, max: 999999, name: '아이템' } }
   const spread = (text, size) => Array.from({ length: size }, (_, i) => Number(String(text ?? '').split(',')[i]) || 0)
   const values = () =>
     Object.fromEntries(

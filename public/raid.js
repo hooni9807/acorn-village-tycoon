@@ -3,6 +3,12 @@
     R = (S.raid ??= Raid.fresh()),
     { bosses, gear, stats, status } = Raid
   // 전투는 Lair가 맡는다. 예전 방식으로 싸우던 기록은 정리한다.
+  for(const item of Object.values(R.items)){
+    if(item?.level>Raid.maxLevel){
+      item.priorLevel=item.level
+      item.level=Raid.maxLevel
+    }
+  }
   delete R.run
   delete R.last
   for (const p of R.progress) {
@@ -58,9 +64,9 @@
   const itemArt = (i, level = R.items[i]?.level, grade = R.items[i]?.grade, stars) => GearLight.icon(GearArt.item(i,grade,stars), i, level)
   Raid.art = picture
   Raid.gearArt = itemArt
-  const successLabel = (item) => '강화 성공률 ' + Raid.odds(item).success + '%'
+  const successLabel = (item) => item.level>=Raid.maxLevel ? '최대 강화 +99' : '강화 성공률 ' + Raid.odds(item).success + '%'
   function equipment(i) {
-    return i < 0 ? '미착용' : [Raid.title(R.items[i]),gear[i].name,'+'+R.items[i].level].filter(Boolean).join(' ')
+    return i < 0 ? '미착용' : [Raid.title(R.items[i]),gear[i].name,'+'+R.items[i].level,Raid.limitLevel(R.items[i])?'돌파 '+Raid.limitLevel(R.items[i]):''].filter(Boolean).join(' ')
   }
   const launch = btn($('.quests'), '토벌', open, 'raid-launch')
   launch.prepend(itemArt(0))
@@ -127,6 +133,7 @@
     const cash = panel.querySelector('.raid-cash')
     if (cash) cash.textContent = gold(S.gold)
     for (const { b, price } of funds) b.disabled = S.gold < price
+    for(const b of panel.querySelectorAll('[data-limit-weapon]'))b.disabled=!Raid.duplicatePlan(S,Number(b.dataset.limitWeapon))?.ready
     lastGold = S.gold
   }
   addEventListener('dungeon-reward', () => {
@@ -289,7 +296,7 @@
       card.append(itemArt(i))
       const col = add(card, 'div', 'gear-text')
       add(col, 'strong', '', owned ? equipment(i) : g.name)
-      add(col, 'span', 'attr', (g.weapon ? '공격 ' : '방어 ') + Raid.attr(i, owned?.level || 0))
+      add(col, 'span', 'attr', (g.weapon ? '공격 ' : '방어 ') + Raid.attr(i, owned?.level || 0,owned))
       add(col, 'small', '', g.skill + ' · ' + g.tip)
       if (owned) add(col, 'small', 'gear-chance', successLabel(owned))
       if (!owned && !g.special)
@@ -305,6 +312,7 @@
           'green',
           !equipped,
         )
+        if(g.weapon)btn(options,'중복 제작 · 돌파',()=>{panel.close();window.Armory.limitHome(i)})
         if(equipped) btn(options, '강화하기', () => {
           forge = i
           visit(2)
@@ -393,7 +401,7 @@
     const select = add(body, 'div', 'gear-picker')
     list.forEach((i) => {
       const b = btn(select, '', () => choose(i), i === forge ? 'selected' : '')
-      b.append(itemArt(i), node('small', '', '+' + R.items[i].level), node('span', 'next-rate', Raid.odds(R.items[i]).success + '%'))
+      b.append(itemArt(i), node('small', '', '+' + R.items[i].level), node('span', 'next-rate', R.items[i].level>=Raid.maxLevel?'MAX':Raid.odds(R.items[i]).success + '%'))
       if (wearing(i)) b.append(node('i', 'in-use', '착용'))
       b.title = equipment(i) + ' · ' + successLabel(R.items[i])
       b.ariaPressed = String(forge === i)
@@ -419,6 +427,13 @@
     add(caption, 'strong', '', gear[i].name)
     const climb = add(caption, 'div', 'climb')
     const current = add(climb, 'span', '', '+' + item.level)
+    if(o.maxed){
+      add(climb,'b','','MAX')
+      add(card,'div','growth',window.Armory.numbers(i).join(' · '))
+      add(body,'p','raid-guide forge-said','+99 최대 강화 달성 · 더 이상 골드나 강화석이 소모되지 않아요.')
+      if(gear[i].weapon)window.Armory.limitPanel(body,i,commit)
+      return
+    }
     const nextLight = add(climb, 'b', '', '+' + (item.level + 1))
     if (item.level) current.style.setProperty('--shine', GearLight.tone(item.level)[0])
     nextLight.style.setProperty('--shine', GearLight.tone(item.level+1)[0])
@@ -434,6 +449,7 @@
     })
     if (!o.drop || !R.shards) protect = false
     const breakdown = [o.success, o.stay + (protect ? o.drop : 0), protect ? 0 : o.drop]
+    if(gear[i].weapon)window.Armory.limitPanel(body,i,commit)
     const chance = add(body,'section','forge-panel')
     const rates = add(chance, 'div', 'forge-chance')
     add(rates, 'strong', '', '강화 성공률 ' + o.success + '%')
@@ -455,7 +471,7 @@
       '하락 ' + breakdown[2] + '%',
     ].forEach((t) => add(odds, 'span', '', t))
     const {three,five}=Raid.great
-    add(chance,'small','asc-odds','성공 시  +1 '+(100-three-five)+'%   ·   대성공 +3 '+three+'%   ·   초대성공 +5 '+five+'%')
+    add(chance,'small','asc-odds','성공 시  +1 '+(100-three-five)+'%   ·   대성공 +3 '+three+'%   ·   초대성공 +5 '+five+'% · 최대 +99')
     const aidLabel = add(body,'div','market-heading')
     add(aidLabel,'b','','강화 보조')
     add(aidLabel,'small','','사용 시 1개씩 소모')
@@ -503,7 +519,7 @@
         if (outcome === null) return
         let msg =
           outcome > 0
-            ? (outcome===5?'초대성공! +5':outcome===3?'대성공! +3':'강화 성공! +1')+' · 현재 +'+item.level
+            ? (outcome===5?'초대성공! +5':outcome>=3?'대성공! +'+outcome:'강화 성공! +'+outcome)+' · 현재 +'+item.level
             : outcome === 0
               ? '강화 실패 · 단계 유지'
               : '강화 실패 · 1단계 하락'
@@ -524,14 +540,14 @@
       true,
       'major',
     )
-    add(body, 'small', 'foot', '무기, 방어구, 장신구 모두 강화해요 · 상한 없음 · +3부터 하락 가능 · 보호석과 강화석은 시도마다 1개 소모')
+    add(body, 'small', 'foot', '무기, 방어구, 장신구 모두 강화해요 · 최대 +99 · +10마다 하락 방지 · 보호석과 강화석은 시도마다 1개 소모')
     btn(body, '강화석과 보호석 사러 가기', () => {
       panel.close()
       window.Store.show(1)
     }, 'to-vault')
   }
   // 제작소의 선반. 수호단 전용 장비와 놀이 재료로 만드는 세트를 한곳에서 고른다.
-  const shelves = () => [{ set: '수호단', ids: Raid.relics }, ...Raid.contents]
+  const shelves = () => [{ set: '수호단', ids: Raid.relics }, {set:'기본 무기',ids:[0,1,2,3]}, ...Raid.contents]
   const craftable = (i) => !R.items[i] && Raid.canCraft(S, i) && S.gold >= Raid.craftCost(i)
   let slid = 0
   function pickDesign(id) {
@@ -572,7 +588,7 @@
       const on = c === now
       const b = btn(rail, '', () => !on && pickDesign(c.ids.find(craftable) ?? c.ids.find((k) => !R.items[k]) ?? c.ids[0]), on ? 'active' : '')
       b.ariaPressed = String(on)
-      b.append(c === all[0] ? emblem('ember') : GearArt.part(c.part?.[0] || 'heart'), node('span', '', c.set))
+      b.append(c === all[0] ? emblem('ember') : c===all[1] ? itemArt(0) : GearArt.part(c.part?.[0] || 'heart'), node('span', '', c.set))
       add(b, 'small', '', c.ids.filter((k) => R.items[k]).length + '/' + c.ids.length)
       if (c.ids.some(craftable)) add(b, 'i', 'ar-new', '!')
     }
@@ -581,7 +597,7 @@
     if (spot.offsetLeft < rail.scrollLeft || spot.offsetLeft + spot.offsetWidth > rail.scrollLeft + rail.clientWidth) rail.scrollLeft = spot.offsetLeft - (rail.clientWidth-spot.offsetWidth)/2
     slid = rail.scrollLeft
     rail.onscroll = () => rail.isConnected && (slid = rail.scrollLeft)
-    const pattern = add(body, 'div', 'patterns' + (g.crafted ? ' many' : ''))
+    const pattern = add(body, 'div', 'patterns' + (now.ids.length>2 ? ' many' : ''))
     for (const id of now.ids) {
       const b = btn(pattern, '', () => pickDesign(id), (id === i ? 'active' : '') + (R.items[id] ? ' own' : ''))
       b.ariaPressed = String(id === i)
@@ -602,7 +618,7 @@
     const display = add(hero, 'div', 'relic-stage')
     display.append(itemArt(i))
     const summary = add(hero, 'div', 'relic-copy')
-    add(summary, 'small', '', g.crafted ? now.set + ' 세트  ·  ' + Raid.slots[g.slot] : '제작소 전용  ·  ' + (g.weapon ? '무기' : '방어구'))
+    add(summary, 'small', '', g.crafted ? now.set + ' 세트  ·  ' + Raid.slots[g.slot] : now.set+'  ·  '+Raid.slots[g.slot])
     add(summary, 'h3', '', item ? equipment(i) : g.name)
     add(summary, 'span', 'base-stat', window.Armory.numbers(i, item?.level || 0).join(' · '))
     if (g.weapon || !g.crafted) add(summary, 'strong', '', g.skill)
@@ -640,6 +656,7 @@
     }
     if (item) {
       rows.remove()
+      if(g.weapon)window.Armory.limitPanel(body,i,commit)
       const controls = add(body, 'div', 'relic-controls')
       btn(
         controls,
@@ -677,8 +694,6 @@
             ? '제작에 필요한 골드가 부족해요.'
             : '제작 시 위 소재와 골드를 사용해요.',
       )
-      if (window.Admin?.on?.())
-        btn(body, '운영자 바로 제작', () => Raid.give(R, i) && finish(i), 'to-vault')
       if (full && S.gold < fee) window.Finder.chips(body, { title: g.name, verb: '제작하러', want: { coin: fee }, back: ['relic', i], gear: i })
     }
     if (g.crafted) return

@@ -182,5 +182,76 @@ window.SetCinema = (() => {
       await rest(ms*.64)
     } finally { box.remove() }
   }
-  return {show,dress}
+  // 반격은 변신 컷신보다 짧게, 방패에 모인 힘이 반대편으로 튀어나가는 순간을 강조한다.
+  const breaks=[
+    'M-22 4Q-6-22 27-18Q15 13-22 4L12-11',
+    'M-24 2Q-6-22 17-9Q27-2 13 5Q9-4 0 1Q7 12 24 6Q5 24-24 2',
+    'M-27 0H27L10-7 16 0 10 7 27 0M-18 0L-26-7M-18 0L-26 7',
+    'M-23 0L-6-16 19-10 27 0 19 10-6 16ZM-6-16L3 0-6 16M3 0H27',
+    'M-14-22Q34 0-14 22Q8 0-14-22',
+    'M-24 0L-9-1-14-12Q27-8 17 10Q0 26-24 0ZM-2 0L7 4',
+    'M-26 8Q5 4 20-20Q12 16-26 8M-20 1L8-11',
+    'M0-23L5-6 23-9 10 2 19 17 3 10-7 22-7 6-24 0-6-5Z',
+    'M-25-2H-9V-14L0-7H16L27 0 16 7H0L-9 14V2H-25ZM0 0L8-4 15 0 8 4Z',
+    'M0-24L5-5 24 0 5 5 0 24-5 5-24 0-5-5ZM-19 12L19-12',
+    'M-26 0L-9-6 28 0-9 6ZM-18-10L-10 0-18 10M-10 0H21',
+    'M-24 1L12-19Q34 0 12 19ZM-24 1L20-8M-24 1L20 8'
+  ]
+  async function counter({field,e,p,name,move,rest,clang,skip}){
+    if(skip())return
+    const [g,n,full]=e.form
+    const data={ultimate:g,stars:n,complete:!!full}
+    const [base,color,,,dx,tilt]=scenes[g]
+    const [gem,hot]=StarArt.palette(n)
+    const box=document.createElement('div')
+    box.className='set-cinema riposte-scene'
+    box.style.cssText='--scene:'+base+';--flare:'+color+';--jewel:'+gem+';--glint:'+hot
+    const spokes=many(n+3,i=>`<g transform="rotate(${i*360/(n+3)}) translate(62 0) scale(.41)">
+      <path d="${breaks[g]}" stroke="${hot}" stroke-width="2.8" fill="${color}"/></g>`)
+    const shards=many(3+n*2,i=>`<path transform="rotate(${i*360/(3+n*2)})" d="M76 0L${120+35*(i%4)} -4 96 4Z" fill="${i%2?gem:hot}"/>`)
+    box.innerHTML=landscape(data)+`<div class="riposte-hero"></div>
+      <svg class="riposte-sigil" viewBox="-110 -110 220 220" aria-hidden="true">
+        <g class="riposte-shards">${shards}</g>
+        <g class="riposte-dial"><circle r="60" stroke="${gem}" stroke-width="3" fill="${base}" fill-opacity=".82"/>
+          <circle r="51" fill="none" stroke="${hot}" stroke-dasharray="14 4" stroke-width="1.5"/>${spokes}</g>
+        <path class="riposte-bolt" d="${breaks[g]}" stroke="${hot}" stroke-width="2.1" stroke-linejoin="round" fill="${gem}"/>
+      </svg>
+      <div class="riposte-copy"><small></small><b></b><span></span></div>`
+    const get=s=>box.querySelector(s)
+    const actor=Actors.sprite({...p,townWeapon:p.gear,townGrade:p.ascended?3:0})
+    actor.dataset.dir='right'
+    get('.riposte-hero').append(actor)
+    dress(actor,data)
+    get('small').textContent=name+' · '+Raid.modes[g].set+' '+n+'성'
+    get('b').textContent=e.name
+    get('.riposte-copy span').textContent='반격  '+ '✦'.repeat(n)
+    const ms=840+27*n
+    field.append(box)
+    try{
+      const animate=(s,frames)=>move(get(s),frames,ms,'cubic-bezier(.2,.68,.28,1)',{fill:'both'})
+      animate('.riposte-hero',[
+        {translate:'-60% 14%',rotate:tilt+'deg',scale:'.7'},
+        {translate:'6% 0',rotate:'0deg',scale:'1',offset:.24},
+        {translate:'-8% 6%',rotate:'-14deg',scale:'1.03 .84',offset:.39},
+        {translate:(12+dx*.3)+'% '+(-n)+'%',rotate:(tilt*.36)+'deg',scale:'1.13',offset:.64},
+        {translate:'25% -4%',scale:'1.05'}])
+      animate('.riposte-dial',[{scale:'.35',rotate:'-90deg'},{scale:'1',rotate:'0deg',offset:.35},
+        {scale:'.82',rotate:'12deg',offset:.43},{rotate:(65+12*n)+'deg',scale:'1.36',opacity:0}])
+      animate('.riposte-bolt',[{translate:'185px 0',rotate:'180deg'},{translate:'0 0',rotate:'180deg',offset:.31},
+        {scale:'1.5',rotate:'360deg',offset:.53},{translate:'225px '+tilt+'px',scale:'2.5',rotate:'360deg'}])
+      animate('.riposte-shards',[{opacity:0,scale:'.16'},{opacity:0,offset:.37},{opacity:.88,scale:'.92',offset:.57},{opacity:0,scale:'1.55'}])
+      animate('.riposte-copy',[{translate:'30% 0',opacity:0},{translate:'30% 0',opacity:0,offset:.3},
+        {translate:'0 0',opacity:1,offset:.5},{translate:'-3% 0',opacity:1}])
+      animate('.cinema-wheel',[{rotate:'0deg'},{rotate:(-80-n*10)+'deg'}])
+      move(box,[{clipPath:'polygon(0 65%,100% 35%,100% 35%,0 65%)'},
+        {clipPath:'polygon(0 20%,100% 3%,100% 80%,0 97%)',offset:.16},
+        {clipPath:'polygon(0 16%,100% 0%,100% 84%,0 100%)',offset:.88},
+        {clipPath:'polygon(0 60%,100% 40%,100% 40%,0 60%)'}],ms,'ease-out')
+      await rest(ms*.35)
+      if(skip())return
+      clang()
+      await rest(ms*.65)
+    }finally{box.remove()}
+  }
+  return {show,dress,counter}
 })()

@@ -31,7 +31,7 @@ const recordTask = (key, n = 1) => {
   window.Armory?.task(key)
 }
 // 업적과 칭호, 숲 이야기로 얻은 보너스. 대부분 퍼센트이고 마을 매력만 점수다.
-const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0) + (window.Realm?.boost(kind) || 0) + (window.Skill?.boost(kind) || 0) + (window.Armory?.boost(kind) || 0)
+const boost = (kind) => (window.Feats?.boost(kind) || 0) + (window.Tales?.boost(kind) || 0) + (window.Realm?.boost(kind) || 0) + (window.Skill?.boost(kind) || 0) + (window.Armory?.boost(kind) || 0) + (window.Kitchen?.boost(kind) || 0)
 const faster = (seconds, kind) => Math.round(seconds * (100 - boost(kind))) / 100
 // 작은 보너스도 사라지지 않게 1이 될 때까지 모았다가 더한다.
 function boosted(n, kind) {
@@ -248,7 +248,7 @@ function menu() {
     orders().forEach(({ a, b, p, ok }, i) => {
       const extra = stampBonus()
       row(
-        ['다람쥐 상점', '토끼 카페', '곰 아저씨 여관'][i],
+        ['다람쥐 상점', '토끼 식당', '곰 아저씨 여관'][i],
         [a ? '도토리 ' + S.nuts + '/' + a : '', b ? '쿠키 ' + S.cookies + '/' + b : '']
           .filter(Boolean)
           .join(' · '),
@@ -447,7 +447,7 @@ function drawBook(html, actions) {
     orders().forEach(({ a, b, ok }, i) => {
       if (ok) return
       const box = document.createElement('div')
-      window.Finder?.chips(box, { title: ['다람쥐 상점', '토끼 카페', '곰 아저씨 여관'][i] + ' 주문', verb: '납품하러', want: { ...(a && { nuts: a }), ...(b && { cookies: b }) }, back: ['book', 0] })
+      window.Finder?.chips(box, { title: ['다람쥐 상점', '토끼 식당', '곰 아저씨 여관'][i] + ' 주문', verb: '납품하러', want: { ...(a && { nuts: a }), ...(b && { cookies: b }) }, back: ['book', 0] })
       if (box.firstChild) lines[i].replaceWith(box.firstChild)
     })
   if (page === 1 && !S.oven && S.nuts < 3) window.Finder?.chips(lines[0].parentNode, { title: '도토리 쿠키', verb: '구우러', want: { nuts: 3 }, back: ['book', 1] })
@@ -548,7 +548,7 @@ function render() {
   window.Realm?.tick()
   window.Friends?.tick()
   window.Visit?.tick()
-  window.Cafe?.tick()
+  window.Kitchen?.tick()
   window.Skill?.tick()
   window.Armory?.tick()
   window.Lair?.tick()

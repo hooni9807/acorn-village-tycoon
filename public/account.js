@@ -77,6 +77,7 @@ const scripts = [
   'finder',
   'music',
   'records',
+  'admin-workshop',
   'admin',
 ]
 const brief = (text) => {

@@ -23,11 +23,15 @@ window.Finder = (() => {
   // ── 재료의 이름, 그림, 가진 수 ─────────────
   const cargo = ['산호', '호박석', '별조개']
   const special = { coin: ['골드', 0, () => S.gold], nuts: ['도토리', 1, () => S.nuts], cookies: ['쿠키', 2, () => S.cookies] }
+  for(const [key,[label]] of Object.entries(window.Kitchen.extras)){
+    special[key]=[label,0,()=>window.Kitchen.held(key)]
+  }
   const boat = (k) => (/^cargo[0-2]$/.test(k) ? +k[5] : -1)
   const known = (k) => !!special[k] || boat(k) >= 0 || !!window.Armory.itemName(k)
   const name = (k) => special[k]?.[0] || cargo[boat(k)] || window.Armory.itemName(k)
   const held = (k) => (special[k] ? special[k][2]() : boat(k) >= 0 ? S.harbor.cargo[boat(k)] : Raid.stock(S, k)) || 0
   function art(k) {
+    if(window.Kitchen.extras[k])return window.Kitchen.plate(window.Kitchen.recipes[k==='wildcap'?6:7])
     if (special[k]) return Paint.item(special[k][1])
     if (boat(k) >= 0) return Paint.portIcon(boat(k) + 1)
     return window.Armory.itemArt(k)
@@ -104,6 +108,8 @@ window.Finder = (() => {
   // ── 재료마다 얻는 곳. 앞에 적은 곳을 먼저 추천한다 ──
   const tradable = { gem: 'gem', gold: 'gold', ore: 'ore', wood: 'wood', cookies: 'cookie' }
   const basic = {
+    wildcap:[['cave','수정 동굴 던전에서 두 층마다 수집해요']],
+    kelp:[['port','배를 보내고 항해 보상을 받아요']],
     coin: [['orders', '주문을 납품하고 골드를 받아요'], ['crystal', '수정을 캐면 120골드를 받아요'], ['stall', '도토리와 쿠키를 팔아요']],
     nuts: [['farm', '다 자란 나무를 수확해요'], ['rest', '쉬는 동안 쌓인 도토리를 받아요']],
     cookies: [['oven', '도토리 3개로 한 개를 구워요']],
@@ -155,12 +161,14 @@ window.Finder = (() => {
   // ── 찾는 중인 재료 ─────────────────────────
   // S.hunt: { k: 지금 찾는 재료, title: 만들 것, verb: 돌아가서 할 일, want: 필요한 재료, back: 돌아갈 곳, at: 향한 곳 }
   const homes = {
+    meal:i=>window.Kitchen.show(i),
     relic: (i) => Raid.room(4, { design: i }),
     gear: (i) => Raid.room(1, { tab: Raid.gear[i]?.weapon ? 0 : 1 }),
     supply: () => Raid.room(3),
     store: (page) => window.Store.show(page),
     craft: (i) => window.Armory.show('craft', i),
     asc: (i,tier) => window.Armory.ascend(i,tier),
+    limit: (i) => window.Armory.limitHome(i),
     trail: (i) => window.openTrail(i),
     decor: () => $('#to-album').click(),
     port: (i) => window.Port.show(i),

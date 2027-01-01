@@ -105,3 +105,50 @@
   #vault .asc-table small{font-size:13px}
   #vault .asc-table em{font-size:12px}
 }
+
+:is(#vault,#raid) .weapon-limit{
+  --spark:#ffd18a;
+  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;position:relative;
+  border-radius:19px;padding:15px;margin:10px 0;border:2px solid #ac774e;
+  background:radial-gradient(ellipse at 15% 0%,#674770,transparent 62%),linear-gradient(132deg,#352044,#201831);
+  box-shadow:inset 0 0 0 3px #281830,inset 0 0 0 4px #ffe6aa52,0 3px #6f4331;
+  text-align:left;color:#fff4d9;line-height:1.24;word-break:keep-all
+}
+.weapon-limit .limit-head,.weapon-limit .limit-stats,.limit-actions,.limit-needs{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.weapon-limit .limit-head > div {flex:1}
+:is(#vault,#raid) .limit-head .equipment{width:56px;aspect-ratio:1;height:auto;filter:drop-shadow(0 0 6px #e39cff77)}
+:is(#vault,#raid) .weapon-limit .limit-head b {display:block;font-size:21px;color:#fff7e9}
+:is(#vault,#raid) .limit-head strong{font-size:21px;color:#ffdc83;white-space:nowrap}
+:is(#vault,#raid) .limit-head small {font-size:14px;color:#ffdaab}
+.limit-rail{
+  position:relative;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));place-items:center;
+  background:linear-gradient(#ad88aa,#64425f) center / 90% 3px no-repeat;min-height:28px
+}
+.limit-rail i{
+  font-style:normal;display:grid;place-items:center;position:relative;width:17px;height:17px;color:#fff0bd;font-size:13px;isolation:isolate
+}
+.limit-rail i:before{
+  content:"";position:absolute;inset:1px;transform:rotate(45deg);z-index:-1;
+  border-radius:4px;background:#31243f;border:1px solid #9c80af
+}
+.limit-rail i:nth-child(5n):before {inset:-2px;border-color:#ffcb83}
+.limit-rail i.lit {color:#62330a}
+.limit-rail i.lit:before {background:linear-gradient(135deg,#ffffcf,#ffcf57 49%,#ee8423);border-color:#fff6c3;box-shadow:0 0 8px #ffad46ad}
+.limit-rail i.ready:before {background:#157e94;border-color:#8bfbff}
+:is(#vault,#raid) .limit-stats{justify-content:space-between;border-radius:10px;padding:8px 10px;background:#150e25aa;font-size:16px}
+:is(#vault,#raid) .limit-stats b{color:#ffdb82;font-size:15px}
+:is(#vault,#raid) .weapon-limit p {margin:0;color:#e6d3ee;font-size:14px}
+:is(#vault,#raid) .weapon-limit .limit-needs button{
+  display:flex;align-items:center;gap:4px;min-height:32px;padding:4px 8px;
+  background:#362843;border:1px solid #907794;color:#aef7cf;box-shadow:none;border-radius:11px;font-size:14px;text-shadow:none
+}
+:is(#vault,#raid) .weapon-limit .limit-needs .missing{color:#ffb89c;border-color:#cd836c}
+.limit-needs button > :first-child{width:24px;height:24px}
+:is(#vault,#raid) .weapon-limit .limit-actions button{
+  min-width:105px;flex:1;min-height:48px;display:grid;align-content:center;justify-items:center;
+  padding:5px 7px;border:1px solid #e7bb82;background:linear-gradient(#fff3be,#ffc963);
+  color:#482524;box-shadow:0 3px #9a5836;border-radius:12px;font-size:16px;text-shadow:none
+}
+:is(#vault,#raid) .weapon-limit .limit-actions button small{font-size:13px;color:inherit}
+:is(#vault,#raid) .weapon-limit .limit-actions button.limit-merge:not(:disabled){background:linear-gradient(#affde6,#5bdcbe);border-color:#b6fff1;box-shadow:0 3px #278b86}
+:is(#vault,#raid) .weapon-limit .limit-actions button:disabled{background:#564864;color:#d5c5da;border-color:#877894;box-shadow:none}

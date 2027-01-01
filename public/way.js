@@ -64,7 +64,7 @@ window.Way = (() => {
     { key: 'staff', name: '직원 사무소', bg: 'staff', art: () => Paint.friend(2), gives: '수확과 제빵을 맡길 직원 고용', needs: [level(2)], used: () => V.staff.some(Boolean) || !!Orchard.data().hired },
     { key: 'album', name: '마을 장식 공방', bg: 'friends', art: () => Paint.prop(0), gives: '수확과 납품을 늘리는 마을 장식', needs: [orders(2)], used: () => S.album.decor.some(Boolean) || S.album.deposits.some((d) => Object.keys(d).length) },
     { key: 'tales', name: '세계수', bg: 'trail', art: () => html($('#to-tales .tales-art').innerHTML), gives: '출석 도장과 특별 손님 도감', needs: [level(3)], used: () => S.tales.stamps > 0 || S.tales.leaves > 0 || S.tales.cycles > 0 },
-    { key: 'cafe', name: '도토리 카페', bg: 'friends', art: () => Paint.shop(3), gives: '도토리 음료와 단골손님', needs: [orders(4)], used: () => S.cafe.served > 0 },
+    { key: 'cafe', name: '도토리 주방', bg: 'friends', art: () => Paint.shop(3), gives: '요리와 영구 전투 보너스', needs: [orders(4)], used: () => S.cafe.served > 0 },
     { key: 'port', name: '별빛 항구', bg: 'port', art: () => Paint.portIcon(4), gives: '섬 항해와 동물 친구', needs: [level(4), orders(5)], used: () => sum(S.harbor.trips) > 0 || S.harbor.voyages.some(Boolean) || S.harbor.games > 0 },
     { key: 'crystal', name: '수정골', bg: 'cave', art: () => Realm.pic('gate'), gives: '수정 동굴 던전, 반짝 광산', needs: [level(5), trips(1)], used: () => S.realm.best > 0 },
     { key: 'ember', name: '용바위 마을', bg: 'raid', art: () => beast(4), gives: '보스 토벌, 보스 원정, 대장간', needs: [floor(4)], used: () => Object.keys(S.raid.items).length > 0 || S.raid.progress.some((p) => p.trips) },

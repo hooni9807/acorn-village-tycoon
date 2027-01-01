@@ -2102,3 +2102,12 @@ body:has(> #turn-call.waiting) #tip {
 .la-hero.la-counter .la-arm {opacity:1}
 .la-hero.la-counter .la-shield {filter:drop-shadow(0 0 6px var(--form-light))}
 .la-hero.la-counter .set-aura {filter:drop-shadow(0 0 4px var(--form-light))}
+
+/* 기술 목록이 길어져도 전투 무대가 사라지지 않게 명령 영역 안에서 스크롤한다. */
+@media (min-height:560px), (max-aspect-ratio:6/5) {
+  #lair .la-field{min-height:34%;flex:1 1 auto}
+  #lair .la-deck{max-height:64%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;grid-auto-rows:max-content}
+  #lair .la-deck.acting{max-height:43%}
+  #lair .la-deck.acting .la-command:empty{display:none}
+  #lair .la-turns{margin-top:0}
+}

@@ -15,6 +15,8 @@ window.Lair = (() => {
     const firstWin = !D.world[rank-1]
     return { gold: rank*25000*(firstWin ? 2 : 1), shards: rank+3, stones: rank*3, first:firstWin }
   }
+  const misses=D.mythMiss ??= {}
+  const mythChance=r=>(misses[r.key]||0)>=4?100:30
   function worldLoot(st, won) {
     const got = { id:st.id }
     if (won) {
@@ -24,15 +26,40 @@ window.Lair = (() => {
       S.raid.shards += got.shards
       const stock = (S.raid.materials ??= {})
       stock.stone = (stock.stone || 0) + got.stones
+      const r=Raid.mythDrops[st.boss-worldStart]
+      const special=Math.random()*100<mythChance(r)
+      misses[r.key]=special?0:(misses[r.key]||0)+1
+      got.mythLoot=r.sets.map(c=>[c.keys[3],1])
+      if(special)got.mythLoot.push([r.key,1])
+      for(const [k,n] of got.mythLoot)stock[k]=(stock[k]||0)+n
     }
     D.paid = [...D.paid, got].slice(-24)
     save()
     render()
   }
-  function openWorld() {
+  function openWorld(index) {
+    if(Number.isInteger(index)&&Raid.mythDrops[index])worldPick=worldStart+index
     if (panel.open) return
     if (!link && D.run?.stage === 'over') D.run = null
     show(worldPick, 'world')
+  }
+  function mythReward(root,index){
+    const r=Raid.mythDrops[index]
+    const card=el(root,'section','myth-forge')
+    card.style.setProperty('--jewel',r.color)
+    const head=el(card,'div','myth-heading')
+    head.append(Raid.relicArt(r))
+    const lines=el(head,'div')
+    el(lines,'small','','신화 전용 소재 · 보유 '+Raid.stock(S,r.key)+'개')
+    el(lines,'strong','',r.name+' · '+mythChance(r)+'%')
+    el(card,'p','','기본 30% · 4회 연속 미획득 시 다음 승리 확정 ('+(misses[r.key]||0)+'/4)')
+    el(card,'p','','승리 시 100% · '+r.sets.map(c=>Armory.itemName(c.keys[3])+' 1개').join(' + '))
+    const actions=el(card,'div','myth-links')
+    for(const c of r.sets)button(actions,'',c.set+' 신화 제작',()=>{
+      panel.close()
+      Armory.ascend(c.ids[0])
+      requestAnimationFrame(()=>document.querySelector('#vault .myth-forge')?.scrollIntoView({block:'center'}))
+    })
   }
   function worldLobby() {
     const index = boss-worldStart, page = Math.floor(index/2), b = bosses[boss]
@@ -74,12 +101,14 @@ window.Lair = (() => {
       el(info,'strong','',b.sign.name+'  ·  '+b.rage.name)
       el(info,'p','',b.tip)
       el(info,'small','','체력 절반 아래에서 광역기 추가 · 24턴부터 폭주')
+      motionButton(info)
       const loot = el(root,'div','wb-prize')
       for (const [k,name,n] of [['coin','골드',gift.gold],['stone','강화석',gift.stones],['shard','보호석',gift.shards]]) {
         const item = el(loot,'span')
         item.append(GearArt.good(k),name+' '+comma(n))
       }
       if (warning) el(root,'p','la-warn',warning).role='status'
+      mythReward(root,index)
       const acts = el(root,'div','wb-actions')
       if (armed()) button(acts,'wb-start',link?'함께 도전':'혼자 도전',start,!sending)
       if (!link) button(acts,'','원정대 모집',()=>{
@@ -117,7 +146,24 @@ window.Lair = (() => {
     if (panel.open) paint()
     else if (link) receive()
   })
-  const still = () => Paint.still.matches
+  let motion
+  try { motion=localStorage.getItem('acorn.world.motion') } catch {}
+  const still = () => ((state()?.boss ?? boss)>=worldStart && motion!=null)
+    ? motion==='off' : Paint.still.matches
+  function motionButton(root){
+    const b=button(root,'la-motion','',()=>{
+      motion=still()?'on':'off'
+      try { localStorage.setItem('acorn.world.motion',motion) } catch {}
+      if(playing && still())rush=true
+      if(!still() && state()?.stage==='fight')window.WorldFX?.prepare(state().boss-worldStart)
+      label()
+    })
+    function label(){
+      b.textContent=still()?'▶ 연출 켜기':'연출 켜짐'
+      b.ariaPressed=String(!still())
+    }
+    label()
+  }
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
     e.className = cls
@@ -154,6 +200,9 @@ window.Lair = (() => {
       s = Raid.stats(R)
     return {
       uid: link?.uid || 'me', ...Actors.profile(), outfit: Outfit.snapshot(R), glints: GearLight.snapshot(R), level: window.Status.level(), honor: window.Awards.equipped(),
+      limit:Raid.limitLevel(R.items[R.weapon]),
+      critMeal:Kitchen.boost('crit'),critPower:Kitchen.boost('critPower'),
+      specialWard:Kitchen.boost('special'),evade:Kitchen.boost('evade'),
       ascended: R.items[R.weapon]?.grade===3, gear: R.weapon < 0 ? 199 : R.weapon, kind: g.kind, type: g.element, sub: g.second, perk: gear[R.armor]?.perk || '', atk: Math.max(10, s.attack), def: s.defense, max: s.max, ward: s.ward,
     }
   }
@@ -599,6 +648,7 @@ window.Lair = (() => {
           s.append(art)
           el(s, 'b', '', text)
         }
+        for(const [key,n] of got.mythLoot || [])add(Armory.itemArt(key),Armory.itemName(key)+' +'+n)
         if (got.stones) add(GearArt.good('stone'), '강화석 +' + got.stones)
         if (got.n) add(GearArt.part(got.part), Raid.parts[got.part].name + ' +' + got.n)
         if (got.gold) add(Paint.item(0), '+' + won2(got.gold))
@@ -631,6 +681,7 @@ window.Lair = (() => {
         el(li, 'em', '', comma(p.dealt || 0))
         if (p.weak) el(li, 'small', '', '약점 ' + p.weak + '번')
       }
+      if(won && st.boss>=worldStart)mythReward(info,st.boss-worldStart)
       const acts = el(info, 'div', 'la-acts')
       if (st.solo) {
         const i = st.boss - first
@@ -760,7 +811,7 @@ window.Lair = (() => {
     const foe = (ui.foe = el(ui.cam, 'div', 'la-foe'))
     el(foe, 'i', 'la-wrath')
     if (!still()) {
-      if (st.boss >= worldStart) WorldFX.prepare(st.boss-worldStart)
+      if (st.boss >= worldStart) window.WorldFX?.prepare(st.boss-worldStart)
       else ExpeditionFX.prepare(st.boss)
     }
     ui.beast = BossArt.sprite(st.boss)
@@ -808,6 +859,7 @@ window.Lair = (() => {
     ui.foeState = el(box, 'div', 'la-ails')
     const tools = el(field, 'div', 'la-tools')
     ui.quit = button(tools, 'la-exit', link ? '접기' : '쉬기', () => (link ? panel.close() : breather()))
+    if(st.boss>=worldStart)motionButton(tools)
     ui.skip = button(tools, 'la-skip', '건너뛰기', () => (rush = true))
     ui.skip.hidden = true
     // 팀 상태와 명령
@@ -1361,7 +1413,11 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         continue
       }
       if (b.k === 'world') {
-        WorldFX.draw(c,b)
+        try { WorldFX.draw(c,b) } catch(err) {
+          b.life=0
+          console.warn('월드 보스 효과',err)
+          for(const target of b.targets) ring(target.x,target.y,74,BossArt.aura[ui.boss])
+        }
         continue
       }
       if (b.k === 'expedition') {
@@ -1818,6 +1874,11 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         at = heroAt(k),
         c = unit(),
         held = u.guard
+      if(e.evaded?.includes(k)){
+        move(u.body,[{transform:'none'},{transform:'translate(-25px,-11px) rotate(-12deg)'},{transform:'none'}],310)
+        label(at,'회피!','#caffec',25)
+        continue
+      }
       const ward = WardFX.play(u,at,held?'block':'hit',c,move,add)
       if (held) {
         if (!ward) add('dome', at.x, at.y, { size: 58 * c, life: 460 })
@@ -1861,7 +1922,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       return rest(900)
     }
     const act = [...b.acts, b.sign].find((a) => a?.name === e.name) || b.rage
-    if ((st.boss < first || st.boss >= worldStart) && targets.length && !rush) {
+    if ((st.boss < first || (st.boss >= worldStart && window.WorldFX)) && targets.length && !rush) {
       const world = st.boss >= worldStart
       const id = world ? st.boss-worldStart : st.boss
       const skill = world && e.name === '별의 쇄도' ? 2 : [...b.acts,b.sign,b.rage].indexOf(act)
@@ -1974,6 +2035,9 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     if(e.t==='counter'){
       const [ultimate,stars,complete]=e.form
       transformHero(u,{ultimate,stars,complete:!!complete})
+      const skip=()=>rush||!panel.open||!u.h.isConnected
+      await SetCinema.counter({field:ui.field,e,p:st.team[e.who],name,move,rest,clang,skip})
+      if(skip())return
       const to=foeAt()
       speak(name+' · '+stars+'성 반격! '+e.name,'good')
       label(at,e.name,StarArt.palette(stars)[1],22)
@@ -2068,56 +2132,68 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     // 사람이 많을수록 한 장면을 조금 빠르게 넘긴다.
     pace = Math.min(1.8, 1 + Math.max(0, log.length - 4) * 0.09)
     const mine = ui
-    if (intro || ui.shown == null) {
-      sync(intro ? st : { ...st, hp: ui.shown ?? st.hp })
-      // 등장 장면을 보는 사이 친구가 먼저 때렸다면 처음 체력부터 보여 준다.
-      if (intro && log.length) {
-        setFoe(st.max, st)
-        for (const k in st.team) setHero(k, st.team[k].max)
-      }
-    }
-    ui.command.replaceChildren()
-    ui.deck.classList.toggle('acting', !rush)
-    ui.skip.hidden = rush
     try {
-      if (intro) {
-        if (!rush) await entrance(st)
+      if (intro || ui.shown == null) {
+        sync(intro ? st : { ...st, hp: ui.shown ?? st.hp })
+        // 등장 장면을 보는 사이 친구가 먼저 때렸다면 처음 체력부터 보여 준다.
+        if (intro && log.length) {
+          setFoe(st.max, st)
+          for (const k in st.team) setHero(k, st.team[k].max)
+        }
+      }
+      ui.command.replaceChildren()
+      ui.deck.classList.toggle('acting', !rush)
+      ui.skip.hidden = rush
+      if (intro && !rush) {
+        try { await entrance(st) } catch(err) { console.warn("보스 등장 연출",err) }
       }
       if (!rush)
         for (const e of log) {
           if (rush || !panel.open) break
-          // 누가 움직일 차례인지 먼저 보여 준다. 방금 고른 사람은 이미 알고 있다.
-          if (ui.turns && acts.includes(e.t)) {
-            if (ui.now !== e.who) {
-              turnTo(e.who)
-              announce(e.who, { ...st, stage: 'over' })
-              await rest(e.who === 'b' ? 760 : 460)
+          try {
+            // 누가 움직일 차례인지 먼저 보여 준다. 방금 고른 사람은 이미 알고 있다.
+            if (ui.turns && acts.includes(e.t)) {
+              if (ui.now !== e.who) {
+                turnTo(e.who)
+                announce(e.who, { ...st, stage: 'over' })
+                await rest(e.who === 'b' ? 760 : 460)
+              }
+              if (e.who !== 'b') {
+                ui.heroes[e.who].guard = false
+                ui.heroes[e.who].h.classList.remove('guarding')
+              }
             }
-            if (e.who !== 'b') {
-              ui.heroes[e.who].guard = false
-              ui.heroes[e.who].h.classList.remove('guarding')
+            const calm = ui.shown / st.max >= 0.34
+            const player=e.who!=='b' && acts.includes(e.t) && ui.heroes[e.who]
+            if(player) {
+              const [ultimate,stars,complete]=e.form || []
+              transformHero(player,stars ? {ultimate,stars,complete:!!complete} : null)
+            }
+            // 공격 직후 쓰러지거나 변신이 끝났을 때도 피격 순간의 세트로 재생한다.
+            if(e.who==='b' && e.t==='move'){
+              for(const [k,,,snapshot] of e.hurt || []){
+                if(!snapshot)continue
+                const [ultimate,stars,complete,guard]=snapshot
+                const target=ui.heroes[k]
+                transformHero(target,{ultimate,stars,complete:!!complete})
+                target.guard=!!guard
+                target.h.classList.toggle('guarding',!!guard)
+              }
+            }
+            await scene(e, st)
+            for(const [k,,hp] of e.hurt || [])if(hp<=0)transformHero(ui.heroes[k],null)
+            if (calm && ui.shown > 0 && ui.shown / st.max < 0.34) await wrath(st)
+          } catch(err) {
+            if(ui!==mine || !panel.open)break
+            console.warn('전투 장면 대체 재생',st.boss,e.t,err)
+            if(!rush){
+              const enemy=e.who==='b'
+              const node=enemy ? ui.beast : ui.heroes[e.who]?.h
+              node?.animate?.([{transform:'none'},{transform:'translateX('+(enemy?-28:28)+'px) scale(1.1)'},{transform:'none'}],460)
+              ui.words.textContent=e.name || (enemy?'보스 공격':'전투 중')
+              await rest(480)
             }
           }
-          const calm = ui.shown / st.max >= 0.34
-          const player=e.who!=='b' && acts.includes(e.t) && ui.heroes[e.who]
-          if(player) {
-            const [ultimate,stars,complete]=e.form || []
-            transformHero(player,stars ? {ultimate,stars,complete:!!complete} : null)
-          }
-          // 공격 직후 쓰러지거나 변신이 끝났을 때도 피격 순간의 세트로 재생한다.
-          if(e.who==='b' && e.t==='move'){
-            for(const [k,,,snapshot] of e.hurt || []){
-              if(!snapshot)continue
-              const [ultimate,stars,complete,guard]=snapshot
-              const target=ui.heroes[k]
-              transformHero(target,{ultimate,stars,complete:!!complete})
-              target.guard=!!guard
-              target.h.classList.toggle('guarding',!!guard)
-            }
-          }
-          await scene(e, st)
-          for(const [k,,hp] of e.hurt || [])if(hp<=0)transformHero(ui.heroes[k],null)
-          if (calm && ui.shown > 0 && ui.shown / st.max < 0.34) await wrath(st)
           await rest(110)
         }
       if (!rush && st.stage === 'over' && panel.open) {

@@ -52,3 +52,28 @@
   clip-path:polygon(0 50%,32% 30%,70% 0,100% 50%,55% 75%,30% 100%);
   opacity:0;mix-blend-mode:screen
 }
+
+.set-cinema.riposte-scene {
+  background:radial-gradient(ellipse at 29% 48%,var(--flare),var(--scene) 47%,#110d26);
+  box-shadow:none
+}
+.riposte-scene .cinema-world{opacity:.6;left:-19%;top:0}
+.riposte-scene::after{background:linear-gradient(102deg,transparent 31%,#100a22bb 65%,#0d0921cc)}
+.riposte-scene .riposte-hero {
+  position:absolute;z-index:2;left:calc(22% - min(16cqw,22cqh));top:calc(51% - min(16cqw,22cqh));
+  width:min(32cqw,44cqh);aspect-ratio:1;filter:drop-shadow(0 2px 4px #120e27aa)
+}
+.riposte-scene .riposte-hero .actor{width:100%;height:100%;display:block}
+.riposte-scene .riposte-sigil{
+  position:absolute;z-index:3;width:min(41cqw,55cqh);height:auto;overflow:visible;
+  left:calc(39% - min(20.5cqw,27.5cqh));top:calc(50% - min(20.5cqw,27.5cqh))
+}
+.riposte-shards,.riposte-dial,.riposte-bolt {transform-origin:0 0}
+.riposte-copy{
+  position:absolute;z-index:4;inset:22% 2% 25% 45%;
+  display:grid;align-content:center;gap:4px;justify-items:center;line-height:1.12;
+  text-shadow:0 2px 3px #190c24;color:var(--glint)
+}
+.riposte-copy small {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,min(3.6cqw,6cqh),20px)}
+.riposte-copy b{font-size:clamp(18px,min(6.5cqw,10cqh),46px);font-weight:400;white-space:nowrap;color:white;text-shadow:0 3px #25132c,0 0 14px var(--flare)}
+.riposte-copy span{font-size:clamp(10px,min(3cqw,5cqh),18px);color:#ffdc81}

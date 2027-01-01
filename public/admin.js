@@ -507,6 +507,8 @@ window.Admin = (() => {
     const close = el(hero, 'button', 'grove-close', '닫기')
     close.onclick = () => panel.close()
     const body = el(panel, 'div', 'sheet')
+    AdminWorkshop.mount(body)
+    el(body,'h3','admin-title','유저 관리 · 선택한 계정')
     if (!players) {
       el(body, 'p', 'sheet-note', message || '숲지기 목록을 불러오고 있어요')
       return
@@ -579,7 +581,7 @@ window.Admin = (() => {
       view.save.onclick = save
     }
     refresh()
-    view.list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+    if(!body.querySelector('.gm-desk[open]'))view.list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
   }
   function receive(next) {
     const first = !players

@@ -286,6 +286,11 @@ export function card(p) {
     type: strong[p.type] ? p.type : 'leaf',
     sub: strong[p.sub] ? p.sub : 'rock',
     perk: perks[p.perk] ? p.perk : '',
+    limit:clamp(p.limit,0,10),
+    critMeal:clamp(p.critMeal*2,0,15)/2,
+    critPower:clamp(p.critPower,0,30),
+    specialWard:clamp(p.specialWard,0,20),
+    evade:clamp(p.evade,0,5),
     atk: clamp(p.atk, 1, 99999),
     def: clamp(p.def, 0, 99999),
     max: clamp(p.max, 1, 99999),
@@ -524,12 +529,12 @@ function arena(st) {
     }
     if (dice(st) * 100 >= mv.acc) return void (e.miss = 1)
     const eff = match(mv.type, b.type)
-    const crit = st.mark > 0 || dice(st) < (fx === 'first' ? 0.3 : 0.08)
-    let n = ((p.atk * mv.pow) / 50) * eff * (1 + 0.25 * (p.up || 0)) * (crit ? 1.5 : 1) * (0.92 + dice(st) * 0.16)
+    const crit = st.mark > 0 || dice(st) < (fx === 'first' ? 0.3 : 0.08) + (p.critMeal||0)/100
+    let n = ((p.atk * mv.pow) / 50) * eff * (1 + 0.25 * (p.up || 0)) * (crit ? 1.5+(p.critPower||0)/100 : 1) * (0.92 + dice(st) * 0.16)
     if (p.burn && mv.kind === 'phys') n *= 0.7
     if (st.soft) n *= 1.25
     if (p.perk === 'bless' && pick.m === 1) n *= 1.3
-    const real = wound(Math.max(1, n), mv.ceiling)
+    const real = wound(Math.max(1, n), (mv.ceiling||1)*(1+(p.limit||0)/100))
     p.dealt = (p.dealt || 0) + real
     Object.assign(e, { dmg: real, left: st.hp })
     if (eff !== 1) e.eff = eff
@@ -550,7 +555,7 @@ function arena(st) {
     const scale=(1.2+.23*f.stars)*(f.complete?1.15:1)
     const eff=match(type,b.type)
     const raw=p.atk*scale*eff*(p.guard===1?1.15:p.guard<.75 ? .7 : 1)
-    const cap=Math.round(st.cap*(.65+.15*f.stars)*(f.complete?1.15:1))
+    const cap=Math.round(st.cap*(.65+.15*f.stars)*(f.complete?1.15:1)*(1+(p.limit||0)/100))
     const dmg=Math.min(st.hp,cap,Math.max(1,Math.round(raw)))
     st.hp-=dmg
     p.dealt=(p.dealt||0)+dmg
@@ -576,6 +581,10 @@ function arena(st) {
     let gained = 0
     e.hurt = targets.map((k) => {
       const p = team[k]
+      if(!p.guard && p.evade && dice(st)<p.evade/100){
+        ;(e.evaded ??= []).push(k)
+        return [k,0,p.hp]
+      }
       let n = (st.power * a.pow) / 50 * match(a.type, p.type) ** 0.5 * (0.92 + dice(st) * 0.16)
       if (a.to === 'all' && st.size > 2) n *= 0.85
       const form=p.form
@@ -583,6 +592,7 @@ function arena(st) {
       const defense=p.def*(1+(ward?.defense || 0)/100)
       n = Math.max(n * 0.25, n - defense * 0.9)
       if (ward) n *= 1-ward.resist/100
+      if (['rage','sign','meteor'].includes(step.i)) n *= 1-(p.specialWard||0)/100
       if (st.burn && a.kind === 'phys') n *= 0.8
       n *= (1 - (p.guard || 0)) * (st.shield ? 0.65 - .015*(st.shieldStars || 0) : 1) * (p.perk === 'veil' ? 0.8 : 1) * (1 - (p.ward || 0) / 100)
       n = p.guard === 1 ? 0 : Math.max(1, Math.round(n))
@@ -603,7 +613,7 @@ function arena(st) {
     if (['burn', 'para', 'sleep', 'conf', 'bomb', 'venom'].includes(a.fx))
       e.ail = targets.filter((k) => {
         const p = team[k]
-        if (p.hp <= 0 || p.guard || p[a.fx] || (a.fx !== 'bomb' && dice(st) > (a.to === 'all' ? 0.35 : alone(st) ? 0.45 : 0.75))) return false
+        if (p.hp <= 0 || p.guard || e.evaded?.includes(k) || p[a.fx] || (a.fx !== 'bomb' && dice(st) > (a.to === 'all' ? 0.35 : alone(st) ? 0.45 : 0.75))) return false
         p[a.fx] = { burn: 3, para: 3, sleep: 1 + Math.floor(dice(st) * 2), conf: 3, bomb: 2, venom: 3 }[a.fx]
         return true
       })

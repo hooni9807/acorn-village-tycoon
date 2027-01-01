@@ -7,7 +7,7 @@ window.Armory = (() => {
   const D = (S.armory ??= { found: {}, seen: [] })
   R.materials ??= {}
   R.wear ??= {}
-  const ranks = ['기본', '일반', '고급', '희귀', '영웅', '전설', '희귀', '전설', '레전드', '초월']
+  const ranks = ['기본', '일반', '고급', '희귀', '영웅', '전설', '희귀', '전설', '레전드', '초월', '신화']
   const comma = (n) => n.toLocaleString('ko-KR')
   const el = (parent, tag, cls = '', text) => {
     const e = document.createElement(tag)
@@ -25,13 +25,16 @@ window.Armory = (() => {
   }
   const owned = () => Object.keys(R.items).map(Number).filter((i) => gear[i])
   const crafted = () => owned().filter((i) => gear[i].crafted)
-  const rank = (i) => R.items[i]?.grade ? 5+Raid.gradeOrder.indexOf(R.items[i].grade) : gear[i].rank ?? (gear[i].special ? 3 : gear[i].price > 1000 ? 2 : 1)
+  const rank = (i) => R.items[i]?.myth ? 10 : R.items[i]?.grade ? 5+Raid.gradeOrder.indexOf(R.items[i].grade) : gear[i].rank ?? (gear[i].special ? 3 : gear[i].price > 1000 ? 2 : 1)
   const worn = (i) => Raid.worn(R, gear[i].slot) === i
-  const name = (i) => (Raid.stars(R.items[i])?'★'+Raid.stars(R.items[i])+' ':'')+gear[i].name + (R.items[i]?.level ? ' +' + R.items[i].level : '')
+  const name = (i) => (R.items[i]?.myth?'신화 ':'')+(Raid.stars(R.items[i])?'★'+Raid.stars(R.items[i])+' ':'')+gear[i].name + (R.items[i]?.level ? ' +' + R.items[i].level : '')
   // 재료 이름과 그림은 숲 재료, 토벌 소재, 놀이 재료를 한곳에서 찾는다.
   const quality = k => Number(String(k).split('_')[1]) || 0
-  const itemName = (k) => quality(k) && parts[k.split('_')[0]] ? Raid.grades[quality(k)]+' '+parts[k.split('_')[0]].name : parts[k]?.name || Raid.materials[k]?.name || Raid.goods[k]?.name || trailItems[k]
+  const itemName = (k) => window.Kitchen?.extras[k]?.[0] || Raid.mythDrops.find(r=>r.key===k)?.name || (quality(k) && parts[k.split('_')[0]] ? Raid.grades[quality(k)]+' '+parts[k.split('_')[0]].name : parts[k]?.name || Raid.materials[k]?.name || Raid.goods[k]?.name || trailItems[k])
   function itemArt(k) {
+    if(window.Kitchen?.extras[k])return Kitchen.plate(Kitchen.recipes[k==='wildcap'?6:7])
+    const relic=Raid.mythDrops.find(r=>r.key===k)
+    if(relic)return Raid.relicArt(relic)
     if (quality(k) && parts[k.split('_')[0]]) {
       const art = GearArt.part(k.split('_')[0])
       art.classList.add('grade-'+quality(k))
@@ -51,7 +54,7 @@ window.Armory = (() => {
   count()
 
   // ── 재료 얻기 ───────────────────────────
-  const duties = { harvest: 'farm', fish: 'pond', gather: 'forest', mine: 'mine', crop: 'garden', ranch: 'garden', drink: 'cafe' }
+  const duties = { harvest: 'farm', fish: 'pond', gather: 'forest', mine: 'mine', crop: 'garden', ranch: 'garden', meal: 'cafe' }
   const toast = document.createElement('div')
   toast.id = 'loot-toast'
   toast.role = 'status'
@@ -60,6 +63,7 @@ window.Armory = (() => {
   let hiding
   function announce(list) {
     // 열린 창 위에도 보이도록 맨 위층에 띄운다.
+    if (!toast.showPopover)return
     if (toast.matches(':popover-open')) toast.hidePopover()
     toast.replaceChildren()
     for (const [k, n] of list) {
@@ -76,7 +80,9 @@ window.Armory = (() => {
     if (list.length) announce(list)
   }
   function find(key, times = 1) {
+    const food=window.Kitchen?.gather(key,times)
     const loot = Raid.harvest(S,key,times)
+    if(food)loot.push(food)
     if (loot.length) gain(loot)
     return loot[0]?.[1] || 0
   }
@@ -141,8 +147,8 @@ window.Armory = (() => {
       commit(gear[i].name + ' 벗어 두었어요', i)
     } else if (Raid.equip(R, i)) commit(gear[i].name + ' 착용!', i)
   }
-  function make(i, free) {
-    if (!(free ? Raid.give(R, i) : Raid.acquire(S, i, 'craft'))) return
+  function make(i) {
+    if (!(Raid.acquire(S, i, 'craft'))) return
     commit(gear[i].name + (worn(i) ? ' 완성! 바로 착용했어요' : ' 완성! 창고에 넣었어요'), i)
     const target = panel.querySelector('[data-made="' + i + '"] .equipment')
     if (target) Paint.reward(target, '완성')
@@ -241,6 +247,72 @@ window.Armory = (() => {
       }
     }
   }
+  // 초월 성급 합성용 수량과 돌파용 예비 무기는 서로 차감하지 않는다.
+  function limitPanel(parent,i,done=commit){
+    const p=Raid.duplicatePlan(S,i)
+    if(!p)return
+    const item=R.items[i],n=p.level, grade=item.myth?'신화':Raid.grades[p.grade]
+    const box=el(parent,'section','weapon-limit q'+p.grade)
+    const head=el(box,'div','limit-head')
+    head.append(Raid.gearArt(i))
+    const text=el(head,'div')
+    el(text,'small','',grade+' · 무기 한계돌파')
+    el(text,'b','',gear[i].name)
+    el(head,'strong','',n===10?'MAX':n+' / 10')
+    const rail=el(box,'div','limit-rail')
+    rail.ariaLabel='한계돌파 '+n+'단계'
+    for(let j=1;j<=10;j++){
+      const stone=el(rail,'i',j<=n?'lit':j<=n+p.copies?'ready':'',j%5?'':j)
+      stone.title=j+'단계 · 공격 +'+Raid.limitBonus(j)+'% · 추가 +'+(j*2)
+    }
+    const stats=el(box,'div','limit-stats')
+    const stat=j=>Raid.attr(i,item.level,{...item,breakLevel:j})
+    el(stats,'span','','무기 공격 '+comma(stat(n))+(n<10?' → '+comma(stat(n+1)):''))
+    el(stats,'b','',n===10?'최대 돌파':(n+1)+'단계 +'+Raid.limitBonus(n+1)+'% · +'+2*(n+1))
+    if(n===10)return
+    el(box,'p','','같은 무기·등급 1점으로 확정 돌파 · 단계마다 보스 피해 상한 +1% · 5·10단계 공격 추가 +5%')
+    if(p.grade===5)el(box,'p','','신화 예비 무기에는 보스 전용 소재가 1개 필요해요.')
+    else if(p.grade===3)el(box,'p','','초월 성급 합성과 별도예요. 별 수와 관계없이 초월 1점으로 돌파해요.')
+    else if(Raid.source(i))el(box,'p','','승급 시 남은 예비 무기는 먼저 합성하고 돌파 단계를 이어받아요.')
+    if(p.room){
+      const needs=el(box,'div','limit-needs')
+      for(const [key,count] of Object.entries(p.needs)){
+        const have=Raid.stock(S,key)
+        const chip=button(needs,have>=count?'enough':'missing',null,()=>{
+          const relic=Raid.mythDrops.find(r=>r.key===key)
+          if(relic){panel.close();window.Lair.openWorld(relic.id);return}
+          window.Finder.fetch(key,{title:gear[i].name+' 돌파',verb:'제작하러',want:{[key]:Math.max(have+1,count)},back:['limit',i]})
+        })
+        chip.append(itemArt(key))
+        el(chip,'span','',itemName(key)+' '+comma(have)+'/'+count)
+      }
+    }
+    const actions=el(box,'div','limit-actions')
+    const create=()=>{
+      if(Raid.duplicate(S,i))done(gear[i].name+' 예비 무기 제작 완료',i)
+    }
+    const merge=count=>{
+      if(!Raid.mergeWeapon(R,i,count))return
+      const area=parent.closest('dialog')
+      done(gear[i].name+' · 한계돌파 '+(n+count)+'단계!',i)
+      const art=area?.querySelector('.limit-head .equipment')
+      if(art)Paint.reward(art,'돌파 +'+count)
+    }
+    if(p.room){
+      const craft=button(actions,'limit-create',null,()=>create(),p.ready)
+      craft.dataset.limitWeapon=i
+      el(craft,'b','','예비 무기 제작')
+      el(craft,'small','',comma(p.fee)+'골드')
+    }
+    button(actions,'limit-merge','합성 · 보유 '+p.copies+'점',()=>merge(1),p.copies>0)
+    if(p.copies>1)button(actions,'limit-merge','모두 합성',()=>merge(p.copies))
+  }
+  function limitHome(i){
+    if(!R.items[i])return show('bag')
+    pick=i
+    filter='weapon'
+    show('bag')
+  }
   function detail(body, i) {
     const g = gear[i]
     const box = el(body, 'section', 'ar-detail ar-rank-' + rank(i))
@@ -288,6 +360,7 @@ window.Armory = (() => {
     }
     if (!list.includes(pick)) pick = list.find(worn) ?? list[0]
     detail(body, pick)
+    if(gear[pick].weapon)limitPanel(body,pick)
     const shelf = el(body, 'div', 'ar-shelf')
     for (const i of list) {
       const b = tile(shelf, i, () => {
@@ -363,7 +436,6 @@ window.Armory = (() => {
     el(recipes,'b','','제작 장비')
     const available = c.ids.filter(ready).length
     el(recipes,'small','',available?'제작 가능 '+available+'개':'보유 '+c.ids.filter(i=>R.items[i]).length+' / '+c.ids.length)
-    const free = window.Admin?.on?.()
     for (const i of c.ids) {
       const g = gear[i],
         have = !!R.items[i]
@@ -383,6 +455,7 @@ window.Armory = (() => {
         window.Finder.chips(need, job(i))
       const acts = el(card, 'div', 'ar-acts')
       if(c.part)button(acts,'','등급 제작',()=>openAsc(i))
+      if(have && g.weapon)button(acts,'','중복 제작 · 돌파',()=>{pick=i;filter='weapon';page='bag';paint()})
       if (have) button(acts, worn(i) ? '' : 'green', worn(i) ? '착용 중' : '착용', () => wear(i), !worn(i))
       else {
         const fee = Raid.craftCost(i)
@@ -392,7 +465,6 @@ window.Armory = (() => {
         const first = short.find((k) => !window.Finder.best(k).shut?.()) || short[0]
         if (first) button(acts, 'green ar-seek', '재료 얻으러', () => window.Finder.fetch(first, job(i))).ariaLabel = g.name + ' 재료 얻으러 가기'
         else if (S.gold < fee) button(acts, 'green ar-seek', '골드 벌러', () => window.Finder.ask('coin', { ...job(i), want: { coin: fee } }))
-        if (free) button(acts, 'ar-free', '운영자 바로 제작', () => make(i, true))
       }
     }
   }
@@ -422,41 +494,6 @@ window.Armory = (() => {
     const plan=Raid.plan(S,i,j)
     window.Finder.fetch(plan.key,{title:Raid.grades[j]+' '+gear[i].name,verb:'제작하러',
       want:{[plan.key]:Math.max(plan.amount,Raid.stock(S,plan.key)+1)},back:['asc',i,j]})
-  }
-  function instant(parent,c,i){
-    if(!window.Admin?.on?.())return
-    const section=el(parent,'section','artisan-admin')
-    el(section,'b','','운영자 즉시 제작')
-    el(section,'small','','재료 · 골드 차감 없음 / 강화 단계 유지')
-    const actions=el(section,'div','artisan-actions')
-    for(const j of Raid.gradeOrder.slice(1)){
-      const plan=Raid.plan(S,i,j)
-      button(actions,'q'+j,Raid.grades[j],()=>{
-        if(!window.Admin?.on?.() || !Raid.shape(S,i,j,1,true))return
-        tier=j
-        commit(gear[i].name+' · '+Raid.title(R.items[i])+' 제작 완료',i)
-      },!!plan.room)
-    }
-    const complete=(ids,label)=>{
-      if(!window.Admin?.on?.())return
-      let changed=0
-      for(const id of ids){
-        const n=Raid.plan(S,id,3).room
-        if(n>0 && Raid.shape(S,id,3,n,true)) changed++
-      }
-      tier=3
-      commit(label+' · '+changed+'종 초월 10성 완성',i)
-    }
-    const batch=el(section,'div','asc-buttons')
-    button(batch,'','선택 장비 10성',()=>complete([i],gear[i].name),Raid.plan(S,i,3).room>0)
-    button(batch,'','세트 전체 10성',()=>complete(c.ids,c.set),c.ids.some(id=>Raid.plan(S,id,3).room>0))
-    button(section,'','12세트 장비 36종 모두 초월 10성 제작',()=>complete(Raid.modes.flatMap(m=>m.ids),'전체 세트'),
-      Raid.modes.some(m=>m.ids.some(id=>Raid.plan(S,id,3).room>0)))
-    button(section,'','12개 모드 특별 아이템 일괄 제작',()=>{
-      if(!window.Admin?.on?.())return
-      const made=Raid.modes.filter(mode=>Raid.seal(S,mode,true))
-      if(made.length)commit('특별 아이템 '+made.length+'종 완성 · 획득량 2배')
-    },Raid.modes.some(mode=>!R.seals?.[mode.key]))
   }
   function openAsc(i,j=3) {
     group=gear[i].group
@@ -505,7 +542,6 @@ window.Armory = (() => {
     el(guide,'p','',Raid.gradeOrder.map(j=>Raid.grades[j]+' '+Raid.rates[j]+'%').join(' · '))
     el(guide,'p','','활동 보상 1회당 일반 소재와 추가 소재를 모두 받아요. 추가 등급은 매번 독립 추첨하며 특별 아이템은 수량만 2배로 늘려요.')
     gradesAt(card,c,i)
-    instant(card,c,i)
     const picks=el(card,'div','asc-picks')
     c.ids.forEach((id,col)=>{
       const b=button(picks,'q'+tier,null,()=>{ascSlot=col;flash='';paint()})
@@ -519,7 +555,7 @@ window.Armory = (() => {
     display.append(GearArt.item(i,tier))
     const words=el(hero,'div','asc-copy')
     const have=Raid.stars(item), copies=item?.copies||0
-    const next={grade:tier,copies:tier===3?Math.min(512,have?2**have:1):0}
+    const next={grade:tier,breakLevel:Raid.limitLevel(item)+(item?.grade!==tier?(item?.spare?.count||0):0),copies:tier===3?Math.min(512,have?2**have:1):0}
     el(words,'small','',Raid.grades[tier]+' · '+c.set+' 세트'+(item?.level?' · +'+item.level+' 유지':''))
     el(words,'h3','',g.name)
     if(item)el(words,'span','','현재 '+numbers(i).join(' · '))
@@ -585,6 +621,33 @@ window.Armory = (() => {
       if(worn(i))button(actions,'','강화소',()=>forge(i))
       if(R.weapon>=0)button(actions,'','월드 보스',()=>{panel.close();window.Lair.openWorld()})
     }
+    if(tier===3){
+      const {r,needs,fee,ready}=Raid.mythPlan(S,i)
+      const myth=el(card,'section','myth-forge')
+      myth.style.setProperty('--jewel',r.color)
+      const head=el(myth,'div','myth-heading')
+      head.append(Raid.relicArt(r))
+      const text=el(head,'div')
+      el(text,'small','',r.boss+' · '+(item?.myth?'제작 완료':'신화 제작'))
+      el(text,'strong','','신화 · '+g.name)
+      el(myth,'p','','초월 등급 보너스 +25% · 성급과 강화, 돌파, 세트 기술 유지')
+      if(!item?.myth){
+        el(myth,'p','','초월 3성 이상 필요 · 현재 '+Raid.stars(item)+'성 / '+comma(fee)+'골드')
+        const row=el(myth,'div','asc-buttons')
+        for(const [key,n] of needs){
+          const b=button(row,'',itemName(key)+' '+stock(key)+'/'+n,()=>{
+            if(key!==r.key)return gather(c,i,3)
+            panel.close()
+            window.Lair.openWorld(r.id)
+          })
+          b.prepend(itemArt(key))
+        }
+        button(myth,'myth-create',ready?'신화 장비 제작':'재료와 조건을 확인하세요',()=>{
+          if(Raid.myth(S,i))commit('신화 · '+g.name+' 완성!',i)
+        },ready)
+      }else el(myth,'p','','초월 장비를 추가 제작하면 신화 장비의 성급이 올라가요.')
+    }
+    if(item && g.weapon && item.grade===tier)limitPanel(card,i)
     const extra=el(card,'section','asc-seal')
     const icon=el(extra,'img','asc-seal-icon')
     icon.alt=''
@@ -597,9 +660,6 @@ window.Armory = (() => {
     button(extra,'',R.seals?.[c.key]?'적용 중':'제작',()=>{
       if(Raid.seal(S,c))commit(c.seal+' 완성 · 획득량 2배!')
     },!R.seals?.[c.key] && recipe.every(([k,n])=>stock(k)>=n))
-    if(window.Admin?.on?.() && !R.seals?.[c.key])button(extra,'','운영자 즉시 제작',()=>{
-      if(Raid.seal(S,c,true))commit(c.seal+' 완성')
-    })
     el(card,'h3','asc-sub','재료 정제')
     for(const [j,target,cost] of Raid.refining){
       const line=el(card,'div','asc-refine')
@@ -646,7 +706,7 @@ window.Armory = (() => {
   }
   // 골드는 손님이 올 때마다 바뀐다. 만들 수 있는 장비가 달라질 때만 화면을 다시 그린다.
   const makers = gear.map((g, i) => i).filter((i) => gear[i].crafted)
-  const key = () => [page==='asc'?Math.min(512,Math.floor(S.gold/[1,1500,6000,20000][tier])):0,makers.filter((i) => S.gold >= Raid.craftCost(i)).length, JSON.stringify(R.materials), JSON.stringify(R.items), JSON.stringify(S.forest.items), !!window.Admin?.on?.(), window.Awards.equipped(), window.Status.level()].join()
+  const key = () => [page==='asc'?Math.min(512,Math.floor(S.gold/[1,1500,6000,20000,3200][tier])):0,makers.filter((i) => S.gold >= Raid.craftCost(i)).length, JSON.stringify(R.materials), JSON.stringify(R.items), JSON.stringify(S.forest.items), !!window.Admin?.on?.(), window.Awards.equipped(), window.Status.level()].join()
   function cash() {
     const text = won(S.gold)
     const at = panel.querySelector('.ar-coins')
@@ -745,13 +805,14 @@ window.Armory = (() => {
   let outfit = ''
   function tick() {
     // 다른 화면에서 장비가 바뀌어도 효과를 바로 다시 센다.
-    const now = JSON.stringify([R.weapon, R.armor, R.wear, Raid.wearing(R).map((i) => [R.items[i].level,R.items[i].grade,R.items[i].copies])])
+    const now = JSON.stringify([R.weapon, R.armor, R.wear, Raid.wearing(R).map((i) => [R.items[i].level,R.items[i].grade,R.items[i].copies,R.items[i].myth,R.items[i].breakLevel])])
     if (now !== outfit) {
       outfit = now
       count()
     }
     if (!panel.open) return
     cash()
+    for(const b of panel.querySelectorAll('[data-limit-weapon]'))b.disabled=!Raid.duplicatePlan(S,Number(b.dataset.limitWeapon))?.ready
     if (key() !== last && !busy()) paint()
   }
   function ascend(i,j=3){
@@ -761,5 +822,5 @@ window.Armory = (() => {
     tier=Raid.gradeOrder.slice(1).includes(j)?j:3
     show('asc')
   }
-  return { tick, boost, show, ascend, gradesAt, find, task, trophy, itemArt, itemName, tile, numbers, ranks, rank, crafted, effects: () => power(sums).map((t) => '장비 · ' + t), found: () => Object.values(D.found).reduce((a, b) => a + b, 0) }
+  return { tick, boost, show, ascend, gradesAt, limitPanel, limitHome, find, task, trophy, itemArt, itemName, tile, numbers, ranks, rank, crafted, effects: () => power(sums).map((t) => '장비 · ' + t), found: () => Object.values(D.found).reduce((a, b) => a + b, 0) }
 })()

@@ -37,7 +37,7 @@ window.Music = (() => {
       ],
     },
     cafe: {
-      name: '도토리 카페', bpm: 116, beats: 4, style: 'bossa', lead: ['bell', 'flute', 'pluck'],
+      name: '도토리 주방', bpm: 116, beats: 4, style: 'bossa', lead: ['bell', 'flute', 'pluck'],
       a: [
         ['Fmaj7', 'A4/1.5 C5/.5 E5/1 C5/1'], ['Dm7', 'D5/1.5 C5/.5 A4/2'], ['Gm7', 'Bb4/1.5 D5/.5 F5/1 D5/1'], ['C7', 'E5/1.5 D5/.5 C5/2'],
         ['Am7', 'C5/.5 E5/1 G5/1.5 E5/1'], ['Dm7', 'F5/1.5 E5/.5 D5/1 A4/1'], ['Gm7', 'Bb4/.5 D5/1 F5/.5 D5/1 Bb4/1'], ['C7', 'G4/1 Bb4/1 E5/2'],
@@ -365,7 +365,7 @@ window.Music = (() => {
   }).id = 'sound-switch'
   const playing = el(box, 'small', 'sound-now')
   mute.onclick = () => {
-    playing.textContent = now ? '지금 곡 · ' + songs[now.key].name : '숲길, 카페, 전투마다 다른 곡이 흘러요'
+    playing.textContent = now ? '지금 곡 · ' + songs[now.key].name : '숲길, 주방, 전투마다 다른 곡이 흘러요'
     box.togglePopover?.()
   }
   face()
