@@ -9,6 +9,30 @@ window.Perch = (() => {
     settle(box, true)
     timers.set(box, setInterval(() => (box.matches(':popover-open') ? settle(box) : clearInterval(timers.get(box))), 250))
   }
+  // 화면 가장자리에 붙는 단추의 빈자리. 엄지가 닿는 아래쪽부터 찾아 [오른쪽인지, 가운데 높이]를 준다.
+  function edge(w, h, skip) {
+    const root = [...document.querySelectorAll('dialog[open]')].at(-1) || main
+    const list = []
+    for (const e of [...root.querySelectorAll(targets), ...document.querySelectorAll('#chat button')]) {
+      const r = e.getBoundingClientRect()
+      if (!skip.contains(e) && r.width && r.bottom > 0 && r.top < innerHeight && shown(e)) list.push(r)
+    }
+    let best = [false, innerHeight * 0.8],
+      least = Infinity
+    for (let y = innerHeight - h - 8; y >= 8; y -= 10)
+      for (const right of [false, true]) {
+        const x = right ? innerWidth - w - 6 : 6
+        let cover = 0
+        for (const r of list) {
+          const a = Math.min(x + w + 4, r.right) - Math.max(x - 4, r.left),
+            b = Math.min(y + h + 4, r.bottom) - Math.max(y - 4, r.top)
+          if (a > 0 && b > 0) cover += a * b
+        }
+        if (cover < least) (best = [right, y + h / 2]), (least = cover)
+        if (!cover) return best
+      }
+    return best
+  }
   function settle(box, fresh) {
     const W = innerWidth,
       H = innerHeight
@@ -20,7 +44,8 @@ window.Perch = (() => {
     const spots = [], words = []
     for (const root of roots) {
       if (root === box) continue
-      if (root.popover) spots.push(root.getBoundingClientRect())
+      // 재료 표시판은 화면 전체를 덮는 투명한 판이라 그 안의 버튼만 센다.
+      if (root.popover && root.id !== 'hunt') spots.push(root.getBoundingClientRect())
       for (const e of root.querySelectorAll(targets)) {
         const r = e.getBoundingClientRect()
         if (r.width && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W && shown(e)) spots.push(r)
@@ -58,5 +83,5 @@ window.Perch = (() => {
     const [x, y] = best || [mid, safe]
     box.style.inset = `${Math.round(y)}px auto auto ${Math.round(Math.max(0, x))}px`
   }
-  return { place }
+  return { place, edge }
 })()
