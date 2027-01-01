@@ -1124,19 +1124,12 @@ main #to-story {
     gap: 5px;
   }
 }
-@media (max-width: 385px) and (max-aspect-ratio: 6/5) {
-  #to-vault span {
-    display: none;
-  }
-}
+
 @media (max-height: 720px) and (max-aspect-ratio: 6/5) {
   #to-story .ts-words {
     display: none;
   }
-  /* 할 일 표시줄이 있으면 창고는 내 정보 안에서 연다. */
-  main:has(#to-way:not([hidden])) #to-vault {
-    display: none;
-  }
+
   main #to-way {
     left: 42%;
   }
@@ -1157,16 +1150,14 @@ main #to-story {
     padding-inline: 5px;
   }
 }
-/* 손님 물결 표시는 잠깐 동안 창고의 자리를 빌린다. 창고는 내 정보에서도 열 수 있다. */
+/* 버프가 표시되면 창고 버튼은 다음 줄로 옮긴다. */
 @media (max-aspect-ratio: 6/5) {
   main #buff {
     right: calc(var(--edge) + 250px);
   }
 }
 @media (max-width: 560px) and (max-aspect-ratio: 6/5) {
-  main:has(#buff:not([hidden])) #to-vault {
-    display: none;
-  }
+
   main #buff {
     right: auto;
     left: calc(var(--edge) + 58px);
@@ -1175,5 +1166,43 @@ main #to-story {
 @media (max-height: 720px) and (max-aspect-ratio: 6/5) {
   main:has(#buff:not([hidden])) #to-way {
     display: none;
+  }
+}
+
+main .quests #to-vault {
+  background: linear-gradient(#fff3b5, #ffc45c);
+  color: #572910;
+  white-space: nowrap;
+  gap: 4px;
+}
+main .quests #to-vault span {
+  display: inline;
+  font-size: 18px;
+  line-height: 1.1;
+}
+main .quests #to-vault svg { flex: none; }
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  main .quests #to-vault {
+    min-width: 0;
+    flex-direction: row;
+    padding-inline: 6px;
+  }
+  main .quests #to-vault span { font-size: 16px; }
+}
+@media (max-aspect-ratio: 6/5) and (max-width: 430px),
+       (max-aspect-ratio: 6/5) and (max-height: 720px) {
+  main .quests #to-vault {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 7px);
+    min-height: 40px;
+  }
+}
+@media (max-aspect-ratio: 6/5) and (max-width: 560px) {
+  main:has(#buff:not([hidden])) .quests #to-vault {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 7px);
+    min-height: 40px;
   }
 }

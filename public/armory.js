@@ -460,7 +460,10 @@ window.Armory = (() => {
   })
   const launch = document.createElement('button')
   launch.id = 'to-vault'
-  launch.innerHTML = chest + '<span>창고</span>'
+  launch.type = 'button'
+  launch.setAttribute('aria-controls', 'vault')
+  launch.setAttribute('aria-haspopup', 'dialog')
+  launch.innerHTML = chest + '<span>장비 창고</span>'
   launch.ariaLabel = launch.title = '장비 창고 (G)'
   launch.onclick = () => show()
   $('#to-status').after(launch)
