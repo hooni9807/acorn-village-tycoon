@@ -44,6 +44,7 @@ const scripts = [
   'weapon-fx',
   'skirmish',
   'raid',
+  'outfit',
   'actors',
   'chat',
   'dock',

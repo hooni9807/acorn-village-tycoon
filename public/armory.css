@@ -895,3 +895,22 @@ main #to-vault {
 }
 .ar-face .equipment { filter: drop-shadow(0 3px 2px #34142a4a); }
 .ar-detail > .equipment { background-color: var(--soft); }
+
+.ar-doll .ar-turn {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fff0c6;
+  background: #342245de;
+  border: 1px solid #ffdc92;
+  box-shadow: none;
+  font: bold 20px/1 system-ui;
+}
+.ar-doll .ar-turn:is(:hover,:focus-visible) { background: #654486; }

@@ -2030,3 +2030,6 @@ body:has(> #turn-call.waiting) #tip {
 .la-arm.arm-spear { rotate: 30deg; }
 .la-arm .equipment[style*="gear-54.webp"] { rotate: 180deg; }
 .la-hero .actor[data-pose='skill'] .torso { animation: none; }
+
+.la-body .armored + .la-arm { left: 61%; }
+.la-body .armored + .la-arm.arm-bow { left: 59%; }

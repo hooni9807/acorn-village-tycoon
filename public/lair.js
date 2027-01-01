@@ -56,12 +56,19 @@ window.Lair = (() => {
   const has = (word) => (/\d$/.test(word) ? +'013678'.includes(word.at(-1)) : (word.charCodeAt(word.length - 1) - 0xac00) % 28 ? 1 : 0)
   const subject = (word) => word + (has(word) ? '이' : '가')
   // 전투에 들고 가는 카드. 싸우는 동안에는 이때의 능력치를 쓴다.
+  function battleSprite(p) {
+    // 이전 버전에서 시작한 원정의 내 캐릭터도 현재 장비를 보여 준다.
+    if (p && !p.outfit && p.uid === (link?.uid || 'me')) {
+      return Actors.sprite({ ...p, outfit: Outfit.snapshot(S.raid) })
+    }
+    return Actors.sprite(p)
+  }
   function card() {
     const R = S.raid,
       g = gear[R.weapon] || gear[0], // 동굴에는 맨손으로도 들어갈 수 있다.
       s = Raid.stats(R)
     return {
-      uid: link?.uid || 'me', ...Actors.profile(), level: window.Status.level(), honor: window.Awards.equipped(),
+      uid: link?.uid || 'me', ...Actors.profile(), outfit: Outfit.snapshot(R), level: window.Status.level(), honor: window.Awards.equipped(),
       gear: R.weapon < 0 ? 199 : R.weapon, kind: g.kind, type: g.element, sub: g.second, perk: gear[R.armor]?.perk || '', atk: Math.max(10, s.attack), def: s.defense, max: s.max, ward: s.ward,
     }
   }
@@ -442,7 +449,7 @@ window.Lair = (() => {
       for (const k of new Set([...link.live, ...inside])) {
         const p = st.team[k]
         const row = el(crew, 'div', p ? 'in' : '')
-        row.append(Actors.sprite(p || link.people?.[k]))
+        row.append(battleSprite(p || link.people?.[k]))
         const t = el(row, 'span')
         el(t, 'b', '', p ? who(k, st) + ' · Lv.' + p.level : '숲지기 ' + (+k + 1))
         el(t, 'small', '', p ? gear[p.gear].name + ' · 공격 ' + p.atk : '준비하고 있어요')
@@ -476,7 +483,7 @@ window.Lair = (() => {
       if (won) {
         const row = el(scene, 'div', 'la-podium')
         Object.values(st.team).forEach((p) => {
-          const a = Actors.sprite(p)
+          const a = battleSprite(p)
           row.append(a)
           if (!still()) setTimeout(() => a.isConnected && Actors.pose(a, 'wave', 1500), 300)
         })
@@ -523,7 +530,7 @@ window.Lair = (() => {
       const total = Math.max(1, ...Object.values(st.team).map((p) => p.dealt || 0))
       for (const [k, p] of Object.entries(st.team).sort((x, y) => (y[1].dealt || 0) - (x[1].dealt || 0))) {
         const li = el(rank, 'li')
-        li.append(Actors.sprite(p))
+        li.append(battleSprite(p))
         const t = el(li, 'span')
         el(t, 'b', '', who(k, st))
         const bar = el(t, 'progress')
@@ -668,7 +675,7 @@ window.Lair = (() => {
     for (const [k, p] of Object.entries(st.team)) {
       const h = el(team, 'div', 'la-hero' + (k === seat() ? ' me' : ''))
       const body = el(h, 'div', 'la-body')
-      const actor = Actors.sprite(p)
+      const actor = battleSprite(p)
       actor.dataset.dir = 'right'
       body.append(actor)
       const arm = el(body, 'span', 'la-arm arm-' + p.kind)
@@ -737,7 +744,7 @@ window.Lair = (() => {
       const left = el(li, 'em')
       ui.tokens[id] = { li, left, text }
     }
-    for (const [k, p] of Object.entries(st.team)) put(k, Actors.sprite(p), (k === seat() ? '내' : who(k, st)) + ' 차례')
+    for (const [k, p] of Object.entries(st.team)) put(k, battleSprite(p), (k === seat() ? '내' : who(k, st)) + ' 차례')
     put('b', BossArt.sprite(st.boss), '보스 차례')
   }
   // 차례가 누구에게 있는지 얼굴 줄, 캐릭터, 명령 칸에 함께 나타낸다.
@@ -778,7 +785,7 @@ window.Lair = (() => {
     const cue = el(ui.field, 'div', 'la-cue ' + (foe ? 'foe' : me ? 'me' : 'pal'))
     cue.ariaHidden = 'true'
     const face = el(cue, 'span', 'la-face')
-    face.append(foe ? BossArt.sprite(st.boss) : Actors.sprite(st.team[id]))
+    face.append(foe ? BossArt.sprite(st.boss) : battleSprite(st.team[id]))
     const words = el(cue, 'span')
     el(words, 'b', '', me ? '내 차례!' : foe ? '보스 차례' : (id === seat() ? '내' : who(id, st)) + ' 차례')
     if (me || foe) el(words, 'small', '', me ? '어떻게 움직일까요?' : '우리를 노리고 있어요')
@@ -843,7 +850,7 @@ window.Lair = (() => {
       show()
     })
     b.id = 'turn-call'
-    b.append(Actors.sprite(st.team[seat()]))
+    b.append(battleSprite(st.team[seat()]))
     const t = el(b, 'span')
     el(t, 'b', '', '보스전, 내 차례예요!')
     el(t, 'small', '', '눌러서 전투로 돌아가기')
@@ -950,7 +957,7 @@ window.Lair = (() => {
     if (wait && turn) {
       const box = el(ui.command, 'div', 'la-queue')
       const face = el(box, 'span', 'la-face')
-      face.append(Actors.sprite(st.team[turn]))
+      face.append(battleSprite(st.team[turn]))
       const t = el(box, 'span')
       el(t, 'b', '', turn === k ? '골랐어요!' : who(turn, st) + ' 차례예요')
       const ahead = Object.keys(st.team).filter((x) => st.team[x].hp > 0 && +x >= +turn && +x < +k).length
@@ -1465,7 +1472,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       name = who(k, st)
     const c = unit()
     const face = () => {
-      const s = Actors.sprite(p)
+      const s = battleSprite(p)
       s.dataset.dir = 'right'
       return s
     }

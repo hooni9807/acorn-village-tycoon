@@ -734,3 +734,23 @@ main:not(.town) #my-actor:has([data-pose]:not([data-pose=''])):after {
   border-color: #ffe27a;
   text-shadow: 0 1px #3a1670;
 }
+
+/* 머리와 가슴 사이에 목걸이와 옷깃이 들어갈 공간을 둔다. */
+.actor.armored :is(.head-turn, .face) { translate: 0 -5px; }
+.actor.armored .foot { translate: 0 2px; }
+.actor.outfitted .kit-drop { transform-origin: 0 0; }
+.actor.outfitted .kit-train { transform-origin: 42px 58px; }
+@media (prefers-reduced-motion: no-preference) {
+  .actor.outfitted .kit-drop { animation: kit-sway 1.6s ease-in-out infinite alternate; }
+  .actor.outfitted .kit-train { animation: kit-billow 2s ease-in-out infinite alternate; }
+  .actor.outfitted:is([data-pose='walk'],[data-pose='skill']) .kit-drop {
+    animation: kit-toss .28s ease-in-out infinite alternate;
+  }
+  .actor.outfitted:is([data-pose='walk'],[data-pose='skill']) .kit-train {
+    animation: kit-rush .32s ease-in-out infinite alternate;
+  }
+}
+@keyframes kit-sway { from { rotate: -6deg; } to { rotate: 7deg; } }
+@keyframes kit-toss { from { rotate: -14deg; } to { rotate: 25deg; } }
+@keyframes kit-billow { from { rotate: -2deg; } to { rotate: 6deg; } }
+@keyframes kit-rush { from { rotate: 9deg; } to { rotate: 28deg; } }

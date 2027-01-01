@@ -153,12 +153,23 @@ window.Armory = (() => {
     window.Finder.fetch(k, { title: c.set + ' 세트', verb: '제작하러', want: { [k]: Math.max(Raid.stock(S, k) + 1, ...goal) }, back: ['craft', contents.indexOf(c)] })
   }
 
+  let sideView = false
   function mirror(body) {
     const side = el(body, 'section', 'ar-mirror')
     const stage = el(side, 'div', 'ar-stage')
     const doll = el(stage, 'div', 'ar-doll')
     Actors.tag(doll)
-    doll.append(Actors.sprite())
+    const model = Actors.sprite({ ...Actors.profile(), outfit: Outfit.snapshot(R) })
+    const turn = button(doll, 'ar-turn', '↻', () => {
+      sideView = !sideView
+      face()
+    })
+    function face() {
+      model.dataset.dir = sideView ? 'right' : 'front'
+      turn.title = turn.ariaLabel = sideView ? '정면 보기' : '전투 옆모습 보기'
+    }
+    face()
+    doll.append(model)
     for (const slot of lanes) {
       const i = Raid.worn(R, slot)
       if (i >= 0) {

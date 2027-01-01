@@ -82,9 +82,12 @@ const Actors = (() => {
     [9, '#a77962', '#623f38'],
     [6, '#f4faff', '#9eacd5'],
   ]
-  function sprite({ icon, wear, pet } = profile()) {
+  function sprite({ icon, wear, pet, outfit } = profile()) {
     const [i, fur, dark] = companions[pet] || [+icon, ...(cast[icon] || cast[0]).slice(2)]
-    const [shirt, hat, charm] = [...(wear || '010')].map(Number)
+    const kit = outfit ? Outfit.layers(outfit) : null
+    const [shirt, cap, trinket] = [...(wear || '010')].map(Number)
+    const hat = kit?.hat ? 0 : cap
+    const charm = kit?.neck && trinket === 3 ? 0 : trinket
     const cloth = colors[shirt]
     const path = (d, fill = 'none', w = 2.6) =>
       `<path d="${d}" fill="${fill}" stroke-width="${w}"/>`
@@ -283,26 +286,28 @@ const Actors = (() => {
       : oval(50, 81, i === 1 ? 10 : 7, 7, i === 1 ? cream : dark, 2)
     const heel = (x, cls, fill) =>
       `<g class="foot ${cls}">${oval(x, 86, 10, 7, fill, 3) + oval(x + 4, 85, 3, 1.7, '#fff5')}</g>`
+    const groupRing = x => '<g transform="translate(' + x + ' 74)">' + kit.ring + '</g>'
     const paw = (x, cls) =>
-      `<g class="paw ${cls}">${oval(x, 72, 6, 9, fur, 2.5) + oval(x, 76, 3, 2, cream)}</g>`
+      `<g class="paw ${cls}">${oval(x, 72, 6, 9, fur, 2.5) + oval(x, 76, 3, 2, cream)}${kit?.ring && cls === 'near' ? groupRing(x) : ''}</g>`
     const coat =
       path('M30 79Q32 53 50 53Q69 53 70 79Q53 91 30 79Z', cloth, 3) +
       path('M33 77Q53 83 68 76Q57 88 33 77', '#0003', 0)
     const side = `<g class="view-side">
       <g class="tail">${tails[i]}</g>
+      ${kit?.side.cape || ''}
       ${heel(46, 'far', dark) + heel(54, 'near', fur)}
       <g class="torso">
         ${paw(63, 'far') + coat + path('M33 65L43 68L40 81L28 79L28 68Z', '#b46a37', 2) + path('M29 70L40 72', 'none', 2)}
-        ${paw(42, 'near')}
+        ${kit?.side.body || ''}${paw(42, 'near')}${kit?.side.pin || ''}
         <g class="head-turn">
           <g transform="translate(34 2) scale(.91 .96)">${i === 8 ? '' : earBack[i]}</g>
           ${path('M23 48Q22 25 50 24Q75 23 80 46Q86 65 56 67Q21 68 23 48', fur, 3) + sideMarks[i]}
           <g class="ear-flex">${ears[i]}</g>
           ${oval(55, 54, 5, 2.6, pink) + snout}
           <g class="eyes">${oval(65, sideEye, 4, 5, ink) + oval(66, sideEye - 2, 1.6, 1.8, 'white')}</g>
-          ${hats[hat] + accessories[charm]}
+          ${hats[hat] + accessories[charm]}${kit?.side.head || ''}
         </g>
-      </g></g>`
+      ${kit?.side.chain || ''}</g></g>`
     const back = `<g class="view-back">
       ${heel(39, 'far', dark) + heel(61, 'near', dark)}
       <g class="torso">
@@ -317,17 +322,18 @@ const Actors = (() => {
       <g class="tail rear">${i === 4 ? '' : backTail}</g></g>`
     // SVG는 위 고정 도안과 팔레트로만 구성한다.
     const wrap = document.createElement('span')
-    wrap.className = 'actor'
+    wrap.className = kit ? (kit.armored ? 'actor outfitted armored' : 'actor outfitted') : 'actor'
     wrap.ariaHidden = 'true'
     wrap.innerHTML = `<svg viewBox="0 0 100 100" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
       ${oval(50, 91, 30, 5, '#39202d40')}
-      ${side}${back}<g class="view-front">
+      ${side}${back}<g class="view-front">${kit?.front.cape || ''}
       <g class="tail">${tails[i]}</g>
       ${heel(39, 'far', dark) + heel(61, 'near', dark)}
-      <g class="torso">${coat + pair(oval(42, 73, 2, 2, cream)) + paw(29, 'far') + paw(71, 'near')}
+      <g class="torso">${coat + pair(oval(42, 73, 2, 2, cream)) + (kit?.front.body || '') + paw(29, 'far') + paw(71, 'near')}
       <g class="face"><g class="ear-flex">${i === 8 ? ears[i] : pair(ears[i])}</g>
       ${path('M18 48C18 14 82 14 82 48C86 76 14 76 18 48', fur, 3) + masks[i] + path('M20 54Q50 74 80 54C73 72 27 72 20 54', '#8b443821', 0) + pair(oval(28, 54, 5, 2.6, pink))}
-      <g class="eyes">${eyes}</g>${mouth + hats[hat] + charms[charm]}</g>
+      <g class="eyes">${eyes}</g>${mouth + hats[hat] + charms[charm]}${kit?.front.head || ''}</g>
+      ${kit?.front.chain || ''}${kit?.front.pin || ''}
       ${tools.map(([key, d]) => `<g class="tool prop-${key}">${d + oval(62, 76, 6, 5, fur, 2.4)}</g>`).join('')}
       </g></g></svg>`
     return wrap
