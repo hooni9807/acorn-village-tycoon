@@ -47,27 +47,9 @@
   store.onclick = () => window.Store.show()
   const stall = document.createElement('canvas')
   stall.width = stall.height = 112
-  {
-    const pen = stall.getContext('2d')
-    const shape = (d, fill, line = 5) => {
-      const p = new Path2D(d)
-      if (fill) {
-        pen.fillStyle = fill
-        pen.fill(p)
-      }
-      pen.lineWidth = line
-      if (line) pen.stroke(p)
-    }
-    pen.strokeStyle = '#4a2e20'
-    pen.lineJoin = pen.lineCap = 'round'
-    shape('M16 42H96V102H16Z', '#ffe3a6')
-    shape('M8 78H104V102H8Z', '#c98147')
-    shape('M38 50H52V58Q62 63 62 72Q61 80 45 80Q29 80 28 72Q28 63 38 58Z', '#f2524a', 4)
-    shape('M78 48L92 59L88 80H68L64 59Z', '#8d7bea', 4)
-    shape('M64 59L78 64L92 59M78 64V80', '', 2.5)
-    shape('M14 12H98L108 38Q100 50 90 40Q80 50 68 40Q56 50 44 40Q32 50 22 40Q12 50 4 38Z', '#fff7e2')
-    shape('M14 12H34L22 40Q12 50 4 38ZM50 12H66L68 40Q56 50 44 40ZM82 12H98L108 38Q100 50 90 40Z', '#e8553f', 3)
-  }
+  const stallIcon = new Image()
+  stallIcon.onload = () => stall.getContext('2d').drawImage(stallIcon, 0, 0, 112, 112)
+  stallIcon.src = 'art/expedition/market.webp'
   store.append(stall, '상점')
   dock.insertBefore(store, manage)
   const channel = document.createElement('button')

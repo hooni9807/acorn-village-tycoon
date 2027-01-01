@@ -140,15 +140,16 @@
     panel.dataset.room = area
     lastGold = null
     const bar = add(panel, 'div', 'raid-head')
-    add(bar, 'h2', '', '수호단 본부')
+    const heading = add(bar, 'h2', '', ['수호단 본부','장비점','장비 강화','보급소','제작소'][area])
+    if (area) heading.prepend(GearArt.good(['swords','market','anvil','potion','vault'][area]))
     const wallet = add(bar, 'div', 'raid-wallet')
-    wallet.append(Paint.item(0), node('span', 'raid-cash', gold(S.gold)))
+    wallet.append(GearArt.good("coin"), node('span', 'raid-cash', gold(S.gold)))
     const close = btn(bar, '×', () => panel.close(), 'raid-close')
     close.ariaLabel = '닫기'
     const group = add(panel, 'div', 'raid-nav')
     ;['토벌대', '장비점', '강화소', '보급소', '제작소'].forEach((s, i) => {
       const b = btn(group, s, () => visit(i), area === i ? 'chosen' : '')
-      b.prepend(i === 4 ? emblem('ember') : picture([11, 5, 9, 8][i]))
+      b.prepend(GearArt.good(['swords','market','anvil','potion','vault'][i]))
       b.ariaPressed = String(area === i)
     })
     body = add(panel, 'div', 'raid-body')
@@ -349,7 +350,7 @@
     ['장신구', (g) => Raid.accessories.includes(g.slot)],
   ]
   let rack = 0,
-    shelfTop = 0
+    shelfLeft = 0
   const wearing = (i) => Raid.worn(R, gear[i].slot) === i
   function smith() {
     const owned = Object.keys(R.items).map(Number).filter(Raid.forgeable).sort((a, b) => wearing(b) - wearing(a) || a - b)
@@ -367,12 +368,22 @@
       flash = ''
       paint(true)
     }
+    const tools = add(body,'div','market-heading')
+    add(tools,'b','','강화할 장비')
+    const jump = add(tools,'select','market-select')
+    jump.ariaLabel = '장비 바로 선택'
+    list.forEach(i=>{
+      const opt = add(jump,'option','',equipment(i)+(wearing(i)?' · 착용':''))
+      opt.value=i
+      opt.selected=i===forge
+    })
+    jump.onchange=()=>choose(Number(jump.value))
     const nav = add(body, 'div', 'forge-racks')
     racks.forEach(([name, test], k) => {
       const ids = owned.filter((i) => test(gear[i]))
       const b = btn(nav, name, () => {
         rack = k
-        shelfTop = 0
+        shelfLeft = 0
         choose(ids.includes(forge) ? forge : ids[0])
       }, rack === k ? 'active' : '', ids.length > 0)
       add(b, 'small', '', String(ids.length))
@@ -387,8 +398,12 @@
       b.ariaPressed = String(forge === i)
       b.ariaLabel = b.title
     })
-    select.scrollTop = shelfTop
-    select.onscroll = () => (shelfTop = select.scrollTop)
+    select.scrollLeft = shelfLeft
+    const active = select.querySelector('.selected')
+    if (active && (active.offsetLeft < select.scrollLeft || active.offsetLeft + active.offsetWidth > select.scrollLeft + select.clientWidth)) {
+      select.scrollLeft = active.offsetLeft - (select.clientWidth-active.offsetWidth)/2
+    }
+    select.onscroll = () => (shelfLeft = select.scrollLeft)
     const i = forge,
       item = R.items[i],
       stones = R.materials?.stone || 0,
@@ -396,9 +411,12 @@
     if (!stones || dull) boostOn = false
     const o = Raid.odds(item, boostOn)
     const card = add(body, 'div', 'anvil')
-    card.append(itemArt(i))
-    add(card, 'strong', '', gear[i].name)
-    const climb = add(card, 'div', 'climb')
+    const display = add(card,'div','forge-display')
+    display.append(itemArt(i))
+    const caption = add(card,'div','forge-caption')
+    add(caption,'small','',Raid.slots[gear[i].slot]+(wearing(i)?' · 착용 중':''))
+    add(caption, 'strong', '', gear[i].name)
+    const climb = add(caption, 'div', 'climb')
     const current = add(climb, 'span', '', '+' + item.level)
     const nextLight = add(climb, 'b', '', '+' + (item.level + 1))
     if (item.level) current.style.setProperty('--shine', GearLight.tone(item.level)[0])
@@ -415,35 +433,42 @@
     })
     if (!o.drop || !R.shards) protect = false
     const breakdown = [o.success, o.stay + (protect ? o.drop : 0), protect ? 0 : o.drop]
-    const rates = add(body, 'div', 'forge-chance')
+    const chance = add(body,'section','forge-panel')
+    const rates = add(chance, 'div', 'forge-chance')
     add(rates, 'strong', '', '강화 성공률 ' + o.success + '%')
     add(
       rates,
       'small',
       '',
-      item.miss >= 4 ? '확정 강화' : boostOn ? '강화석 +20%' : item.miss ? '연속 실패 보정 적용' : '다음 단계',
+      item.miss >= 4 ? '확정 강화' : boostOn ? '강화석 +'+(o.success-Raid.odds(item).success)+'%p' : item.miss ? '연속 실패 보정 적용' : '다음 단계',
     )
-    const bar = add(body, 'div', 'chance-meter')
+    const bar = add(chance, 'div', 'chance-meter')
     bar.ariaHidden = 'true'
     breakdown.forEach((n) => {
       add(bar, 'i').style.width = n + '%'
     })
-    const odds = add(body, 'div', 'odds')
+    const odds = add(chance, 'div', 'odds')
     ;[
       '성공 ' + o.success + '%',
       '유지 ' + breakdown[1] + '%',
       '하락 ' + breakdown[2] + '%',
     ].forEach((t) => add(odds, 'span', '', t))
+    const aidLabel = add(body,'div','market-heading')
+    add(aidLabel,'b','','강화 보조')
+    add(aidLabel,'small','','사용 시 1개씩 소모')
     const aids = add(body, 'div', 'forge-aids')
-    const spark = btn(aids, '강화석 ' + (boostOn ? '켜짐' : '꺼짐') + ' · ' + stones + '개', () => {
+    const spark = btn(aids, '', () => {
       boostOn = !boostOn
       paint(true)
     }, boostOn ? 'ward green' : 'ward', stones > 0 && !dull)
-    spark.prepend(GearArt.good('stone'))
+    spark.append(GearArt.good('stone'))
+    const stoneText=add(spark,'div','aid-copy')
+    add(stoneText,'b','','강화석 · '+stones)
+    add(stoneText,'small','',dull?'이미 성공률 100%':!stones?'보유량 없음':'성공률 +'+(Raid.odds(item,true).success-Raid.odds(item).success)+'%p')
     spark.ariaPressed = String(boostOn)
     const shield = btn(
       aids,
-      '보호석 ' + (protect ? '켜짐' : '꺼짐') + ' · ' + R.shards + '개',
+      '',
       () => {
         protect = !protect
         paint(true)
@@ -451,7 +476,10 @@
       protect ? 'ward green' : 'ward',
       o.drop > 0 && R.shards > 0,
     )
-    shield.prepend(picture(10))
+    shield.append(GearArt.good('shard'))
+    const wardText=add(shield,'div','aid-copy')
+    add(wardText,'b','','보호석 · '+R.shards)
+    add(wardText,'small','',!o.drop?'하락 위험 없음':!R.shards?'보유량 없음':'단계 하락 방지')
     shield.ariaPressed = String(protect)
  // 결과는 누른 버튼 바로 위에 알린다. 화면을 옮기지 않아도 보인다.
     const said = add(
@@ -480,8 +508,6 @@
         protect = false
         commit(msg)
         const center = panel.querySelector('.anvil .equipment')
-        const chosen = panel.querySelector('.gear-picker .selected')
-        if (chosen) chosen.parentElement.scrollTop = Math.min(chosen.parentElement.scrollTop, chosen.offsetTop - chosen.parentElement.offsetTop)
         if (outcome === 1) {
           Paint.reward(center, '+' + item.level)
           GearLight.celebrate(center)
@@ -647,18 +673,17 @@
       window.Store.show(0)
     }, 'to-vault')
     const supplies = [
-      [8, '산딸기 물약 × ' + R.potions, '전투에서 체력 절반 회복 · 한 번 출전할 때 최대 2개', 95, 'potion'],
+      ['산딸기 물약 × ' + R.potions, '전투에서 체력 절반 회복 · 한 번 출전할 때 최대 2개', 95, 'potion'],
       [
-        10,
         '보호석 × ' + R.shards,
         '강화 단계 하락을 한 번 막아요. 보스 처치로도 얻어요.',
         550,
         'shard',
       ],
     ]
-    for (const [id, title, desc, price, k] of supplies) {
+    for (const [title, desc, price, k] of supplies) {
       const card = add(body, 'div', 'gear-card')
-      card.append(picture(id))
+      card.append(GearArt.good(k))
       const col = add(card, 'div', 'gear-text')
       add(col, 'strong', '', title)
       add(col, 'small', '', desc)

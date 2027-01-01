@@ -20,22 +20,22 @@ window.Store = (() => {
     return b
   }
   const pages = [
-    ['물약', () => Raid.badge(8)],
+    ['물약', () => GearArt.good('potion')],
     ['강화', () => GearArt.good('stone')],
-    ['장비', () => Raid.badge(0)],
-    ['세트', () => GearArt.item(contents[0].ids[0])],
+    ['장비', () => GearArt.good('swords')],
+    ['세트', () => GearArt.item(57)],
   ]
   const shelf = {
-    potion: { name: '산딸기 물약', tip: '체력 절반을 채워요', note: '모든 전투', art: () => Raid.badge(8), have: () => R.potions },
+    potion: { name: '산딸기 물약', tip: '체력 절반을 채워요', note: '모든 전투', art: () => GearArt.good('potion'), have: () => R.potions },
     tonic: { note: '보스전 첫 턴에 좋아요' },
     dew: { note: '독과 화상을 씻어요' },
     stone: { note: '실패해도 1개를 써요' },
-    shard: { name: '보호석', tip: '강화에 실패해도 단계가 안 내려가요', note: '+3부터 필요해요', art: () => Raid.badge(10), have: () => R.shards },
+    shard: { name: '보호석', tip: '강화에 실패해도 단계가 안 내려가요', note: '+3부터 필요해요', art: () => GearArt.good('shard'), have: () => R.shards },
   }
   for (const k in Raid.goods) shelf[k] = { ...Raid.goods[k], art: () => GearArt.good(k), have: () => R.materials?.[k] || 0, ...shelf[k] }
   const lines = [
     '전투 전에 물약은 넉넉히 챙겼나요?',
-    '강화석을 쓰면 성공률이 20% 올라요!',
+    '강화석을 쓰면 성공률이 최대 20%p 올라요.',
     '구매한 장비는 바로 입혀 드려요.',
     '같은 세트를 함께 입으면 힘이 솟아요!',
   ]
@@ -50,7 +50,7 @@ window.Store = (() => {
     const b = button(parent, cls, null, run, ok && S.gold >= price)
     el(b, 'span', '', text)
     const tag = el(b, 'b', 'mk-price', comma(price))
-    tag.prepend(Paint.item(0))
+    tag.prepend(GearArt.good('coin'))
     if (ok) funds.push([b, price])
     b.ariaLabel = text + ' · ' + comma(price) + '골드'
     return b
@@ -86,7 +86,7 @@ window.Store = (() => {
       const row = el(card, 'div', 'mk-buy')
       cash(row, 'green', '1개', Raid.price(k), () => purchase(k, 1, w.name))
       const pack = cash(row, 'mk-pack', '10개', Raid.price(k, 10), () => purchase(k, 10, w.name))
-      el(pack, 'i', '', '1개 덤')
+      el(pack, 'i', '', '10% 할인')
     }
   }
   const link = (body, art, title, note, run) => {
@@ -105,12 +105,12 @@ window.Store = (() => {
     (body) => {
       wares(body, ['potion', 'tonic', 'dew'])
       el(body, 'p', 'mk-note', '물약은 여럿이 싸우면 2병, 혼자 싸우면 4병까지 써요.')
-      link(body, Raid.badge(11), '보스와 싸우러 가기', '토벌과 원정에서 가방을 열어 써요', leave(() => $('.raid-launch').click()))
+      link(body, GearArt.good('swords'), '보스와 싸우러 가기', '토벌과 원정에서 가방을 열어 써요', leave(() => $('.raid-launch').click()))
     },
     (body) => {
       wares(body, ['stone', 'shard'])
       el(body, 'p', 'mk-note', '강화석은 성공률을, 보호석은 지금 단계를 지켜요. 함께 쓸 수도 있어요.')
-      link(body, Raid.badge(9), '강화소로 가기', '무기, 방어구, 장신구를 강화해요', leave(() => Raid.room(2)))
+      link(body, GearArt.good('anvil'), '강화소로 가기', '무기, 방어구, 장신구를 강화해요', leave(() => Raid.room(2)))
     },
     (body) => {
       const grid = el(body, 'div', 'mk-gears')
@@ -120,7 +120,8 @@ window.Store = (() => {
         card.dataset.ware = 'gear' + i
         const stand = el(card, 'div', 'mk-art')
         stand.append(Raid.gearArt(i))
-        el(card, 'h3', '', g.name)
+        el(card, 'h3', '', g.name+(R.items[i]?.level?' +'+R.items[i].level:''))
+        el(card, 'small','mk-kind',g.weapon?'무기':'방어구')
         el(card, 'p', '', window.Armory.numbers(i, R.items[i]?.level || 0).join(' · '))
         const own = R.items[i],
           on = Raid.worn(R, g.slot) === i
@@ -137,7 +138,7 @@ window.Store = (() => {
             dispatchEvent(new Event('outfit'))
           })
       })
-      link(body, Raid.badge(5), '장비 창고 열기', '입을 장비를 고르고 능력치를 봐요', leave(() => window.Armory.show()))
+      link(body, GearArt.good('vault'), '장비 창고 열기', '입을 장비를 고르고 능력치를 봐요', leave(() => window.Armory.show()))
     },
     sets,
   ]
@@ -145,6 +146,16 @@ window.Store = (() => {
   // ── 세트 효과 ─────────────────────────────
   function sets(body) {
     const count = (k) => contents[k].ids.filter((i) => R.items[i]).length
+    const heading = el(body,'div','market-heading')
+    el(heading,'b','','장비 세트')
+    const jump = el(heading,'select','market-select')
+    jump.ariaLabel = '세트 바로 선택'
+    contents.forEach((c,k) => {
+      const option = el(jump,'option','',c.set+' · '+count(k)+'/'+c.ids.length)
+      option.value = k
+      option.selected = k === set
+    })
+    jump.onchange = () => { set = Number(jump.value); flash = ''; paint() }
     const rail = el(body, 'div', 'mk-rail')
     contents.forEach((c, k) => {
       const b = button(rail, '', null, () => {
@@ -152,9 +163,10 @@ window.Store = (() => {
         flash = ''
         paint(true)
       })
-      b.append(GearArt.item(c.ids[0]))
+      b.style.setProperty('--tone', c.colors[0])
+      b.append(c.part ? GearArt.part(c.part[0]) : GearArt.item(57))
       el(b, 'span', '', c.set)
-      el(b, 'small', '', count(k) + '/' + c.ids.length)
+      el(b, 'small', '', '보유 '+count(k) + '/' + c.ids.length)
       b.ariaPressed = String(k === set)
       if (Raid.pieces(R, k) >= c.steps[0]) b.classList.add('mk-live')
     })
@@ -174,6 +186,7 @@ window.Store = (() => {
       el(b, 'small', '', on ? '착용' : own ? '보유' : '없음')
       b.ariaLabel = gear[i].name + (on ? ', 착용 중' : own ? ', 보유' : ', 없음') + ' · 제작소에서 보기'
     }
+    el(hero,'b','mk-effects','세트 효과')
     const list = el(hero, 'ul', 'mk-steps')
     c.steps.forEach((n, k) => {
       const li = el(list, 'li', worn >= n ? 'on' : '')
@@ -210,20 +223,19 @@ window.Store = (() => {
     panel.replaceChildren()
     funds = []
     const head = el(panel, 'div', 'mk-head')
-    el(head, 'i', 'mk-awning').ariaHidden = 'true'
     const keeper = el(head, 'span', 'mk-keeper')
     keeper.ariaHidden = 'true'
-    keeper.append(Actors.sprite({ icon: 2, wear: '103' }))
+    keeper.append(GearArt.good('merchant'))
     const say = el(head, 'div', 'mk-say')
     el(say, 'h2', '', '전투 상점').id = 'store-label'
     const word = el(say, 'p', '', flash || lines[page])
     word.role = 'status'
     if (flash) word.className = 'mk-said'
     const money = el(head, 'span', 'mk-money')
-    money.append(Paint.item(0))
+    money.append(GearArt.good('coin'))
     purse = el(money, 'b', '', short(Math.floor(S.gold), 1e12))
     seen = S.gold
-    button(head, 'grove-close', '닫기', () => panel.close())
+    button(head, 'grove-close', '×', () => panel.close()).ariaLabel = '전투 상점 닫기'
     const nav = el(panel, 'div', 'mk-nav')
     pages.forEach(([name, art], i) => {
       const b = button(nav, '', null, () => {
@@ -236,6 +248,11 @@ window.Store = (() => {
       b.ariaPressed = String(i === page)
     })
     const body = el(panel, 'div', 'mk-body')
+    if(page!==3){
+      const heading = el(body,'div','market-heading')
+      el(heading,'b','',['전투 물약','강화 재료','기본 장비'][page])
+      el(heading,'small','',page===2?'구매 시 바로 착용':'10개 묶음은 10% 할인')
+    }
     rooms[page](body)
     refocus()
     body.scrollTop = top
