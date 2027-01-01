@@ -151,10 +151,11 @@ const titans = [
   ['태양의 발키리','발키리','백야의 성소','light',76000,1180,80,'성창 돌진','여명의 날개','현혹의 광륜','conf','천상의 심판','혼란은 자신의 체력을 깎아요. 광륜을 막고 바위와 어둠으로 반격하세요.'],
   ['공허제 녹티스','공허제','검은 왕좌','dark',99000,1520,88,'파멸의 칙령','공허의 별비','영겁의 저주','venom','개기일식','독이 쌓이면 이슬로 씻어 내세요. 절반부터 개기일식이 이어지니 회복을 아껴 두세요.'],
 ]
-for (const [name,short,place,type,hp,power,speed,claw,wave,seal,fx,burst,tip] of titans) {
+const special = ['영혼 수확','혈도 추격','뇌옥','금강염주','태양의 창비','차원 절단']
+for (const [index,[name,short,place,type,hp,power,speed,claw,wave,seal,fx,burst,tip]] of titans.entries()) {
   bosses.push({
     name,short,place,type,hp,power,speed,tip,tier:Math.ceil(hp/20),
-    acts:[act(claw,type,'phys',57),act(wave,type,'magic',45,'all'),act('별의 쇄도',strong[type][0],'magic',52)],
+    acts:[act(claw,type,'phys',57),act(wave,type,'magic',45,'all'),act(special[index],strong[type][0],'magic',52)],
     sign:act(seal,type,'magic',89,'all',fx),
     rage:act(burst,type,'phys',104,'all'),
   })
@@ -391,8 +392,9 @@ function arena(st) {
       p.used = (p.used || 0) + 1
       if (pick.m === 'tonic') p.up = 3
       if (pick.m === 'dew') Object.assign(p, { burn: 0, para: 0, conf: 0, bomb: 0, venom: 0 })
-      const n = heal(k, p.max * { potion: 0.5, tonic: 0.1, dew: 0.3 }[pick.m])
-      return log.push({ ...say, t: 'potion', brew: pick.m === 'potion' ? undefined : pick.m, heal: [[k, n, p.hp]] })
+      const recipient = pick.m === 'potion' && team[pick.t]?.hp > 0 ? pick.t : k
+      const n = heal(recipient, team[recipient].max * { potion: 0.5, tonic: 0.1, dew: 0.3 }[pick.m])
+      return log.push({ ...say, t: 'potion', brew: pick.m === 'potion' ? undefined : pick.m, heal: [[recipient, n, team[recipient].hp]] })
     }
     if (pick.m === 'cheer') {
       const to = team[pick.t] ? pick.t : k,
@@ -613,7 +615,11 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
     if (m === 'guard') st.picks[seat] = { m }
     else if (brews.includes(m)) {
       if (st.ban || (p.used || 0) >= flasks(st)) stale()
-      st.picks[seat] = { m }
+      if (m === 'potion' && t != null) {
+        const target = String(t)
+        if (!alive(st).includes(target) || st.team[target].hp >= st.team[target].max) stale()
+        st.picks[seat] = { m, t: target }
+      } else st.picks[seat] = { m }
     } else if (m === 'cheer') {
       if (!st.team[t]) stale()
       st.picks[seat] = { m, t: String(t) }

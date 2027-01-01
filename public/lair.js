@@ -7,7 +7,6 @@ window.Lair = (() => {
   const { elements, gear } = Raid
   // 월드 보스는 일반 원정 진도와 별개로 기록한다.
   const worldStart = 11
-  const attackArt = i => i >= worldStart ? [3,2,1,0,4,5][i-worldStart] : i
   D.world ??= Array(6).fill(0)
   let worldPick = worldStart + Math.max(0, D.world.findIndex(n => !n))
   if (D.world.every(Boolean)) worldPick = worldStart + 5
@@ -164,7 +163,7 @@ window.Lair = (() => {
   // 전투 가방: 이름, 가진 수, 덜거나 되돌리기, 그림, 설명
   const bottle = (k, tip) => ({ name: Raid.goods[k].name, have: () => S.raid.materials?.[k] || 0, take: (n) => (S.raid.materials[k] += n), art: () => GearArt.good(k), tip })
   const pouch = {
-    potion: { name: '산딸기 물약', have: () => S.raid.potions, take: (n) => (S.raid.potions += n), art: () => Raid.badge(8), tip: '체력 절반을 채워요' },
+    potion: { name: '산딸기 물약', have: () => S.raid.potions, take: (n) => (S.raid.potions += n), art: () => GearArt.good('potion'), tip: '나 또는 동료 체력 50% 회복' },
     tonic: bottle('tonic', '힘을 세 단계까지 끌어올려요'),
     dew: bottle('dew', '체력 30%와 나쁜 상태를 씻어요'),
   }
@@ -760,7 +759,10 @@ window.Lair = (() => {
     ui.pad = el(ui.cam, 'i', 'la-pad')
     const foe = (ui.foe = el(ui.cam, 'div', 'la-foe'))
     el(foe, 'i', 'la-wrath')
-    if (!still()) ExpeditionFX.prepare(attackArt(st.boss), st.boss >= worldStart)
+    if (!still()) {
+      if (st.boss >= worldStart) WorldFX.prepare(st.boss-worldStart)
+      else ExpeditionFX.prepare(st.boss)
+    }
     ui.beast = BossArt.sprite(st.boss)
     foe.append(ui.beast)
     const team = (ui.team = el(ui.cam, 'div', 'la-team size-' + Object.keys(st.team).length))
@@ -1091,16 +1093,33 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       back()
     } else if (menu === 'bag') {
       const uses = Math.max(0, rule.flasks(st) - (p.used || 0))
-      el(ui.command, 'p', 'la-ask', st.ban ? '이번 턴에는 덩굴이 물약을 묶었어요' : uses ? '이번 전투에서 ' + uses + '병 더 쓸 수 있어요' : '이번 전투에서 쓸 물약을 다 썼어요')
+      el(ui.command, 'p', 'la-ask', p.sleep ? '잠든 동안에는 물약을 쓸 수 없어요' : st.ban ? '이번 턴에는 덩굴이 물약을 묶었어요' : uses ? '이번 전투에서 ' + uses + '병 더 쓸 수 있어요' : '이번 전투에서 쓸 물약을 다 썼어요')
       const shelf = el(ui.command, 'div', 'la-pouch')
       for (const [m, v] of Object.entries(pouch)) {
-        const b = button(shelf, 'la-item', null, () => choose(m), uses > 0 && v.have() > 0 && !st.ban && !sending)
+        const targetable = m === 'potion' && several(st)
+        const b = button(shelf, 'la-item', null, () => {
+          if (!targetable) return choose(m)
+          menu = 'restore'
+          update()
+        }, uses > 0 && v.have() > 0 && !st.ban && !sending && !p.sleep)
         b.append(v.art())
         const t = el(b, 'span')
         el(t, 'b', '', v.name + ' × ' + v.have())
         el(t, 'small', '', v.tip)
       }
       back()
+    } else if (menu === 'restore') {
+      el(ui.command,'p','la-ask','산딸기 물약 · 회복할 동료를 선택하세요')
+      const grid = el(ui.command,'div','la-aim heal-grid')
+      for (const [x,q] of Object.entries(st.team)) {
+        const gain = Math.min(q.max-q.hp,Math.round(q.max/2))
+        const b = button(grid,'',null,()=>choose('potion',x), !sending && q.hp>0 && gain>0 && pouch.potion.have()>0)
+        const title = el(b,'b','',x===k?'나':who(x,st))
+        el(title,'span','',!q.hp?'기절':gain?'+'+comma(gain):'가득 참')
+        el(b,'small','',comma(q.hp)+' / '+comma(q.max))
+        el(b,'i').style.width = 100*q.hp/q.max+'%'
+      }
+      button(ui.command,'la-back','‹ 가방',()=>{menu='bag'; update()})
     } else if (menu === 'cheer') {
       el(ui.command, 'p', 'la-ask', '누구를 응원할까요? 힘이 솟고 나쁜 상태가 사라져요. 쓰러진 친구는 일어나요!')
       const grid = el(ui.command, 'div', 'la-aim')
@@ -1255,7 +1274,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
     c.clearRect(0, 0, w, h)
     bits = bits.filter((b) => {
-      if (b.k === 'expedition' || b.k === 'weapon') {
+      if (b.k === 'world' || b.k === 'expedition' || b.k === 'weapon') {
         b.t = Math.max(0,at-b.clock)*pace - (b.lag || 0)
         return !rush && b.t < b.life
       }
@@ -1265,6 +1284,10 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       if (b.t < 0) continue
       if (b.k === 'weapon') {
         WeaponFX.draw(c,b)
+        continue
+      }
+      if (b.k === 'world') {
+        WorldFX.draw(c,b)
         continue
       }
       if (b.k === 'expedition') {
@@ -1744,11 +1767,15 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     }
     const act = [...b.acts, b.sign].find((a) => a?.name === e.name) || b.rage
     if ((st.boss < first || st.boss >= worldStart) && targets.length && !rush) {
-      const hit = ExpeditionFX.start({
-        id: attackArt(st.boss), world: st.boss >= worldStart, name: e.name, big, from: foeAt(act.limb),
+      const world = st.boss >= worldStart
+      const id = world ? st.boss-worldStart : st.boss
+      const skill = world && e.name === '별의 쇄도' ? 2 : [...b.acts,b.sign,b.rage].indexOf(act)
+      const hit = (world ? WorldFX : ExpeditionFX).start({
+        id, skill, name: e.name, big, from: foeAt(act.limb),
         targets: targets.map(heroAt), body: ui.beast, move, unit: unit(), add,
       })
-      noise(hit*.68, [320,1250,640,960,250,1700][attackArt(st.boss)], .11, 'bandpass')
+      const tones = world ? [580,950,2350,210,1830,120] : [320,1250,640,960,250,1700]
+      noise(hit*.68, tones[id], .11, 'bandpass')
       await rest(hit)
       if (big) {
         thud(1.4)
@@ -1864,7 +1891,12 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       flask.classList.add('la-flask')
       u.body.append(flask)
       move(u.body, [{ transform: 'none' }, { transform: 'rotate(-14deg)' }, { transform: 'none' }], 620)
-      speak(subject(name) + ' ' + vial.name + (has(vial.name) ? '을' : '를') + ' 마셨어요!')
+      const recipient = e.heal[0][0]
+      if (recipient !== e.who) {
+        const goal = heroAt(recipient)
+        speak(subject(name)+' '+who(recipient,st)+'에게 물약을 건넸어요!', 'good')
+        for (let i=0;i<8;i++) add('star',0,0,{from:at,to:goal,arc:(26+i*4)*unit(),life:350+i*12,size:7*unit(),col:i%2?'#a9ffcb':'#fff5ba'})
+      } else speak(subject(name) + ' ' + vial.name + (has(vial.name) ? '을' : '를') + ' 마셨어요!')
       await rest(430)
       flask.remove()
       return healed(e)

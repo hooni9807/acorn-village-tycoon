@@ -123,3 +123,22 @@ main .quests #to-world-boss{
 }
 
 :is(.beast-11,.beast-12,.beast-13) .la-portrait{scale:-1 1}
+
+/* 공격 자세는 처음부터 왼쪽을 바라본다. */
+#lair .la-foe .la-portrait.world-pose { scale:1; }
+#lair .la-body .la-flask.market-art {width:43%;height:auto;aspect-ratio:1}
+#lair .heal-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+  max-height:26dvh;overflow:auto;padding:2px;
+}
+#lair .heal-grid button {
+  display:grid;gap:2px;position:relative;overflow:hidden;justify-content:stretch;
+  background:linear-gradient(#fffcf0,#f4ead6);border:1px solid #cba66e;border-radius:11px;
+  padding:5px 8px 9px;color:#452e41;box-shadow:0 2px #97724f;text-shadow:none;
+}
+#lair .heal-grid button b{display:flex;justify-content:space-between;gap:4px;font-size:16px}
+#lair .heal-grid button span{color:#147458;white-space:nowrap}
+#lair .heal-grid button small{font-size:14px;color:#69505f}
+#lair .heal-grid button i{position:absolute;left:0;bottom:0;height:5px;background:#2eaa83}
+#lair .heal-grid button:disabled{opacity:.72;filter:grayscale(.78)}
+@media(min-width:650px){#lair .heal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
