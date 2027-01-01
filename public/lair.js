@@ -992,6 +992,7 @@ window.Lair = (() => {
   }
   function transformHero(u,form) {
     const key=form ? [form.ultimate,form.stars,form.complete].join(':') : ''
+    u.activeForm=form || null
     if (key===(u.formKey || '')) return
     u.costume?.clear()
     u.costume=form ? SetCinema.dress(u.actor,form) : null
@@ -1007,7 +1008,7 @@ window.Lair = (() => {
       setHero(k, p.hp)
       transformHero(ui.heroes[k],p.form)
       const list = Object.keys(ails).filter((x) => p[x] > 0).map((x) => ails[x])
-      if (p.form) list.unshift(['변신 '+p.form.turns+'턴','#7342a4'])
+      if (p.form) list.unshift([p.form.turns?'변신 '+p.form.turns+'턴':'변신 방어','#7342a4'])
       if (p.up) list.push(['힘 +' + p.up, '#e2572f'])
       if (p.hp <= 0) list.push([(p.rest || 0) + 1 + '턴 뒤 일어나요', '#7a6a72'])
       chips(ui.heroes[k].tags, list)
@@ -1103,6 +1104,8 @@ window.Lair = (() => {
         crest.alt=''
         el(state,'span','',Raid.modes[f.ultimate].set+' '+f.stars+'성 · 변신 '+f.turns+'턴')
         el(state,'strong','','위력 ×'+rule.formPower(f).toFixed(2))
+        const ward=rule.formDefense(f)
+        el(state,'small','','방어력 +'+ward.defense+'%  ·  보스 공격 피해 −'+ward.resist+'%')
       }
       const choices = rule.moves(p).map((mv,m)=>({mv,m}))
       choices.sort((a,b)=>Number(!!b.mv.stars)-Number(!!a.mv.stars))
@@ -1188,7 +1191,15 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         update()
       }
       make('m-fight', '싸우기', gear[p.gear]?.name || '맨손', go('fight'))
-      make('m-guard', '버티기', p.held ? '연달아 하면 절반만 막아요' : '받는 피해 75% 감소', () => choose('guard'))
+      const guard=p.form ? Raid.modes[p.form.ultimate].set+' 방어' : '버티기'
+      make('m-guard',guard,p.held?'연속 방어 50%':p.perk==='wall'?'완전 방어':'받는 피해 75% 감소',()=>choose('guard'))
+      if(p.form){
+        const b=grid.querySelector('.m-guard')
+        b.classList.add('form-guard')
+        b.style.setProperty('--sigil',StarArt.palette(p.form.stars)[0])
+        const def=rule.formDefense(p.form)
+        b.title='변신 중 방어력 +'+def.defense+'% · 보스 공격 피해 −'+def.resist+'%'
+      }
       make('m-bag', '가방', '물약 ' + vials() + '병', go('bag'))
       make('m-cheer', '응원', link ? '친구에게 힘을 줘요' : '스스로 기운을 북돋아요', link ? go('cheer') : () => choose('cheer', k))
     }
@@ -1788,7 +1799,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         const at = heroAt(k)
         ring(at.x, at.y + 28 * unit(), 76, tint[e.type][0], 0.35, 620)
         if (e.fx === 'shield') {
-          if (!WardFX.play(ui.heroes[k],at,'team',unit(),move,add))
+          if (!WardFX.play(ui.heroes[k],at,'team',unit(),move,add,u.activeForm || ui.heroes[k].activeForm))
             add('dome', at.x, at.y, { size: 62 * unit(), life: 900 })
         }
         else for (let i = 0; i < 14; i++) add(shape[e.type], at.x + rand(-24, 24), at.y + 30, { vy: rand(-0.2, -0.06), life: rand(400, 800), size: rand(5, 11) * unit(), col: tint[e.type][i % 2], a: rand(0, 6) })
@@ -2083,8 +2094,18 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
             const [ultimate,stars,complete]=e.form || []
             transformHero(player,stars ? {ultimate,stars,complete:!!complete} : null)
           }
+          // 공격 직후 쓰러지거나 변신이 끝났을 때도 피격 순간의 세트로 재생한다.
+          if(e.who==='b' && e.t==='move'){
+            for(const [k,,,snapshot] of e.hurt || []){
+              if(!snapshot)continue
+              const [ultimate,stars,complete,guard]=snapshot
+              const target=ui.heroes[k]
+              transformHero(target,{ultimate,stars,complete:!!complete})
+              target.guard=!!guard
+              target.h.classList.toggle('guarding',!!guard)
+            }
+          }
           await scene(e, st)
-          if(player && !e.stars && e.form?.[3]===1)transformHero(player,null)
           for(const [k,,hp] of e.hurt || [])if(hp<=0)transformHero(ui.heroes[k],null)
           if (calm && ui.shown > 0 && ui.shown / st.max < 0.34) await wrath(st)
           await rest(110)

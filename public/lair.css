@@ -2088,3 +2088,13 @@ body:has(> #turn-call.waiting) #tip {
   .la-awake .asc-form {animation:awakening 380ms ease-out;transform-origin:50px 65px}
   @keyframes awakening {from{opacity:.2;transform:scale(1.42)}to{opacity:1;transform:scale(1)}}
 }
+
+.la-awake-status {flex-wrap:wrap;row-gap:1px}
+.la-awake-status small {flex-basis:100%;font-size:14px;color:#ffdf9b;text-align:center}
+.la-menu button.form-guard {
+  border:1px solid var(--sigil);
+  background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--sigil) 44%,transparent),transparent 72%),linear-gradient(130deg,#341f4f,#223261);
+  box-shadow:inset 0 0 0 2px #f7df992e,0 3px #1c0f18
+}
+.la-menu button.form-guard b {font-size:clamp(16px,4.5vw,21px);color:#fff4c2}
+.la-awake .set-aura {transform-origin:50px 60px}

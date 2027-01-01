@@ -96,6 +96,11 @@ function setMoves(p) {
     })
 }
 
+// 기본 방어력과 방어 계산 후의 피해 감소를 별도로 적용한다.
+export const formDefense = f => ({
+  defense: 4 + 6*f.stars + (f.complete ? 10 : 0),
+  resist: 2 + 3*f.stars + (f.complete ? 5 : 0),
+})
 export const formPower = f => (1.35 + f.stars * .16) * (f.complete ? 1.15 : 1)
 export function moves(card) {
   const [, kind, names, fx] = styles[card.kind] || styles.blade
@@ -435,7 +440,8 @@ function arena(st) {
   function mine(k) {
     const p=team[k], before=p.form
     actHero(k)
-    if (before && p.form===before && --before.turns<=0) delete p.form
+    // 마지막 버티기도 보스의 반격까지 유지되도록 해제는 finish에서 한다.
+    if (before && p.form===before) before.turns=Math.max(0,before.turns-1)
   }
   function actHero(k) {
     const p = team[k],
@@ -549,13 +555,20 @@ function arena(st) {
       const p = team[k]
       let n = (st.power * a.pow) / 50 * match(a.type, p.type) ** 0.5 * (0.92 + dice(st) * 0.16)
       if (a.to === 'all' && st.size > 2) n *= 0.85
-      n = Math.max(n * 0.25, n - p.def * 0.9)
+      const form=p.form
+      const ward=form && formDefense(form)
+      const defense=p.def*(1+(ward?.defense || 0)/100)
+      n = Math.max(n * 0.25, n - defense * 0.9)
+      if (ward) n *= 1-ward.resist/100
       if (st.burn && a.kind === 'phys') n *= 0.8
       n *= (1 - (p.guard || 0)) * (st.shield ? 0.65 - .015*(st.shieldStars || 0) : 1) * (p.perk === 'veil' ? 0.8 : 1) * (1 - (p.ward || 0) / 100)
       n = p.guard === 1 ? 0 : Math.max(1, Math.round(n))
       if (n) hurt(k, n)
       if (a.fx === 'suck') gained += (st.cap * 0.24 * (1 - (p.guard || 0))) / targets.length
-      return [k, n, p.hp]
+      // 피격 뒤 변신이 해제되어도 로그에는 타격 직전의 모습과 방어 여부를 남긴다.
+      const hit=[k,n,p.hp]
+      if (form) hit.push([form.ultimate,form.stars,+form.complete,+!!p.guard])
+      return hit
     })
     if (gained) {
       const n = Math.max(0, Math.min(Math.round(gained), st.max - st.hp))
@@ -622,6 +635,7 @@ function finish(st) {
     for (const x of ['burn', 'slow', 'soft', 'mark', 'shield']) if (st[x] > 0) st[x]--
     if (!st.shield) delete st.shieldStars
   }
+  for(const p of Object.values(team)) if(p.form?.turns===0) delete p.form
   if (!st.hp) st.end = 'win'
   else if (!alive(st).length) st.end = 'down'
   st.picks = {}

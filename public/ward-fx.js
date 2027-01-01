@@ -65,12 +65,70 @@ window.WardFX = (() => {
     return pieces.length ? {pieces,lead:pieces[0]} : null
   }
 
-  function play(u,at,mode,unit,move,add) {
-    if (!u.ward) return false
-    const {lead:{n,angle,group}}=u.ward
+  // 세트별 반동 방향, 회복 자세, 방패의 기울기와 수호 문양
+  const guardians = [
+    ['#79d965',-3, 7,  5, -6,'M-6 9Q-13-12 10-15Q18 5-6 9ZM-10 15L6-9M-3 4L-4-5M0-1L7-2'],
+    ['#26edda',-9,-2,-14, 13,'M-15 6Q-7-14 6-9Q15-5 10 2Q7-4 2 1Q-2 7 14 6Q0 15-15 6Z'],
+    ['#bef668', 2,-8,  9,-15,'M0-16L8-4 2-6 2 12 0 16-2 12-2-6-8-4ZM-2 8L-9 3M2 8L9 3'],
+    ['#c699ff', 4, 9, -6,  2,'M0-17L11-4 6 10 0 16-6 10-11-4ZM0-17V16M-11-4L0 3 11-4'],
+    ['#ffd65c',-6, 1, 17, 24,'M0 15V-12M0 7Q-12 6-10-4Q0-1 0 7Q12 6 10-4Q0-1 0 7M0-4Q-7-10 0-17Q7-10 0-4'],
+    ['#ff793a',-4,-6,-17,-19,'M0 15Q-15 9-9-9L-4-3Q2-8 0-17Q18 0 8 11ZM0 11Q-6 5 1-2Q6 6 0 11'],
+    ['#52ceff',-8, 4, 14,-26,'M0-6V14M-14 2Q0 25 14 2L8 4M-14 2L-9 3M-8-3H8M-4-10A4 4 0 1 0 4-10A4 4 0 1 0-4-10'],
+    ['#ff81ae', 0,-12,-9, 17,'M0-16L3-5 13-10 6 0 14 7 3 5 0 16-3 5-14 7-6 0-13-10-3-5Z'],
+    ['#af75fc', 6, 5, -2, -5,'M0-16L13 0 0 16-13 0ZM0-10L7 0 0 10-7 0ZM-13 0H13'],
+    ['#b1a5ff',-2,-15,12, 31,'M0-16L4-4 16 0 4 4 0 16-4 4-16 0-4-4ZM-12 8L12-8'],
+    ['#8bf2ff', 3, 1, -8,  7,'M0-16V16M-14-8L14 8M-14 8L14-8M-6-13L0-8 6-13M-6 13L0 8 6 13'],
+    ['#ff9972',-5,-5,  8,-21,'M-14 5Q0 20 14 5ZM-8 1Q-13-4-6-10M0 1Q-6-5 1-16M8 1Q3-5 10-11']
+  ]
+  const crests=new Map()
+  function awakened(form,ward){
+    const g=form.ultimate,n=form.stars
+    const [color,dx,dy,turn,angle,d]=guardians[g]
+    if(!crests.has(g))crests.set(g,new Path2D(d))
+    const [ink,light]=StarArt.palette(n)
+    return {pieces:ward?.pieces || [],lead:{n,ink,light,angle:0,group:g},
+      guardian:{g,n,color,dx,dy,turn,angle,icon:crests.get(g),full:form.complete}}
+  }
+
+  function react(u,mode,unit,move,ward,ms){
+    const {g,n,dx,dy,turn,angle}=ward.guardian
+    const [x,y,tilt,bx,by,roll,brace,rise]=forms[n]
+    const hit=mode==='hit',block=mode==='block',contact=hit||block
+    const recoil=(hit?1:.46)*(1-.035*n)
+    const frame=(a,b,r,s,offset)=>({
+      transform:'translate('+a*unit+'px,'+b*unit+'px) rotate('+r+'deg) scale('+(2-s)+','+s+')',offset
+    })
+    const catchAt=contact ? .16:.36
+    const bracePose=contact
+      ?frame((x+dx)*recoil,(y+dy)*recoil,(tilt+turn)*recoil,dy>0 ? .86:1.05,catchAt)
+      :frame(brace*.66+dx,rise*.65+dy,turn+brace*.55,.94,catchAt)
+    move(u.body,[frame(0,0,0,1,0),bracePose,
+      {...bracePose,offset:catchAt+(g===3||g===10 ? .19:.09)},
+      frame(bx*.65-dx*.46+(block?6:0),by*.6-dy*.35,roll*.55-turn*.35,1.04,.72),
+      frame(0,0,0,1,1)],ms,'cubic-bezier(.2,.58,.31,1)')
+    if(block||mode==='guard'){
+      move(u.shield,[{transform:'none'},
+        {transform:'translateX('+(block?-9:10)+'px) rotate('+(angle+roll)+'deg) scale('+(1.15+n*.035)+')',offset:.31},
+        {transform:'none'}],ms)
+    }
+    if(u.costume){
+      move(u.costume.armor,[{opacity:1},{opacity:.55,offset:.2},{opacity:1}],ms)
+      move(u.costume.wings,[{scale:'1'},{scale:hit?'.81 1.08':'1.21 .92',offset:.3},{scale:'1'}],ms)
+    }
+  }
+
+  function play(u,at,mode,unit,move,add,form=u.activeForm) {
+    const ward=form ? awakened(form,u.ward) : u.ward
+    if (!ward) return false
+    const {lead:{n,angle,group}}=ward
     const [x,y,tilt,bx,by,roll,brace,rise]=forms[n]
     const hit=mode==='hit', block=mode==='block', team=mode==='team'
     const ms=hit?430:block?308:390
+    if(ward.guardian){
+      react(u,mode,unit,move,ward,ms)
+      add('ward',at.x,at.y,{mode,ward,unit,life:(hit?465:block?420:595)+n*17,clock:performance.now()})
+      return true
+    }
     const pose=(dx,dy,a,s,offset)=>({
       transform:'translate('+dx*unit+'px,'+dy*unit+'px) rotate('+a+'deg) scale('+(2-s)+','+s+')',offset
     })
@@ -102,6 +160,75 @@ window.WardFX = (() => {
   const dragon=new Path2D('M-33-34Q23-75 52-7L43-11 40 4 30-16 36-15Q17-51-33-34Z')
   const crown=new Path2D('M-18-40L-25-61-9-51 0-68 9-51 25-61 18-40ZM-16-36H16')
   const kite=new Path2D('M0-42Q19-31 34-31Q38 16 0 41Q-38 16-34-31Q-19-31 0-42Z')
+  function guardianArt(c,b,t,open){
+    const {mode,ward:{guardian,lead:{ink,light}}}=b
+    const {g,n,color,angle,icon,full}=guardian
+    const hit=mode==='hit',block=mode==='block',team=mode==='team'
+    const count=3+Math.floor(n*.6)+(full?1:0)
+    const phase=forms[n][8]*t
+    const r=(30+2*n)*(hit ? .55+open*.86:open)
+    c.save()
+    c.rotate(angle*.007)
+    c.globalAlpha*=Math.min(1,(1-t)*2)
+    c.strokeStyle=color
+    c.lineWidth=2
+    c.beginPath()
+    for(let i=0;i<count;i++){
+      const a=tau*i/count+phase
+      const x=Math.cos(a)*r,y=Math.sin(a)*r
+      switch(g){
+        case 0:c.moveTo(x,36);c.quadraticCurveTo(-x,12,x*.87,y-12*open);break
+        case 1:c.moveTo(Math.cos(a)*r,6+Math.sin(a)*r);c.ellipse(0,6,r,r*.48,a,0,1.7);break
+        case 2:c.moveTo(x*1.35,y*1.35);c.lineTo(x,y);break
+        case 3:c.moveTo(x,y);c.lineTo(x*1.36,y*1.36);c.lineTo(x+9,y+6);break
+        case 4:c.moveTo(x,y);c.quadraticCurveTo(x-y*.7,y+x*.7,x*.66,y*.66);break
+        case 5:c.moveTo(x,y);c.bezierCurveTo(x+16,y-14,x-12,y-18,x,y-31*open);break
+        case 6:c.moveTo(x,y);c.lineTo(x-y*.46,y+x*.46);break
+        case 7:c.moveTo(x,y);c.lineTo(x*1.5,y*1.5);c.moveTo(y,x);c.lineTo(y*1.25,x*1.25);break
+        case 8:c.lineTo(x,y);break
+        case 9:c.moveTo(Math.cos(a)*r*1.3,Math.sin(a)*r*1.3);c.ellipse(0,0,r*1.3,r*.42,a,0,2.5);break
+        case 10:c.moveTo(x,y);c.lineTo(x*1.42,y*1.42);c.moveTo(x+y*.2,y-x*.2);c.lineTo(x*1.25,y*1.25);break
+        case 11:c.moveTo(x,y);c.quadraticCurveTo(x+15,y-20,x-5,y-30*open);break
+      }
+    }
+    if(g===8)c.closePath()
+    c.stroke()
+    c.restore()
+    function stamp(x,y,s,a){
+      c.save()
+      c.translate(x,y)
+      c.rotate(a)
+      c.scale(s,s)
+      c.fillStyle=color+'74'
+      c.fill(icon)
+      c.lineWidth=4.3
+      c.strokeStyle=ink
+      c.stroke(icon)
+      c.lineWidth=1.7
+      c.strokeStyle=light
+      c.stroke(icon)
+      c.restore()
+    }
+    for(let i=0;i<count;i++){
+      const a=tau*i/count+phase
+      stamp(Math.cos(a)*r,Math.sin(a)*r,.26+.018*n,a+Math.PI/2)
+    }
+    if(n>=6){
+      c.save()
+      c.rotate(-phase)
+      c.strokeStyle=light
+      c.lineWidth=n>=9?2.2:1.25
+      c.setLineDash([n*1.6,7,2,5])
+      c.beginPath()
+      c.arc(0,0,r+12,0,tau)
+      c.stroke()
+      c.restore()
+    }
+    const cx=team?0:block?30-9*Math.sin(t*Math.PI):hit?32+16*open:33
+    const cy=team?-40:hit?-12*open:0
+    stamp(cx,cy,(.65+n*.043)*(hit?1-t:open),angle*.01+phase*.18)
+  }
+
   function draw(c,b) {
     const {mode,ward:{pieces,lead},unit}=b
     const {n,ink,light}=lead
@@ -210,6 +337,7 @@ window.WardFX = (() => {
       seal(crown,ink+'dd')
     }
     c.restore()
+    if(b.ward.guardian)guardianArt(c,b,t,open)
     // 각 부위에서 시작하는 빛줄기와 장비 문양. 추가 파티클 없이 한 캔버스에서 처리한다.
     for(const p of pieces){
       const a=p.angle+forms[p.n][8]*(hit?-.52:.36)*t
