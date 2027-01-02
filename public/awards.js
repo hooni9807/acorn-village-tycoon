@@ -79,7 +79,8 @@ window.Awards = (() => {
     return { name, label, goal, n: count(badges[id - 1]) }
   }
   const equipped = () => (d.honor && badges[d.honor - 1] && earned(badges[d.honor - 1]) ? d.honor : 0)
-  const title = (id) => badges[id - 1]?.[1] || ''
+  const publicHonor = () => S.lair?.league?.badge || equipped()
+  const title = (id) => badges[id - 1]?.[1] || window.LeagueSeasons?.title(id) || ''
   let known = badges.filter(earned),
     tab = 0,
     feats = false,
@@ -359,5 +360,5 @@ window.Awards = (() => {
   }
   const bits = () => badges.map((b) => (earned(b) ? 1 : 0)).join('')
   tick()
-  return { ways, tick, equipped, title, titles: badges.map((b) => b[1]), effects, effectText, grant, bits, give, shop: () => open(true) }
+  return { ways, tick, equipped, publicHonor, title, titles: badges.map((b) => b[1]), effects, effectText, grant, bits, give, shop: () => open(true) }
 })()

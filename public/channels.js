@@ -204,7 +204,7 @@ function snapshot() {
     glints: GearLight.snapshot(S.raid),
     townPos: view ? townPosition() : 4351,
     farm,
-    honor: window.Awards?.equipped() || 0,
+    honor: window.Awards?.publicHonor() || 0,
     level: window.Status.level(),
     lots: V.lots.join(''),
     armed: S.raid.weapon >= 0,

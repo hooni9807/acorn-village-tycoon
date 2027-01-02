@@ -722,15 +722,43 @@ export async function connect(notify, network) {
 export function bossLeague() {
   const uid=auth.currentUser?.uid
   if(!uid)throw Error('LOGIN_REQUIRED')
-  const path=ref(db,'bossRanks/'+uid)
+  const board=key=>key?'bossPeriods/'+key:'bossRanks'
+  const best=(key,scope,metric)=>query(ref(db,board(key)),orderByChild(scope+'/'+metric),limitToLast(100))
   return {
     uid,
-    publish: async card=>{
+    publish: async (card,periods)=>{
       if(auth.currentUser?.uid!==uid)throw Error('ACCOUNT_CHANGED')
-      await set(path,card)
+      const changes={['bossRanks/'+uid]:card}
+      for(const [key,row] of Object.entries(periods))changes[board(key)+'/'+uid]=row
+      await update(ref(db),changes)
     },
-    watch(scope,metric,receive,fail){
-      const top=query(ref(db,'bossRanks'),orderByChild(scope+'/'+metric),limitToLast(100))
+    async score(key,scope,metrics){
+      if(auth.currentUser?.uid!==uid)throw Error('ACCOUNT_CHANGED')
+      const connection=ref(db,'.info/connected')
+      const online=()=>new Promise(resolve=>onValue(connection,s=>resolve(s.val()),{onlyOnce:true}))
+      if(!await online())throw Error('OFFLINE')
+      const own=(await get(ref(db,board(key)+'/'+uid))).val()?.[scope]
+      if(!own)return null
+      const ranks=await Promise.all(metrics.filter(m=>own[m]>0).map(async metric=>{
+        const data=(await get(best(key,scope,metric))).val()||{}
+        const rank=1+Object.values(data).filter(row=>row[scope][metric]>own[metric]).length
+        return {rank,metric,points:own[metric]}
+      }))
+      if(!await online() || auth.currentUser?.uid!==uid)throw Error('OFFLINE')
+      return ranks.sort((a,b)=>a.rank-b.rank)[0]||null
+    },
+    watch(scope,metric,receive,fail,key,closed){
+      const top=best(key,scope,metric)
+      if(closed){
+        let active=true
+        Promise.all([get(top),get(ref(db,board(key)+'/'+uid))]).then(([list,own])=>{
+          if(!active)return
+          const rows=list.val()||{}
+          if(own.exists())rows[uid]=own.val()
+          receive(rows)
+        }).catch(()=>{if(active)fail()})
+        return ()=>{active=false}
+      }
       return onValue(top,snap=>receive(snap.val()||{}),fail)
     },
   }

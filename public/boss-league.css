@@ -170,3 +170,79 @@
 }
 @media(max-height:440px){.bl-find{position:static}}
 
+
+/* 원정 시즌과 시상소 */
+.ls-cycles,.ls-bar,.ls-head,.ls-receipt,.ls-tier,.ls-gallery,.ls-shop>div{display:flex;align-items:center;gap:7px}
+.ls-cycles{margin:1px 12px 5px;padding:3px;flex:none;background:#120f21;border-radius:13px}
+#boss-league .ls-cycles button{flex:1;color:#d2bfdc;font-size:16px;padding-block:6px}
+#boss-league .ls-cycles [aria-pressed=true]{color:#bbfff1;background:linear-gradient(135deg,#236459,#22404d);border-color:#58c8ac80}
+.ls-bar{flex:none;margin:0 13px 3px;gap:4px}
+.ls-bar small{flex:1;font-size:14px;color:#e4d5ef;word-break:keep-all}
+#boss-league .ls-bar button{padding:6px 9px;font-size:14px;white-space:nowrap}
+#boss-league .ls-prev{border-color:#806184;color:#ebd9f4}
+#boss-league .ls-toggle{background:linear-gradient(125deg,#fcd893,#e9ae59);color:#482133;font-weight:bold}
+.ls-name{display:block;color:var(--gold);font-size:13px}
+.ls-rewards{overflow:auto;overscroll-behavior:contain;min-height:0;margin-top:4px;padding:10px 14px 22px;border-top:1px solid var(--line);scrollbar-width:thin;scrollbar-color:#806184 transparent}
+.ls-head{position:relative;isolation:isolate;overflow:hidden;padding:12px;background:radial-gradient(ellipse at 0 0,#985038,transparent 68%),linear-gradient(120deg,#683556,#332341);border:1px solid #f7c46d99;border-radius:16px;gap:10px}
+.ls-head:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from 0deg at 35px 33px,#ffedb409 0 10deg,transparent 10deg 22deg)}
+.ls-icon svg{width:44px;display:block;filter:drop-shadow(0 3px 3px #36192d)}
+.ls-head div,.ls-tier div{flex:1;min-width:0;display:grid;gap:3px}
+.ls-head b{font-size:19px;color:#fff2c4}
+.ls-head small,.ls-tier small{color:#e2cfe5;font-size:14px}
+.ls-head>strong{white-space:nowrap;font-size:18px;color:#ffe08c;border-radius:16px;background:#23182fa6;padding:6px 10px;border:1px solid #edbe6655}
+.ls-note{padding:8px 2px;color:#d9cbe6;font-size:14px;line-height:1.45;word-break:keep-all}
+.ls-receipt{padding:10px;border-radius:12px;background:#203f42;border:1px solid #71dabc55;justify-content:space-between;line-height:1.35}
+.ls-receipt b{color:var(--teal);font-size:15px;word-break:keep-all}
+#boss-league .ls-receipt button{flex:none;background:#8fead0;color:#193534;font-size:15px;padding:9px 12px}
+#boss-league .ls-rewards button:disabled{opacity:.62}
+#boss-league .ls-rewards h3{color:#ffe1a9;font-size:18px;margin:18px 0 8px;text-align:left}
+.ls-tiers{background:#30233f;border-radius:15px;overflow:hidden;border:1px solid var(--line)}
+.ls-tier{padding:9px 12px;background:linear-gradient(100deg,#ffffff06,transparent)}
+.ls-tier+.ls-tier{border-top:1px solid var(--line)}
+.ls-tier>b{flex:none;width:74px;text-align:center;border-radius:8px;padding:6px 0;font-size:14px;background:#ffffff0b;color:#dac8e9}
+.ls-tier[data-medal="0"]{background:linear-gradient(105deg,#87492d,#4e3042)}
+.ls-tier[data-medal="0"]>b{background:linear-gradient(#ffeda5,#f5ba58);color:#462337}
+.ls-tier[data-medal="1"]>b{background:#c8dcf2;color:#24324a}
+.ls-tier[data-medal="2"]>b{background:#efae7b;color:#542a25}
+.ls-tier em{font-style:normal;color:#ffda77;font-size:17px;white-space:nowrap}
+.ls-tier.ls-earned{box-shadow:inset 4px 0 var(--teal)}
+.ls-gallery{flex-wrap:wrap}
+#boss-league .ls-gallery button{padding:7px 10px;border-color:#ab81b5;color:#f0d5f0;font-size:15px}
+#boss-league .ls-gallery [aria-pressed=true]{color:#ffeb98;border-color:#ffd57b;background:#744339}
+.ls-shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px}
+.ls-shop>div{padding:8px;border-radius:13px;background:#382940}
+.ls-shop>div>:first-child{flex:none;width:35px;height:35px}
+.ls-shop b{flex:1;min-width:0;font-size:15px}
+#boss-league .ls-shop button{font-size:14px;border-color:#cda57175;color:#ffdc91}
+@media(max-width:430px){
+ .ls-bar small,.ls-tier small{font-size:12px}
+ .ls-rewards{padding-inline:9px}
+ .ls-icon svg{width:32px}
+ .ls-head{padding:10px;gap:6px}
+ .ls-head b{font-size:16px}
+ .ls-head small{font-size:13px}
+ .ls-tier{padding-inline:7px}
+ .ls-tier>b{width:61px;font-size:13px}
+ .ls-tier strong{font-size:15px}
+}
+@media(max-height:490px){
+ #boss-league[open]{display:grid;grid-template-columns:minmax(160px,32%) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;overflow-y:auto}
+ .bl-head,.bl-modes,.ls-cycles,.ls-bar{grid-column:1}
+ .bl-head{grid-row:1}
+ .bl-head .bl-trophy{display:none}
+ .bl-modes{grid-row:2;flex-wrap:wrap;padding:4px}
+ #boss-league .bl-modes button{font-size:13px;padding:3px;min-height:32px}
+ .ls-cycles{grid-row:3;margin-inline:4px}
+ #boss-league .ls-cycles button{padding-inline:2px;font-size:14px}
+ .ls-bar{grid-row:4;flex-wrap:wrap;align-self:start;margin-inline:5px}
+ .ls-bar small{flex-basis:100%}
+ .bl-metrics{grid-column:2;grid-row:1}
+ .bl-body{grid-column:2;grid-row:2/5}
+ .ls-rewards{grid-column:2;grid-row:1/5}
+}
+
+.name-tag .tag-title.ls-honor{
+  border:1px solid #ffe2a1;background:linear-gradient(115deg,#512751,#281d46 70%,#793958);
+  color:#ffe9a2;box-shadow:0 2px 4px #26143288;text-shadow:0 1px 2px #1e1028
+}
+.name-tag .tag-title.ls-honor:before{content:'✦ ';color:#ffce61}

@@ -65,7 +65,7 @@ export function createSquare(move, mine) {
         else Actors.redress(node.firstChild,me ? undefined : p)
         entry.look = look
       }
-      const rank = me ? { level: window.Status.level(), honor: window.Awards.equipped() } : p
+      const rank = me ? { level: window.Status.level(), honor: window.Awards.publicHonor() } : p
       if (entry.rank !== rank.level + ':' + rank.honor) {
         entry.rank = rank.level + ':' + rank.honor
         const name = node.querySelector(':scope > small')

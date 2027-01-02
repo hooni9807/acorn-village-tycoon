@@ -71,6 +71,7 @@ const scripts = [
   'picker',
   'armory',
   'scroll',
+  'league-seasons',
   'boss-league',
   'lair',
   'store',

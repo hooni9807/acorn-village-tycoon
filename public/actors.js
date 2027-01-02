@@ -450,12 +450,12 @@ const Actors = (() => {
     const label = document.createElement('b')
     e.append(label)
     const level = who ? who.level : window.Status?.level()
-    const honor = who ? who.honor : window.Awards?.equipped()
+    const honor = who ? who.honor : window.Awards?.publicHonor()
     label.textContent = 'Lv.' + (level || 1)
     const title = honor && window.Awards?.title(honor)
     if (title) {
       const badge = document.createElement('i')
-      badge.className = 'tag-title' + (honor > 16 ? ' rare' : '')
+      badge.className = 'tag-title' + (honor > 16 ? ' rare' : '') + (honor>24?' ls-honor':'')
       badge.textContent = title
       e.prepend(badge)
     }
@@ -477,7 +477,7 @@ const Actors = (() => {
   let worn = ''
   setInterval(() => {
     syncEquipment()
-    const key = [window.Status?.level(), window.Awards?.equipped()].join()
+    const key = [window.Status?.level(), window.Awards?.publicHonor()].join()
     if (key === worn || !window.Status) return
     worn = key
     tag(hero)

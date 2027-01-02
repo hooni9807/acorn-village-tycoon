@@ -13,19 +13,23 @@ window.BossLeague = (D,worldStart) => {
   const metrics={mvps:'MVP',damage:'누적 피해',peak:'최대 피해',clears:'클리어',battles:'참전'}
   const num=n=>n.toLocaleString('ko-KR')
   const value=(n,k)=>num(n)+(['damage','peak'].includes(k)?'':'회')
-  const card=()=>{
-    const {raid,world}=stats
+  const seasons=window.LeagueSeasons
+  const periods=stats.periods??={}
+  let kind='a',period=seasons.span(kind),past=false,rewardOpen=false,timer
+  const blank=()=>({raid:initial(0),world:initial(0)})
+  const card=(source=stats)=>{
+    const {raid,world}=source
     const all={}
     for(const k of Object.keys(metrics))all[k]=k==='peak'?Math.max(raid[k],world[k]):raid[k]+world[k]
     const name=stats.useName && window.Friends.me()?.name
-    return {name:name?Actors.nick(name):stats.alias,...Actors.profile(),raid:{...raid},world:{...world},all}
+    return {name:name?Actors.nick(name):stats.alias,badge:stats.badge||0,...Actors.profile(),raid:{...raid},world:{...world},all}
   }
   let api,off,mode='all',metric='clears',request=0,remote={},loading=false,failed=false
   let last='',saving=false,queued=false,problem=false,ui
   const connect=async()=>api??=(await import('./realtime.js')).bossLeague()
   function status(){
     if(!panel.open || !ui)return
-    ui.status.textContent=demo?'체험 모드 · 내 기록만 표시':failed?'연결 실패 · 내 기록만 표시':problem?'기록 동기화 대기 중':loading?'순위 불러오는 중…':saving?'기록 저장 중…':'실시간 · 상위 100명'
+    ui.status.textContent=demo?'체험 모드 · 내 기록만 표시':failed?'연결 실패 · 내 기록만 표시':problem?'기록 동기화 대기 중':loading?'순위 불러오는 중…':saving?'기록 저장 중…':past?'마감 · 상위 100명':'실시간 · 상위 100명'
     ui.retry.hidden=!(failed||problem)
   }
   async function publish(){
@@ -33,12 +37,17 @@ window.BossLeague = (D,worldStart) => {
     if(saving){queued=true;return}
     const snapshot=card()
     if(!snapshot.all.battles && !snapshot.all.clears)return
-    const key=JSON.stringify(snapshot)
+    const timed={}
+    for(const k of ['d','w','m']){
+      const {key,start,end}=seasons.span(k)
+      if(periods[key])timed[key]={...card(periods[key]),start,end}
+    }
+    const key=JSON.stringify([snapshot,timed])
     if(last===key&&!problem)return
     saving=true
     status()
     try{
-      await (await connect()).publish(snapshot)
+      await (await connect()).publish(snapshot,timed)
       last=key
       problem=false
     }catch{problem=true}
@@ -49,12 +58,23 @@ window.BossLeague = (D,worldStart) => {
     }
   }
   function record(st,k,mvp){
-    const p=st.team[k],line=st.boss>=worldStart?stats.world:stats.raid
-    line.battles++
-    if(mvp)line.mvps++
-    if(st.end==='win')line.clears++
-    line.damage+=p.dealt||0
-    line.peak=Math.max(line.peak,p.peak||0)
+    const p=st.team[k],scope=st.boss>=worldStart?'world':'raid'
+    const active=new Set()
+    const lines=[stats[scope]]
+    for(const unit of ['d','w','m']){
+      const {key}=seasons.span(unit)
+      active.add(key)
+      active.add(seasons.span(unit,true).key)
+      lines.push((periods[key]??=blank())[scope])
+    }
+    for(const key in periods)if(!active.has(key))delete periods[key]
+    for(const line of lines){
+      line.battles++
+      if(mvp)line.mvps++
+      if(st.end==='win')line.clears++
+      line.damage+=p.dealt||0
+      line.peak=Math.max(line.peak,p.peak||0)
+    }
     // 마을 저장과 보상 지급은 네트워크 응답을 기다리지 않는다.
     queueMicrotask(publish)
   }
@@ -89,7 +109,22 @@ window.BossLeague = (D,worldStart) => {
       b.ariaPressed=String(read()===k)
     }
   }
+  function refreshRewards(){
+    ui.body.hidden=rewardOpen
+    ui.rewards.hidden=!rewardOpen
+    ui.controls.hidden=rewardOpen
+    ui.toggle.textContent=rewardOpen?'순위 보기':'보상 · 칭호'
+    ui.toggle.ariaPressed=String(rewardOpen)
+    ui.previous.hidden=kind==='a'||rewardOpen
+    ui.previous.textContent=past?'현재 보기':'직전 순위'
+    ui.period.textContent=rewardOpen?'순위 보상 · 별빛 훈장':seasons.range(period)+(past?' · 마감':'')
+    if(rewardOpen)ui.rewards.scrollTop=0
+    if(rewardOpen)seasons.rewards(ui.rewards,{kind,mode,stats,modes,metrics,api:connect,demo,el,btn,cup,publish,draw})
+    else ui.rewards.replaceChildren()
+  }
   async function watch(){
+    period=seasons.span(kind,past)
+    refreshRewards()
     const token=++request
     off?.()
     off=null
@@ -114,7 +149,7 @@ window.BossLeague = (D,worldStart) => {
         loading=false
         remote=rows
         draw()
-      },fail)
+      },fail,period.key,past)
     }catch{fail()}
   }
   function details(parent,scores){
@@ -167,7 +202,7 @@ window.BossLeague = (D,worldStart) => {
     if(!panel.open)return
     status()
     const id=api?.uid||'self'
-    const mine=card()
+    const mine=period.key?(past?(remote[id]||card(blank())):card(periods[period.key]||blank())):card()
     const rows=Object.entries({...remote,[id]:mine}).map(([uid,c])=>({
       uid,c,line:c[mode],points:c[mode][metric]
     })).filter(r=>r.points>0).sort((a,b)=>b.points-a.points||a.uid.localeCompare(b.uid))
@@ -212,7 +247,7 @@ window.BossLeague = (D,worldStart) => {
     }else leaders.forEach(({uid,c,line,points,rank},index)=>{
       const old=previous.get(uid)
       previous.delete(uid)
-      const signature=JSON.stringify([mode,metric,c.name,line,rank,leaders[0].points,mine[mode],uid===id?mine:null])
+      const signature=JSON.stringify([mode,metric,c.name,c.badge,line,rank,leaders[0].points,mine[mode],uid===id?mine:null])
       if(old?.blSignature===signature){
         if(ui.table.children[index]!==old)ui.table.insertBefore(old,ui.table.children[index])
         return
@@ -228,7 +263,8 @@ window.BossLeague = (D,worldStart) => {
       const row=el(item,'summary')
       const medal=el(row,'span','bl-rank',rank+'위')
       medal.dataset.rank=rank
-      el(row,'b','',c.name+(uid===id?' · 나':''))
+      const name=el(row,'b','',c.name+(uid===id?' · 나':''))
+      if(seasons.title(c.badge))el(name,'small','ls-name',seasons.title(c.badge))
       el(row,'strong','',metrics[metric]+' '+value(points,metric))
       const mini=el(row,'span','bl-stats')
       for(const k of ['mvps','damage','peak','clears','battles']){
@@ -250,6 +286,7 @@ window.BossLeague = (D,worldStart) => {
   function open(scope){
     if(panel.open)return
     mode=scope
+    past=rewardOpen=false
     panel.replaceChildren()
     const head=el(panel,'header','bl-head')
     el(head,'span','bl-trophy').innerHTML=cup
@@ -260,6 +297,14 @@ window.BossLeague = (D,worldStart) => {
     btn(head,'bl-close','×',()=>panel.close()).ariaLabel='랭킹 닫기'
     const nav=el(panel,'div','bl-modes')
     tabs(nav,modes,()=>mode,k=>mode=k)
+    const cycle=el(panel,'nav','ls-cycles')
+    cycle.ariaLabel='집계 기간'
+    tabs(cycle,seasons.labels,()=>kind,k=>{kind=k;past=false})
+    const bar=el(panel,'div','ls-bar')
+    const periodText=el(bar,'small')
+    const previous=btn(bar,'ls-prev','직전 순위',()=>{past=!past;watch()})
+    const toggle=btn(bar,'ls-toggle','보상 · 칭호',()=>{rewardOpen=!rewardOpen;refreshRewards()})
+    const rewards=el(panel,'div','ls-rewards')
     const controls=el(panel,'div','bl-metrics')
     tabs(controls,metrics,()=>metric,k=>metric=k)
     const body=el(panel,'div','bl-body')
@@ -268,7 +313,7 @@ window.BossLeague = (D,worldStart) => {
     const guide=el(body,'details','bl-guide')
     el(guide,'summary','','집계 기준 · 공개 이름 설정')
     el(guide,'p','','원정에는 수호자 토벌이 포함돼요. 동굴은 제외하고 솔로와 협동을 함께 집계해요. 동점은 공동 순위예요.')
-    el(guide,'p','','클리어는 기존 기록을 포함해요. 나머지는 업데이트 후 종료된 전투부터 집계해요. MVP는 승패와 관계없이 직접 피해 1위, 최대 피해는 한 기술의 실피해 합계예요.')
+    el(guide,'p','','누적 클리어는 기존 기록을 포함해요. 기간별 기록은 업데이트 이후부터 한국 시간 0시에 일간, 월요일에 주간, 매월 1일에 월간으로 나눠요.  MVP는 승패와 관계없이 직접 피해 1위, 최대 피해는 한 기술의 실피해 합계예요.')
     el(guide,'p','','로그인한 유저에게 랭킹 별명, 캐릭터와 전투 기록이 공개돼요.')
     const label=el(guide,'label')
     const check=el(label,'input')
@@ -301,13 +346,18 @@ window.BossLeague = (D,worldStart) => {
     el(hint,'span','','대원을 눌러 비교')
     const table=el(body,'div','bl-table')
     const noMatch=el(body,'div','bl-empty','일치하는 대원이 없어요.')
-    ui={body,stage,mine,table,status:statusText,retry,search,jump:jumpButton,count,noMatch}
+    ui={body,stage,mine,table,status:statusText,retry,search,jump:jumpButton,count,noMatch,rewards,controls,toggle,previous,period:periodText}
+    clearInterval(timer)
+    timer=setInterval(()=>{
+      if(panel.open && seasons.span(kind,past).key!==period.key)watch()
+    },10000)
     panel.showModal()
     publish()
     watch()
   }
   panel.addEventListener('close',()=>{
     if(panel.open)return
+    clearInterval(timer)
     request++
     off?.()
     off=null
