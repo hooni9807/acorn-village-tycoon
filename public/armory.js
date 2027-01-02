@@ -25,7 +25,12 @@ window.Armory = (() => {
   }
   const owned = () => Object.keys(R.items).map(Number).filter((i) => gear[i])
   const crafted = () => owned().filter((i) => gear[i].crafted)
-  const rank = (i) => R.items[i]?.myth ? 10 : R.items[i]?.grade ? 5+Raid.gradeOrder.indexOf(R.items[i].grade) : gear[i].rank ?? (gear[i].special ? 3 : gear[i].price > 1000 ? 2 : 1)
+  const rank = i => Raid.collectionRank(i,R.items[i])
+  const statName={attack:'공격',defense:'방어',max:'체력'}
+  function passiveLabel(i){
+    const {stat,value}=Raid.collectionBonus(i,R.items[i])
+    return statName[stat]+' +'+value
+  }
   const worn = (i) => Raid.worn(R, gear[i].slot) === i
   const name = (i) => (R.items[i]?.myth?'신화 ':'')+(Raid.stars(R.items[i])?'★'+Raid.stars(R.items[i])+' ':'')+gear[i].name + (R.items[i]?.level ? ' +' + R.items[i].level : '')
   // 재료 이름과 그림은 숲 재료, 토벌 소재, 놀이 재료를 한곳에서 찾는다.
@@ -222,6 +227,7 @@ window.Armory = (() => {
         const b = tile(stage, i, () => look(slot), ' at-' + slot + (here(slot) ? ' picked' : ''))
         b.ariaLabel += ' · 누르면 ' + slots[slot] + ' 모두 보기'
         b.dataset.slot = slot
+        if(page==='bag')el(b,'span','ar-slot-name',slots[slot])
       } else {
         const b = button(stage, 'ar-tile ar-none at-' + slot + (here(slot) ? ' picked' : ''), slots[slot], () => look(slot))
         b.ariaLabel = slots[slot] + ' 빈자리 · 누르면 ' + slots[slot] + ' 모두 보기'
@@ -234,6 +240,20 @@ window.Armory = (() => {
       const box = el(stat, 'div')
       el(box, 'dt', '', k)
       el(box, 'dd', '', comma(v))
+    }
+    if(page==='bag'){
+      const sum=Raid.collection(R)
+      const card=el(side,'section','ar-collection')
+      const title=el(card,'div')
+      el(title,'b','','✦ 보유 효과')
+      el(title,'span','',owned().length+' / '+gear.length+'종 수집')
+      const rail=el(card,'progress')
+      rail.max=gear.length
+      rail.value=owned().length
+      rail.ariaLabel='장비 수집률'
+      const totals=el(card,'div','ar-totals')
+      for(const k of Object.keys(statName))el(totals,'strong','',statName[k]+' +'+comma(sum[k]))
+      el(card,'small','','벗어도 유지 · 같은 장비는 한 번만 적용')
     }
     const bonus = power(sums)
     const line = el(side, 'p', 'ar-bonus', bonus.length ? bonus.join(' · ') : '장신구와 세트를 갖추면 효과가 붙어요')
@@ -339,12 +359,13 @@ window.Armory = (() => {
     if (g.element) gems(head, g)
     const mine = Raid.worn(R, g.slot)
     const now = numbers(i)
-    const line = el(text, 'span', 'ar-power', now.join(' · '))
+    const line = el(text, 'span', 'ar-power', '착용 시 · '+now.join(' · '))
     if (mine >= 0 && mine !== i && !Raid.accessories.includes(g.slot)) {
       const diff = Raid.attr(i, R.items[i].level,R.items[i]) - Raid.attr(mine,R.items[mine].level,R.items[mine])
       if (diff) el(line, 'em', diff > 0 ? 'up' : 'down', (diff > 0 ? '▲' : '▼') + Math.abs(diff))
     }
     el(text, 'small', '', g.weapon ? g.skill + ' · ' + g.tip : g.story || g.skill + ' · ' + g.tip)
+    el(text,'span','ar-passive','✦ 보유 중 · '+passiveLabel(i))
     const acts = el(box, 'div', 'ar-acts')
     button(acts, worn(i) ? '' : 'green', worn(i) ? '벗기' : '착용', () => wear(i))
     if(worn(i)) button(acts, '', '강화', () => forge(i))
@@ -373,21 +394,51 @@ window.Armory = (() => {
       return
     }
     if (!list.includes(pick)) pick = list.find(worn) ?? list[0]
-    detail(body, pick)
-    if(gear[pick].weapon)limitPanel(body,pick)
-    const shelf = el(body, 'div', 'ar-shelf')
-    for (const i of list) {
-      const b = tile(shelf, i, () => {
-        pick = i
-        flash = ''
-        paint()
-      }, i === pick ? ' picked' : '')
-      b.ariaPressed = String(i === pick)
-      if (worn(i)) el(b, 'span', 'ar-worn', '착용')
-      if (!D.seen.includes(i) && gear[i].crafted) el(b, 'i', 'ar-new', '!')
+    const rack=el(body,'section','ar-rack')
+    const selection=el(rack,'div','ar-selection')
+    selection.role='status'
+    const inspect=el(body,'div','ar-inspect')
+    function inspectItem(){
+      selection.replaceChildren()
+      el(selection,'b','',(worn(pick)?'착용 중 · ':'')+name(pick))
+      el(selection,'span','','보유 '+passiveLabel(pick))
+      inspect.replaceChildren()
+      detail(inspect,pick)
+      if(gear[pick].weapon)limitPanel(inspect,pick)
     }
-    // 빈칸도 함께 보여 창고처럼 느껴지게 한다.
-    for (let n = list.length; n < 12 || n % 4; n++) el(shelf, 'i', 'ar-blank')
+    function choose(i){
+      pick=i
+      flash=''
+      body.querySelector('.ar-flash')?.remove()
+      for(const b of rack.querySelectorAll('[data-gear]')){
+        const active=Number(b.dataset.gear)===pick
+        b.classList.toggle('picked',active)
+        b.ariaPressed=String(active)
+      }
+      inspectItem()
+      if(filter!=='all')inspect.firstElementChild.scrollIntoView({block:'nearest'})
+    }
+    for(const [key,label,matches] of filters.slice(1)){
+      if(filter!=='all' && filter!==key)continue
+      const items=list.filter(i=>matches(gear[i])).sort((a,b)=>Number(worn(b))-Number(worn(a)))
+      const row=el(rack,'section','ar-drawer ar-'+key)
+      const title=el(row,'div','ar-drawer-title')
+      el(title,'b','',label)
+      el(title,'small','',items.length+'점')
+      const shelf=el(row,'div',filter==='all'?'ar-strip':'ar-matrix')
+      if(!items.length){
+        button(shelf,'ar-missing','제작소에서 찾기 ›',()=>look({weapon:'weapon',cloth:'armor',jewel:'ring'}[key]))
+        continue
+      }
+      for (const i of items) {
+        const b=tile(shelf,i,()=>choose(i),i===pick?' picked':'')
+        b.title=b.ariaLabel+' · 보유 효과 '+passiveLabel(i)
+        b.ariaPressed=String(i===pick)
+        if(worn(i))el(b,'span','ar-worn','착용')
+        if(!D.seen.includes(i)&&gear[i].crafted)el(b,'i','ar-new','!')
+      }
+    }
+    inspectItem()
   }
   const job = (i) => ({ title: gear[i].name, verb: '제작하러', want: gear[i].recipe, back: ['craft', contents.findIndex((c) => c.ids.includes(i))], gear: i })
   const ready = (i) => !R.items[i] && Raid.canCraft(S, i) && S.gold >= Raid.craftCost(i)
@@ -864,6 +915,8 @@ window.Armory = (() => {
     if (flash) el(main, 'p', 'ar-flash', flash).role = 'status'
     ;({ bag, craft, stock, asc })[page](main)
     const same = kept === panel.dataset.at
+    const selected=main.querySelector('.ar-strip .picked')
+    if(selected)selected.parentNode.scrollLeft=selected.offsetLeft-10
     const rails = panel.querySelector('.ar-places')
     if (rails) {
       const on = rails.querySelector('[aria-pressed=true]')
@@ -876,16 +929,19 @@ window.Armory = (() => {
     refocus()
   }
   const chest = '<img src="art/expedition/vault.webp" alt="">'
-  function show(at, set) {
+  function show(at, set, keepQuery=false) {
     if (panel.open) return
     if (at) page = at
-    if (at === 'craft') lane = query = ''
+    if(!at){page='bag';filter='all'}
+    if (at === 'craft' && !keepQuery) lane = query = ''
     if (contents[set]) group = set
     if (at==='asc' && contents[set]?.part) ascSlot=0
     flash = ''
     count()
     paint()
     panel.showModal()
+    const selected=panel.querySelector('.ar-strip .picked')
+    if(selected)selected.parentNode.scrollLeft=selected.offsetLeft-10
     const rail = panel.querySelector('.ar-places')
     const active = rail?.querySelector('[aria-pressed=true]')
     if (active) rail.scrollLeft = active.offsetLeft - (rail.clientWidth - active.offsetWidth)/2
@@ -939,7 +995,15 @@ window.Armory = (() => {
     lane = slot || ''
     query = String(word)
     only = 'all'
-    show()
+    show('craft',undefined,true)
   }
-  return { tick, boost, show, browse, ascend, gradesAt, limitPanel, limitHome, find, task, trophy, itemArt, itemName, tile, numbers, ranks, rank, crafted, effects: () => power(sums).map((t) => '장비 · ' + t), found: () => Object.values(D.found).reduce((a, b) => a + b, 0) }
+  function effects(){
+    const lines=power(sums).map(t=>'장비 · '+t)
+    const passive=Raid.collection(R)
+    for(const [k,n] of Object.entries(passive)){
+      if(n)lines.push('장비 보유 · '+statName[k]+' +'+comma(n))
+    }
+    return lines
+  }
+  return { tick, boost, show, browse, ascend, gradesAt, limitPanel, limitHome, find, task, trophy, itemArt, itemName, tile, numbers, ranks, rank, crafted, effects, found: () => Object.values(D.found).reduce((a, b) => a + b, 0) }
 })()

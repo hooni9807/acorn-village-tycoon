@@ -1127,3 +1127,52 @@ main #to-vault img { width:32px; height:30px; object-fit:contain; }
   #vault .ar-tabs { grid-template-columns: auto auto auto 1.3fr; gap: 3px; }
   #vault .ar-tabs button { padding-inline: 5px; gap: 3px; }
 }
+
+/* 장비 수집장 */
+#vault .ar-collection{
+  margin-top:10px;padding:9px 12px;border:1px solid #e9bb7559;border-radius:14px;
+  background:radial-gradient(ellipse at 95% 0,#84576a66,transparent 70%),#251932;
+  color:#ffe2a1;font-size:16px;font-variant-numeric:tabular-nums
+}
+.ar-collection>div{display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.ar-collection span,.ar-collection small{font-size:14px;color:#e2d5ed}
+.ar-collection progress{display:block;width:100%;height:5px;margin:6px 0 8px;accent-color:#ffc566;border:0;border-radius:8px;overflow:hidden}
+.ar-collection progress::-webkit-progress-bar{background:#594461}
+.ar-collection progress::-webkit-progress-value{background:linear-gradient(90deg,#f18b56,#ffde81)}
+.ar-totals strong:nth-child(2){color:#a4dcff}
+.ar-totals strong:last-child{color:#99ebbf}
+#vault .ar-passive{display:inline-block;color:#186047;background:#d6efcd;border:1px solid #86bb8d;border-radius:8px;padding:3px 7px;font-size:15px;margin-top:4px}
+.ar-rack{background:#302239;border:2px solid #412738;border-radius:17px;overflow:hidden;box-shadow:0 3px 0 #c89e70;margin-bottom:14px}
+.ar-drawer{--tone:#ffb784;display:grid;grid-template-columns:62px minmax(0,1fr);align-items:stretch}
+.ar-drawer+.ar-drawer{border-top:1px solid #ffffff24}
+.ar-drawer.ar-cloth{--tone:#9edaff}
+.ar-drawer.ar-jewel{--tone:#dcb6ff}
+.ar-drawer-title{display:grid;align-content:center;justify-items:center;gap:3px;color:var(--tone);font-size:16px;background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 16%,transparent),transparent)}
+.ar-drawer-title small{color:#fff3dc;font-size:14px}
+.ar-strip,.ar-matrix{display:grid;gap:8px;padding:9px;scrollbar-width:thin;scrollbar-color:#bb8a5d #302239}
+.ar-strip{grid-auto-flow:column;grid-auto-columns:clamp(58px,10vw,72px);overflow:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding:9px}
+.ar-matrix{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+#vault .ar-rack .ar-tile{width:100%;min-height:0;border-radius:12px;scroll-snap-align:start;content-visibility:auto}
+#vault .ar-rack .ar-tile.picked{outline:3px solid #ffe079;box-shadow:0 0 11px #ffbb47}
+#vault .ar-rack :is(.ar-worn,.ar-plus,.asc-star){font-size:12px;padding:1px 3px;line-height:1.1}
+#vault .ar-rack .ar-worn{bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap}
+#vault .ar-rack .ar-new{top:0;right:0;font-size:12px;width:16px;height:16px}
+#vault .ar-rack .ar-tile *{animation-play-state:paused!important}
+#vault .ar-rack .ar-missing{grid-column:1 / span 3;font-size:15px;min-height:46px;background:#493650;color:#fff0d6;border:1px dashed #b99d88;box-shadow:none}
+@media(max-width:420px){
+  .ar-drawer{grid-template-columns:52px minmax(0,1fr)}
+  .ar-drawer-title{font-size:14px}
+  .ar-strip{grid-auto-columns:56px}
+  .ar-matrix{grid-template-columns:repeat(auto-fill,minmax(54px,1fr))}
+}
+
+.ar-slot-name{
+  position:absolute;bottom:1px;left:50%;translate:-50% 0;border-radius:7px;white-space:nowrap;
+  font-size:12px;line-height:1.2;color:#fff6db;background:#35203ce6;padding:1px 5px;pointer-events:none
+}
+.ar-selection{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  padding:8px 10px;border-bottom:1px solid #ffe6ae3d;color:#ffdf90;background:linear-gradient(105deg,#613a54,#3b294a);font-size:16px
+}
+.ar-selection span{font-size:14px;color:#aff3ca}
+.ar-strip{position:relative}

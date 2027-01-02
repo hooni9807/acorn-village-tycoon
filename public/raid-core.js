@@ -204,19 +204,41 @@ const Raid = (() => {
     R.items[i] = { ...R.items[i], level: n, miss: 0 }
     return true
   }
+  // 같은 도안의 예비품, 돌파 재료와 성급 복사본은 중복 집계하지 않는다.
+  function collectionRank(i,item) {
+    const g=gear[i]
+    return item?.myth ? 10 : item?.grade ? 5 + api.gradeOrder.indexOf(item.grade)
+      : g.rank ?? (g.special ? 3 : g.price > 1000 ? 2 : 1)
+  }
+  function collectionBonus(i,item) {
+    const g=gear[i]
+    const stat=g.weapon || g.slot==='weapon' ? 'attack' : ['armor','helm'].includes(g.slot) ? 'defense' : 'max'
+    const points=1+Math.floor(collectionRank(i,item)/2)
+    return {stat, value:stat==='max'?points*6:points}
+  }
+  function collection(R) {
+    const sum={attack:0,defense:0,max:0}
+    for(const id in R.items){
+      if(!R.items[id] || !gear[id])continue
+      const {stat,value}=collectionBonus(+id,R.items[id])
+      sum[stat]+=value
+    }
+    return sum
+  }
   function stats(R) {
+    const passive=collection(R)
     const a = R.armor,
       w = R.weapon,
       h = R.wear?.helm ?? -1
     return {
       max: Math.round(
         (100 + api.boost("vital") + (a === -1 ? 0 : vitality(a,R.items[a].level,R.items[a])) + (h === -1 ? 0 : vitality(h,R.items[h].level,R.items[h]))) *
-          (1 + api.boost('hp') / 100),
+          (1 + api.boost('hp') / 100) + passive.max,
       ),
-      attack: w === -1 ? 0 : Math.round((api.boost("force") + attr(w, R.items[w].level, R.items[w])) * (1 + api.boost('attack') / 100)),
+      attack: w === -1 ? passive.attack : Math.round((api.boost("force") + attr(w, R.items[w].level, R.items[w])) * (1 + api.boost('attack') / 100)) + passive.attack,
       // 받는 피해 감소(%)는 절반을 조금 넘기까지만 쌓인다.
       ward: Math.min(60, api.boost('guard')),
-      defense: Math.round((api.boost("shell") + (a === -1 ? 0 : attr(a, R.items[a].level, R.items[a])) + (h === -1 ? 0 : attr(h, R.items[h].level, R.items[h]))) * (1+api.boost('defense')/100)),
+      defense: Math.round((api.boost("shell") + (a === -1 ? 0 : attr(a, R.items[a].level, R.items[a])) + (h === -1 ? 0 : attr(h, R.items[h].level, R.items[h]))) * (1+api.boost('defense')/100)) + passive.defense,
     }
   }
   function cost(S, n) {
@@ -428,7 +450,7 @@ const Raid = (() => {
     bosses,
     fresh,
     status,
-    stats,
+    stats, collectionRank, collectionBonus, collection,
     attr, vitality,
     odds, great,
     acquire,

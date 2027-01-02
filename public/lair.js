@@ -636,6 +636,8 @@ window.Lair = (() => {
         el(scene, 'span', 'la-won', '남은 체력 ' + Math.max(1, Math.round(rule.ratio(st) * 100)) + '%')
       }
       const info = el(page, 'div', 'la-info')
+      const last=st.log?.filter(e=>e.dmg!=null && e.who===seat()).at(-1)
+      if(last)el(info,'p','la-final-hit','내 마지막 '+(last.crit?'치명타':'공격')+' '+comma(last.dmg)+' · 누적 '+comma(st.team[seat()]?.dealt||0))
       if (!won)
         el(info, 'p', 'la-tip', st.cave
           ? '친구들이 동굴 밖으로 데려다줬어요.'
@@ -764,8 +766,17 @@ window.Lair = (() => {
   // ── 전투 화면 ────────────────────────────
   const ails = { venom: ['독', '#9a5fd0'], burn: ['화상', '#ff7a3d'], para: ['저림', '#e0b400'], sleep: ['잠듦', '#7d8bd8'], conf: ['혼란', '#c264d6'], bomb: ['꿈 폭탄', '#f0588f'] }
   function battle(st) {
-    if (drawn !== 'fight:' + st.id) build(st)
     const key = turnKey(st)
+    if (drawn !== 'fight:' + st.id) {
+      build(st)
+      // 접어 둔 동안 추가된 장면은 perform에서 재생한다. 이전 기록만 먼저 복원한다.
+      const seen=played.startsWith(st.id+':') ? +played.split(':').at(-1) : 0
+      const pending=Math.max(0,(st.beat||0)-seen)
+      const past=st.log.slice(0,Math.max(0,st.log.length-pending))
+      ui.mine=Math.max(0,(st.team[seat()]?.dealt||0)-st.log.reduce((n,e)=>n+(e.who===seat()?(e.dmg||0):0),0))
+      for(const e of past)recordHit(e,st)
+      ui.total.textContent='누적 '+comma(ui.mine)
+    }
     if (key !== played) {
       const seen = played.startsWith(st.id + ':') ? +played.split(':').at(-1) : 0
       const intro = !played.startsWith(st.id + ':') && st.stage === 'fight' && st.round === 1
@@ -852,10 +863,8 @@ window.Lair = (() => {
     el(top, 'b', '', b.name).id = 'lair-label'
     ui.round = el(top, 'small')
     const bar = el(box, 'div', 'la-bar foe')
-    if (st.boss >= worldStart) {
-      box.classList.add('wb-box')
-      ui.health = el(bar,'span','wb-numbers')
-    }
+    box.classList.add('wb-box')
+    ui.health = el(bar,'span','wb-numbers')
     ui.late = el(bar, 'i', 'late')
     ui.life = el(bar, 'i')
     const trait = el(box, 'div', 'la-trait')
@@ -865,6 +874,15 @@ window.Lair = (() => {
     weakness(b.type).forEach((k) => weak.append(badge(k)))
     weak.ariaLabel = '약점은 ' + weakness(b.type).map((k) => elements[k][0]).join('과 ')
     ui.foeState = el(box, 'div', 'la-ails')
+    ui.report=el(box,'details','la-report')
+    const summary=el(ui.report,'summary')
+    ui.lastHit=el(summary,'span','','내 피해 —')
+    ui.total=el(summary,'strong','','누적 0')
+    ui.history=el(ui.report,'div','la-history')
+    ui.history.ariaLabel='최근 보스 피해 기록'
+    el(ui.history,'span','la-nohit','공격하면 여기에 피해 기록이 쌓여요.')
+    summary.title='누르면 최근 피해 기록을 펼쳐요'
+    ui.report.addEventListener('toggle',e=>{if(e.target.open)e.target.lastChild.scrollTop=0})
     const tools = el(field, 'div', 'la-tools')
     ui.quit = button(tools, 'la-exit', link ? '접기' : '쉬기', () => (link ? panel.close() : breather()))
     if(st.boss>=worldStart)motionButton(tools)
@@ -1706,6 +1724,58 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       move(u.row, [{ translate: '-5px' }, { translate: '5px' }, { translate: '0' }], 180)
     }
   }
+  // 전투 규칙에서 상한과 남은 체력을 적용한 수치만 한 번 기록한다.
+  function recordHit(e,st,at,hits=1){
+    if(e.dmg==null || !ui.report || ui.id!==st.id || ui.seenHits?.has(e))return
+    ui.seenHits?.add(e)
+    const self=e.who===seat()
+    const amount=comma(e.dmg)
+    const actor=e.who==='b'?'화상':self?'나':st.team[e.who]?who(e.who,st):'동료'
+    const kind=e.crit?'치명타':e.t==='counter'?'반격':e.eff>1?'약점':'피해'
+    if(self || !st.team[seat()]){
+      ui.lastHit.textContent=(self?'내 ':actor+' ')+kind+' '+amount
+      ui.lastHit.classList.toggle('critical',!!e.crit)
+    }
+    if(self){
+      ui.mine+=e.dmg
+      ui.total.textContent='누적 '+comma(ui.mine)
+    }
+    ui.history.querySelector('.la-nohit')?.remove()
+    const row=el(ui.history,'div',e.crit?'critical':'')
+    el(row,'span','',actor+(e.name?' · '+e.name:''))
+    el(row,'strong','',kind+' '+amount)
+    ui.history.prepend(row)
+    if(ui.history.childElementCount>12)ui.history.lastChild.remove()
+    if(!at || rush || !panel.open)return
+    const pop=el(ui.field,'div','la-impact'+(e.crit?' critical':''))
+    pop.ariaHidden='true'
+    pop.style.left='clamp(29%, '+at.x+'px, 75%)'
+    pop.style.top='clamp(34%, '+at.y+'px, 72%)'
+    el(pop,'span','',(link?actor+' · ':'')+kind+(hits>1?'  ×'+hits+' 합계':''))
+    el(pop,'strong','',amount)
+    const pulse=move(pop,[
+      {transform:'translate(-50%,-55%) scale(.56)',opacity:0},
+      {transform:'translate(-50%,-88%) scale(1.14)',opacity:1,offset:.12},
+      {transform:'translate(-50%,-100%) scale(1)',opacity:1,offset:.28},
+      {transform:'translate(-50%,-114%) scale(1)',opacity:1,offset:.78},
+      {transform:'translate(-50%,-148%) scale(.94)',opacity:0}
+    ],e.crit?1550:1250)
+    if(pulse)pulse.onfinish=()=>pop.remove()
+    else pop.remove()
+    if(!e.crit)return
+    const burst=el(ui.cam,'div','la-crack')
+    burst.style.left=at.x+'px'
+    burst.style.top=at.y+'px'
+    for(const angle of [-32,56,12,104]){
+      const ray=el(burst,'i')
+      ray.style.rotate=angle+'deg'
+    }
+    const strike=move(burst,[{scale:'.22',opacity:0},{scale:'1',opacity:1,offset:.24},{scale:'1.23',opacity:0}],460)
+    if(strike)strike.onfinish=()=>burst.remove()
+    else burst.remove()
+    move(ui.foe,[{translate:'0 0',rotate:'0deg'},{translate:'19px -9px',rotate:'7deg',offset:.23},{translate:'-5px 2px',rotate:'-2deg',offset:.7},{translate:'0 0',rotate:'0deg'}],440)
+    ring(at.x,at.y,105,'#ffe78e',.8,440)
+  }
   // 한 번의 공격을 여러 타로 나눠 때려도 합은 규칙이 정한 값과 같다.
   async function connect2(e, st, hits, at) {
     const power = Math.min(2, 0.55 + (e.dmg / st.cap) * 1.1) * (e.eff > 1 ? 1.15 : 1)
@@ -1721,7 +1791,8 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       add('star', at.x, at.y, { size: (22 + 14 * hard) * unit(), life: 170, a: rand(0, 3) })
       quake(3 + 6 * hard)
       thud(hard)
-      if (n) label(at, '-' + comma(n), e.crit ? '#ff8f5a' : e.eff > 1 ? '#ffe04f' : '#fff', 24 + 11 * hard)
+      if(last)recordHit(e,st,at,hits)
+      if (n && hits>1) label({x:at.x-26*unit(),y:at.y+54*unit()}, '-' + comma(n), e.crit ? '#ff8f5a' : e.eff > 1 ? '#ffe04f' : '#fff', 24 + 11 * hard)
       foeBar(last ? e.left : Math.max(0, start - sum), st)
       await rest(last ? 90 : 120)
     }
@@ -1745,6 +1816,13 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     })
     else if (e.m === 1 || e.m === 3) await banner(e.name, name + '의 기술', face(), 'mine', e.type)
     speak(name + '의 ' + e.name + '!')
+    if(e.crit && !rush){
+      const from=heroAt(k)
+      ring(from.x,from.y,52,'#ffda65',.85,290)
+      move(u.body,[{scale:'1',rotate:'0deg'},{scale:'.86 1.08',rotate:'-13deg',offset:.55},{scale:'1.13 .96',rotate:'6deg',offset:.82},{scale:'1',rotate:'0deg'}],300)
+      await rest(165)
+      if(!panel.open || !u.h.isConnected)return
+    }
     const custom = (e.form || WeaponFX.has(p.gear)) && !rush
     const support = e.dmg == null && !e.miss
     if (!custom && support) return buff(e, st)
@@ -1839,7 +1917,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     }
     // 결과를 한 줄로 알려 준다.
     if (e.heal) await healed(e)
-    const line = e.miss ? '빗나갔어요…' : e.eff > 1 ? '약점을 찔렀어요!' : e.eff < 1 ? '별로 통하지 않았어요…' : e.crit ? '급소에 맞았어요!' : e.fx ? { soften: '보스의 갑옷이 깨졌어요!', slow: '보스가 어지러워해요!', burn: '보스가 불에 데었어요!', drain: '생기를 되찾았어요!' }[e.fx] : ''
+    const line = e.miss ? '빗나갔어요…' : e.crit ? (e.eff>1?'약점 치명타! ':'치명타! ')+comma(e.dmg)+' 피해' : e.eff > 1 ? '약점을 찔렀어요!' : e.eff < 1 ? '별로 통하지 않았어요…' : e.fx ? { soften: '보스의 갑옷이 깨졌어요!', slow: '보스가 어지러워해요!', burn: '보스가 불에 데었어요!', drain: '생기를 되찾았어요!' }[e.fx] : ''
     if (line) {
       speak(line, e.eff > 1 ? 'good' : '')
       await rest(430)
@@ -2019,7 +2097,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       if (e.t === 'burn') {
         const at = foeAt()
         burst('fire', at.x, at.y, 18)
-        label(at, '-' + comma(e.dmg), '#ffb27a', 25)
+        recordHit(e,st,at)
         foeHurt(0.4)
         foeBar(e.left, st)
         speak(subject(b.short) + ' 화상으로 아파해요!', 'good')
@@ -2146,6 +2224,9 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     // 사람이 많을수록 한 장면을 조금 빠르게 넘긴다.
     pace = Math.min(1.8, 1 + Math.max(0, log.length - 4) * 0.09)
     const mine = ui
+    ui.seenHits=new WeakSet()
+    ui.mine=Math.max(0,(st.team[seat()]?.dealt||0)-log.reduce((n,e)=>n+(e.who===seat()?(e.dmg||0):0),0))
+    ui.total.textContent='누적 '+comma(ui.mine)
     try {
       if (intro || ui.shown == null) {
         sync(intro ? st : { ...st, hp: ui.shown ?? st.hp })
@@ -2208,6 +2289,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
               await rest(480)
             }
           }
+          if(ui===mine)recordHit(e,st)
           await rest(110)
         }
       if (!rush && st.stage === 'over' && panel.open) {
@@ -2234,6 +2316,9 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     } finally {
       playing = false
       if (ui === mine) {
+        for(const e of log)recordHit(e,st)
+        ui.mine=st.team[seat()]?.dealt||0
+        ui.total.textContent='누적 '+comma(ui.mine)
         for (const u of Object.values(ui.heroes)) {
           u.guard = false
           u.h.classList.remove('guarding')
