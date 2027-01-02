@@ -2236,3 +2236,70 @@ body:has(> #turn-call.waiting) #tip {
 .dm-columns span:first-child{margin-right:auto}
 .dm-columns span:last-child{min-width:49px;text-align:right}
 @container(max-width:420px){.dm-live .dm-columns span:last-child{min-width:39px}}
+
+/* 원정 결산 · 기여도 보상 */
+.la-prize-guide,.la-honors{
+  border-radius:16px;border:1px solid #c69755;background:linear-gradient(122deg,#4b2a40,#261c32);
+  color:#fff1d3;text-align:left;line-height:1.3;font-variant-numeric:tabular-nums;
+  min-width:0;box-shadow:0 3px #4d29312e,inset 0 1px #fff2
+}
+.wb-page .la-prize-guide{margin:10px 0}
+.la-prize-guide summary{
+  cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:11px 13px;
+  font-size:17px;color:#ffe4a2
+}
+.la-prize-guide summary::-webkit-details-marker{display:none}
+.la-prize-guide summary:before{content:'✦';color:#ffc954}
+.la-prize-guide summary:after{content:'펼치기 ⌄';margin-left:auto;font-size:14px;color:#e5cbdc}
+.la-prize-guide[open] summary:after{content:'접기 ⌃'}
+.la-prize-guide>div{display:grid;grid-template-columns:64px 1fr;align-items:baseline;gap:5px;margin:0 12px;padding:7px 0;border-top:1px solid #ffffff21;font-size:15px;word-break:keep-all}
+.la-prize-guide>div:first-of-type{color:#ffda75}
+.la-prize-guide>div:last-of-type{color:#95edd9}
+.la-prize-guide small,.la-no-prize{display:block;padding:7px 12px 12px;color:#e6d0dc;font-size:14px;word-break:keep-all}
+.la-honors{
+  --glint:#ffdc79;position:relative;isolation:isolate;overflow:hidden;
+  background:radial-gradient(ellipse at 10% 22%,#9d502df0,transparent 45%),linear-gradient(120deg,#63283a,#291a30 75%);
+  box-shadow:inset 0 0 0 3px #31192e,inset 0 0 0 4px #f5cd774d,0 3px 0 #80483160
+}
+.la-honors.world{
+  background:radial-gradient(ellipse at 16% 14%,#813f76,transparent 52%),linear-gradient(110deg,#492457,#171835 76%);
+  border-color:#ffdc96
+}
+.la-honors:before{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:repeating-conic-gradient(from 10deg at 56px 56px,#ffeb940d 0deg 7deg,transparent 7deg 18deg);
+  mask-image:linear-gradient(to right,#000,transparent 88%)
+}
+.la-laureate{display:flex;align-items:center;gap:11px;padding:12px 15px 10px}
+.la-medal{flex:0 0 clamp(68px,19vw,94px);filter:drop-shadow(0 3px 4px #35122696)}
+.la-medal svg{display:block;width:100%}
+.la-citation{min-width:0;display:grid;gap:2px;word-break:keep-all}
+.la-citation span{color:var(--glint);font-size:16px;font-weight:800;letter-spacing:.08em}
+.la-citation strong{font-size:clamp(20px,5vw,27px);line-height:1.2;color:#fff5d8;text-shadow:0 2px #260f26}
+.la-citation small{font-size:15px;color:#ffe7ba}
+.la-dividend{padding:10px 11px 12px;margin:0 5px 5px;border-top:1px solid #ffdf9540;background:#190e25a8;border-radius:0 0 12px 12px}
+.la-dividend>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between;font-size:16px}
+.la-dividend>div:first-child span{color:#8af1c8;font-size:14px}
+.la-dividend-items{margin-top:8px}
+.la-dividend-items span{display:flex;align-items:center;justify-content:center;gap:4px;flex:1 0 auto;padding:5px 6px;background:#ffda8e12;color:#ffe19a;border:1px solid #ffdc8b35;border-radius:9px;font-size:15px}
+.la-dividend-items span>*:first-child{width:24px;height:24px;flex:none}
+.dm-final .dm-mvp{padding:2px 5px;background:linear-gradient(#fff4b5,#f8ae43);border-radius:6px;color:#512238;font:900 12px/1.2 system-ui,sans-serif}
+.dm-final .dm-row[data-place="2"] .dm-place{background:linear-gradient(#fbfafc,#a9c3dc);color:#26344b}
+.dm-final .dm-row[data-place="3"] .dm-place{background:linear-gradient(#ffc795,#ca8051);color:#4d231f}
+.dm-prize{margin-top:6px;padding-top:5px;border-top:1px solid #ffffff1a;color:#ffdb96;font-size:14px;word-break:keep-all}
+@media(max-width:420px){
+  .la-laureate{padding:12px 10px;gap:6px}
+  .la-citation small,.la-dividend-items span,.la-prize-guide>div{font-size:14px}
+  .la-dividend{padding:9px}
+  .la-dividend-items span>*:first-child{width:20px;height:20px}
+  .dm-final .dm-top{gap:4px;font-size:14px;flex-wrap:wrap}
+  .dm-final .dm-value{font-size:15px}
+  .dm-final .dm-share{min-width:39px}
+  .dm-final .dm-name{white-space:normal;word-break:keep-all}
+}
+@media(prefers-reduced-motion:no-preference){
+  .la-honors:not(.la-quiet) .la-medal{animation:la-crown-in .65s cubic-bezier(.18,1.36,.42,1) both}
+  .la-honors:not(.la-quiet):after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,#fffadb2b 50%,transparent 65%);animation:la-crown-glint 1.15s .34s both}
+  @keyframes la-crown-in{from{opacity:0;transform:scale(.48) rotate(-15deg)}to{opacity:1;transform:none}}
+  @keyframes la-crown-glint{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+}

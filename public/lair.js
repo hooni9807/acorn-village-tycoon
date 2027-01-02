@@ -33,9 +33,7 @@ window.Lair = (() => {
       if(special)got.mythLoot.push([r.key,1])
       for(const [k,n] of got.mythLoot)stock[k]=(stock[k]||0)+n
     }
-    D.paid = [...D.paid, got].slice(-24)
-    save()
-    render()
+    finishRewards(st,got)
   }
   function openWorld(index) {
     if(Number.isInteger(index)&&Raid.mythDrops[index])worldPick=worldStart+index
@@ -108,6 +106,7 @@ window.Lair = (() => {
         item.append(GearArt.good(k),name+' '+comma(n))
       }
       if (warning) el(root,'p','la-warn',warning).role='status'
+      rewardGuide(root,boss)
       mythReward(root,index)
       const acts = el(root,'div','wb-actions')
       if (armed()) button(acts,'wb-start',link?'함께 도전':'혼자 도전',start,!sending)
@@ -294,6 +293,37 @@ window.Lair = (() => {
     if (D.run?.cave) D.run = null
   }
 
+  // 원정대의 직접 피해량으로 공동 순위를 정한다. 1위가 두 명이면 다음은 3위다.
+  function damageRank(team,k,read=p=>p.dealt||0){
+    const damage=read(team[k])
+    return damage>0 ? 1+Object.values(team).filter(p=>read(p)>damage).length : 0
+  }
+  function rankPrize(boss,place,solo){
+    if(!place)return null
+    const world=boss>=worldStart
+    const base=world ? 25000*(boss-worldStart+1) : boss>=first ? 80+40*(boss-first) : 400+300*boss
+    const percent=solo ? 10 : [0,50,35,25,18,12,8][place]||8
+    const stones=solo ? 1 : Math.max(1,7-place)*(world?2:1)
+    const shards=solo ? 0 : place<=3 ? (4-place)*(world?2:1) : 0
+    return {place,solo,gold:Math.round(base*percent/100),stones,shards}
+  }
+  // 같은 정산 내역에 기본 보상과 순위 보상을 함께 기록한다.
+  function finishRewards(st,got){
+    if(st.end==='win' && !st.cave){
+      const bonus=rankPrize(st.boss,damageRank(st.team,seat()),!several(st))
+      if(bonus){
+        got.bonus=bonus
+        S.gold+=bonus.gold
+        S.raid.shards+=bonus.shards
+        const bag=(S.raid.materials??={})
+        bag.stone=(bag.stone||0)+bonus.stones
+      }
+    }
+    D.paid = [...D.paid, got].slice(-24)
+    save()
+    render()
+  }
+
   // 끝난 전투는 번호로 한 번만 정산한다. 정산한 뒤에 꺼져도 다시 받지 않는다.
   function settle(st) {
     const me = st?.team[seat()]
@@ -315,9 +345,7 @@ window.Lair = (() => {
       S.raid.shards += 1 + Math.floor(i / 2)
       window.Armory.trophy(got.part, got.n)
     }
-    D.paid = [...D.paid, got].slice(-24)
-    save()
-    render()
+    finishRewards(st,got)
   }
 
   // 수호자에게 이긴 보상
@@ -335,9 +363,7 @@ window.Lair = (() => {
       S.teamWins = (S.teamWins || 0) + 1
       D.guard[i]++
     }
-    D.paid = [...D.paid, got].slice(-24)
-    save()
-    render()
+    finishRewards(st,got)
     if (won && !st.cave) dispatchEvent(new Event('dungeon-reward'))
   }
 
@@ -521,6 +547,7 @@ window.Lair = (() => {
       const words = el(gift, 'span')
       el(words, 'small', '', guild ? '이기면 모두에게' : D.wins[boss] ? '이기면 3개' : '첫 승리 5개')
       el(words, 'b', '', guild ? won2(80 + 40 * (boss - first)) + ' · 보호석' : Raid.trophies[boss][1])
+      rewardGuide(info,boss)
       if (!guild) {
         const [key] = Raid.trophies[boss]
         const rack = el(info, 'div', 'la-forge')
@@ -614,6 +641,77 @@ window.Lair = (() => {
       if (waited > rule.wait + 400) button(acts, '', '다시 열기', start, !sending && armed())
     })
   }
+  function rewardText(r){
+    return ['골드 +'+comma(r.gold),'강화석 +'+r.stones,r.shards?'보호석 +'+r.shards:''].filter(Boolean).join(' · ')
+  }
+  function rewardGuide(parent,boss){
+    const box=el(parent,'details','la-prize-guide')
+    el(box,'summary','','MVP · 순위별 추가 보상')
+    for(let n=1;n<=7;n++){
+      const row=el(box,'div')
+      el(row,'b','',n===7?'솔로':n===1?'1위 MVP':n+'위')
+      el(row,'span','',rewardText(rankPrize(boss,n===7?1:n,n===7)))
+    }
+    el(box,'small','','승리 시 직접 피해가 있는 대원에게 자동 지급해요. 동점자는 같은 순위로 계산하며 혼자 도전하면 솔로 보상을 받아요.')
+  }
+
+  // 왕관, 월계수와 보석을 한 장의 작은 훈장으로 그린다.
+  const crownArt=`<svg viewBox="0 0 100 96" aria-hidden="true">
+    <defs>
+      <linearGradient id="la-medal-gold" x2=".3" y2="1"><stop stop-color="#fffac5"/><stop offset=".46" stop-color="#ffcd55"/><stop offset=".75" stop-color="#c9761e"/><stop offset="1" stop-color="#fff698"/></linearGradient>
+      <g id="la-laurel" fill="url(#la-medal-gold)">
+        <path d="M45 85Q9 81 9 42Q14 76 45 85"/>
+        <path d="M11 58Q2 52 6 38Q14 46 11 58M16 68Q5 66 2 54Q13 57 16 68M25 78Q12 79 7 69Q19 69 25 78M39 84Q27 90 17 82Q29 78 39 84M24 75Q14 68 22 57Q27 64 24 75M36 81Q25 77 29 67Q36 72 36 81"/>
+      </g>
+    </defs>
+    <circle cx="50" cy="43" r="36" fill="#4a2343" stroke="url(#la-medal-gold)" stroke-width="3"/>
+    <circle cx="50" cy="43" r="31" fill="#713549" stroke="#e0a963" stroke-dasharray="2 4"/>
+    <use href="#la-laurel"/><use href="#la-laurel" transform="translate(100) scale(-1 1)"/>
+    <g stroke="#692d21" stroke-linejoin="round" stroke-width="2">
+      <path d="M28 58L21 28 38 39 50 17 62 39 79 28 72 58Z" fill="url(#la-medal-gold)"/>
+      <path d="M28 55H72V62H28Z" fill="#ffcf55"/>
+      <path d="M50 31L58 43 50 53 42 43Z" fill="#f44257"/>
+    </g>
+    <path d="M50 33L50 43 44 43Z" fill="#ffd9b3"/>
+    <g fill="#fff3a3"><circle cx="21" cy="28" r="4"/><circle cx="79" cy="28" r="4"/><circle cx="50" cy="17" r="4"/><path d="M50 77L54 84 50 91 46 84Z"/></g>
+  </svg>`
+  function awardScene(parent,st,got){
+    const winners=Object.keys(st.team).filter(k=>damageRank(st.team,k)===1)
+    if(!winners.length)return
+    const solo=!several(st)
+    const total=Object.values(st.team).reduce((n,p)=>n+(p.dealt||0),0)
+    const best=st.team[winners[0]].dealt
+    const card=el(parent,'section','la-honors'+(st.boss>=worldStart?' world':''))
+    card.ariaLabel='전투 MVP'
+    if(still())card.classList.add('la-quiet')
+    const top=el(card,'div','la-laureate')
+    el(top,'div','la-medal').innerHTML=crownArt
+    const text=el(top,'div','la-citation')
+    el(text,'span','',winners.length>1?'공동 MVP':solo?'솔로 MVP':'원정대 MVP')
+    const names=winners.map(k=>{
+      const p=st.team[k]
+      const me=p.uid===(link?.uid||'me')
+      return (Actors.names[p.icon]||'용사')+(solo?'':' '+(+k+1))+(me?' (나)':'')
+    })
+    el(text,'strong','',names.join(' · '))
+    el(text,'small','',(winners.length>1?'각 ':'')+'피해 '+comma(best)+' · 기여도 '+(100*best/total).toFixed(1)+'%')
+    const reward=got?.bonus
+    if(reward){
+      const strip=el(card,'div','la-dividend')
+      const head=el(strip,'div')
+      el(head,'b','',reward.solo?'솔로 승리 보너스':'내 순위 '+reward.place+'위 · 추가 보상')
+      el(head,'span','','✓ 지급 완료')
+      const items=el(strip,'div','la-dividend-items')
+      for(const [key,name,n] of [['coin','골드',reward.gold],['stone','강화석',reward.stones],['shard','보호석',reward.shards]]){
+        if(!n)continue
+        const chip=el(items,'span')
+        chip.append(GearArt.good(key))
+        el(chip,'b','',name+' +'+comma(n))
+      }
+    }else if(st.end!=='win' || got && !st.team[seat()]?.dealt){
+      el(card,'small','la-no-prize',st.end!=='win'?'승리하면 순위 보상을 받아요.':'직접 피해를 준 대원만 순위 보상을 받아요.')
+    }
+  }
   function ending(st) {
     const b = bosses[st.boss],
       won = st.end === 'win',
@@ -636,6 +734,7 @@ window.Lair = (() => {
         el(scene, 'span', 'la-won', '남은 체력 ' + Math.max(1, Math.round(rule.ratio(st) * 100)) + '%')
       }
       const info = el(page, 'div', 'la-info')
+      if(!st.cave)awardScene(info,st,got)
       const last=st.log?.filter(e=>e.dmg!=null && e.who===seat()).at(-1)
       if(last)el(info,'p','la-final-hit','내 마지막 '+(last.crit?'치명타':'공격')+' '+comma(last.dmg)+' · 누적 '+comma(st.team[seat()]?.dealt||0))
       if (!won)
@@ -782,6 +881,12 @@ window.Lair = (() => {
       const peak=el(extra,'span')
       const crit=el(extra,'span','dm-crit')
       const weak=el(extra,'span')
+      if(!live && !st.cave && p.dealt>0){
+        const place=damageRank(st.team,k)
+        li.dataset.place=place
+        if(place===1)el(top,'span','dm-mvp','MVP')
+        if(st.end==='win')el(li,'div','dm-prize',rewardText(rankPrize(st.boss,place,!several(st))))
+      }
       return {k,li,rank,damage,share,fill,peak,crit,weak}
     })
     const note=el(root,'footer','dm-note','기여도는 파티 직접 피해 기준 · 반격 포함 · 화상 제외')
@@ -810,10 +915,9 @@ window.Lair = (() => {
       const total=rows.reduce((n,r)=>n+scores[r.k].sum,0)
       write(totalText,'합계 '+comma(total))
       rows.sort((a,b)=>scores[b.k].sum-scores[a.k].sum||Number(a.k)-Number(b.k))
-      let place=0
       rows.forEach((row,i)=>{
         const d=scores[row.k]
-        if(!i || d.sum!==scores[rows[i-1].k].sum)place=i+1
+        const place=damageRank(scores,row.k,p=>p.sum)
         const pct=total?100*d.sum/total:0
         const ratio=pct.toFixed(1)+'%'
         const pos=d.sum?place+'위':'—'
