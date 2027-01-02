@@ -108,7 +108,9 @@
 .hr-demo-hero .actor{width:100%}
 
 
-#boss-league .hr-tries{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#boss-league .hr-tries{display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #boss-league .hr-tries .hr-try{padding:7px 1px;min-width:0;white-space:nowrap;font-size:14px}
 #boss-league .hr-tries .hr-try[aria-pressed=true]{background:var(--hr-deep);box-shadow:inset 0 -3px var(--hr-tone);color:var(--hr-hot)}
 
+
+.la-menu button .hr-retaliate{color:var(--sigil);font-size:clamp(11px,3vw,14px);line-height:1.15}

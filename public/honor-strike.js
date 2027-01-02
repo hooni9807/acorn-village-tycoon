@@ -289,6 +289,12 @@ window.HonorStrike=(()=>{
       launch(p,e,{crest:hero},from,to,unit,420,400,move,add)
       finish(p,e,to,unit,add)
       pending[1].clock=start+820
+    }else if(mode==='counter'){
+      const u={crest:hero}
+      HonorWard.play(honor,u,from,'block',unit,move,add)
+      setTimeout(()=>{
+        if(surface.isConnected&&stage.clientWidth)HonorCounter.launch(honor,u,from,to,unit,move,add)
+      },240)
     }else{
       hero.style.left='46%'
       from.x=w*.46
@@ -302,7 +308,7 @@ window.HonorStrike=(()=>{
       if(!surface.isConnected || !stage.clientWidth)return
       c.clearRect(0,0,w,h)
       c.save()
-      if(mode==='attack')c.translate(to.x,to.y)
+      if(mode==='attack'||mode==='counter')c.translate(to.x,to.y)
       else{
         const remaining=(mode==='guard'?540:0)-(time-start)
         c.globalAlpha=remaining>0&&remaining<290?1:0
@@ -318,7 +324,8 @@ window.HonorStrike=(()=>{
       for(const b of pending){
         b.t=time-b.clock
         if(b.t>=0 && b.t<b.life){
-          if(b.defense)HonorWard.draw(c,b)
+          if(b.riposte)HonorCounter.draw(c,b)
+          else if(b.defense)HonorWard.draw(c,b)
           else draw(c,b)
         }
       }

@@ -1474,7 +1474,8 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         update()
       }
       make('m-fight', '싸우기', gear[p.gear]?.name || '맨손', go('fight'))
-      const guard=p.form ? '방어 · 반격' : '버티기'
+      const riposte=rule.honorCounter(p.honor)
+      const guard=p.form||riposte ? '방어 · 반격' : '버티기'
       make('m-guard',guard,p.held?'연속 방어 50%':p.perk==='wall'?'완전 방어':'받는 피해 75% 감소',()=>choose('guard'))
       if(p.form){
         const b=grid.querySelector('.m-guard')
@@ -1482,6 +1483,13 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         b.style.setProperty('--sigil',StarArt.palette(p.form.stars)[0])
         const def=rule.formDefense(p.form)
         b.title=Raid.modes[p.form.ultimate].set+' · 방어 성공 시 자동 반격 · 방어력 +'+def.defense+'% · 보스 공격 피해 −'+def.resist+'%'
+      }
+      if(riposte){
+        const b=grid.querySelector('.m-guard')
+        b.classList.add('form-guard')
+        b.style.setProperty('--sigil',HonorCounter.tone(p.honor))
+        el(b,'small','hr-retaliate',riposte.name+' · '+riposte.percent+'%')
+        b.title+=(p.form?' / ':'')+'방어 성공 시 라운드당 1회 · '+riposte.name+' · 기본 공격력의 '+riposte.percent+'% (피해 상한 적용)'
       }
       make('m-bag', '가방', '물약 ' + vials() + '병', go('bag'))
       make('m-cheer', '응원', link ? '친구에게 힘을 줘요' : '스스로 기운을 북돋아요', link ? go('cheer') : () => choose('cheer', k))
@@ -1634,7 +1642,8 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     for (const b of bits) {
       if (b.t < 0) continue
       if(b.k==='honor'){
-        if(b.defense)HonorWard.draw(c,b)
+        if(b.riposte)HonorCounter.draw(c,b)
+        else if(b.defense)HonorWard.draw(c,b)
         else HonorStrike.draw(c,b)
         continue
       }
@@ -1999,7 +2008,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       quake(3 + 6 * hard)
       thud(hard)
       if(last){
-        if(!rush)HonorStrike.finish(st.team[e.who],e,at,unit(),add)
+        if(!rush&&!e.honor)HonorStrike.finish(st.team[e.who],e,at,unit(),add)
         recordHit(e,st,at,hits)
       }
       if (n && hits>1) label({x:at.x-26*unit(),y:at.y+54*unit()}, '-' + comma(n), e.crit ? '#ff8f5a' : e.eff > 1 ? '#ffe04f' : '#fff', 24 + 11 * hard)
@@ -2341,6 +2350,17 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     const u = ui.heroes[e.who],
       name = who(e.who, st),
       at = heroAt(e.who)
+    if(e.t==='counter'&&e.honor){
+      const to=foeAt(),art=HonorArt.read(e.honor)
+      speak(name+' · '+art.rank+' 반격! '+e.name,'good')
+      label(at,e.name,HonorCounter.tone(e.honor),23)
+      const delay=HonorCounter.launch(e.honor,u,at,to,unit(),move,add)
+      swish()
+      await rest(delay)
+      if(rush||!panel.open||!u.h.isConnected)return
+      await connect2(e,st,Math.min(e.dmg,1+Math.floor(art.power/3)),to)
+      return rest(150)
+    }
     if(e.t==='counter'){
       const [ultimate,stars,complete]=e.form
       transformHero(u,{ultimate,stars,complete:!!complete})

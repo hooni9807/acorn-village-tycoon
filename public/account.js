@@ -57,6 +57,7 @@ const scripts = [
   'honor-art',
   'honor-strike',
   'honor-ward',
+  'honor-counter',
   'actors',
   'pace',
   'perch',

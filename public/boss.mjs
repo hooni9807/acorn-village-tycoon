@@ -74,6 +74,19 @@ const ripostes=[
   ['궤도 반전','light'],['빙정 관통','water'],['열천 분출','fire']
 ]
 export const counterName = f => ripostes[f.ultimate][0]
+// 칭호 25~48은 기간별 1위부터 100위권까지 여섯 구간이다.
+const honors=[
+  ['일륜 봉황진','홍염 비상','태양 십자참','화익 돌파','불꽃 반월','여명탄'],
+  ['은하 유성우','쌍성 공명','성좌 관통','혜성 도약','별빛 속사','유성탄'],
+  ['만월 천화','월식 쌍무','연화 난무','초승달 베기','꽃잎 비수','달빛 파동'],
+  ['영겁의 심판','시간 역행','천구 분쇄','황금 시침','태엽 회전','초침 반사']
+]
+export function honorCounter(id){
+  if(!Number.isInteger(id)||id<25||id>48)return null
+  const theme=Math.floor((id-25)/6),rank=(id-25)%6
+  return {name:honors[theme][rank],type:['fire','water','dark','light'][theme],
+    percent:[180,148,122,99,79,62][rank],ceiling:[1.15,.98,.83,.7,.58,.46][rank]}
+}
 function setMoves(p) {
   if(!/^\d{14}$/.test(p.outfit || '')) return []
   const glints=String(p.glints || '').split(',')
@@ -574,6 +587,21 @@ function arena(st) {
     credit(p,counterHit)
     log.push(counterHit)
   }
+  // 속성 상성 없이 같은 순위의 칭호는 동일한 위력. 연속 방어는 감쇠한다.
+  function retaliate(k){
+    const p=team[k]
+    if(!st.hp||!p.hp||!p.guard||p.honorRound===st.round)return
+    const skill=honorCounter(p.honor)
+    if(!skill)return
+    p.honorRound=st.round
+    const factor=p.guard===1?1.15:p.guard<.75 ? .7 : 1
+    const cap=st.cap*skill.ceiling*(1+(p.limit||0)/100)
+    const dmg=Math.min(st.hp,Math.max(1,Math.round(Math.min(cap,p.atk*skill.percent/100)*factor)))
+    st.hp-=dmg
+    const e={who:k,t:'counter',honor:p.honor,name:skill.name,type:skill.type,dmg,left:st.hp}
+    credit(p,e)
+    log.push(e)
+  }
   function theirs(step) {
     const a = plot(st, step)
     const e = { who: 'b', t: 'move', name: a.name, type: a.type, all: Number(a.to === 'all') }
@@ -629,7 +657,10 @@ function arena(st) {
         return true
       })
     if (e.ail) e.fx = a.fx
-    for (const k of targets) counter(k)
+    for (const k of targets) {
+      counter(k)
+      retaliate(k)
+    }
   }
   return { mine, theirs, wound, hurt }
 }

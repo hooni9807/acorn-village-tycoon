@@ -118,7 +118,7 @@ window.LeagueSeasons=(()=>{
     demoBox.hidden=true
     let selectedHonor,selectedDemo='attack'
     const tries=el(info,'div','hr-tries')
-    for(const [mode,name] of [['attack','공격'],['hit','피격'],['guard','방어']]){
+    for(const [mode,name] of [['attack','공격'],['hit','피격'],['guard','방어'],['counter','반격']]){
       btn(tries,'hr-try',name,()=>{
         selectedDemo=mode
         for(const button of tries.children)button.setAttribute('aria-pressed',String(button.textContent===name))
