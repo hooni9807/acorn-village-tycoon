@@ -104,7 +104,7 @@ window.Admin = (() => {
       entries.push([input,id+offset])
     }
     if(mode)choice(width,'등급',['기본','희귀','전설','레전드',...['초월','신화'].flatMap(name=>Array.from({length:10},(_,i)=>name+' ★'+(i+1)))])
-    if(g.weapon)choice(2*width,'돌파',Array.from({length:11},(_,i)=>'돌파 '+i+'단계'))
+    choice(2*width,'한계돌파',Array.from({length:11},(_,i)=>'한계돌파 '+i+'단계'))
     let last=''
     view.growth.push(()=>{
       const grade=numOf(key,id+width),limit=numOf(key,id+2*width)
@@ -455,6 +455,7 @@ window.Admin = (() => {
       ['토벌과 보스 재료', [...Object.keys(materials), ...trophies.map(([k]) => k)]],
       ['상점 물품', Object.keys(Raid.goods)],
       ...(supported('아이템목록')?[
+        ['주문서',Object.keys(Raid.scrolls)],
         ['신화 소재',Raid.mythDrops.map(r=>r.key)],
         ...Raid.gradeOrder.slice(1).map(j=>[Raid.grades[j]+' 소재',Raid.modes.map(c=>c.keys[j])]),
         ['추가 식재료',Object.keys(Kitchen.extras)],
@@ -519,7 +520,7 @@ window.Admin = (() => {
     heading(box, '장비와 강화', '장비목록')
     outdated(box, '강화목록')
     const { gear, slots, contents } = Raid
-    el(box,'small','',supported('강화목록')?'등급과 돌파는 현재 단계 이상만 지급할 수 있어요.':'새 버전에 접속한 유저만 등급과 돌파를 지급할 수 있어요.')
+    el(box,'small','',supported('강화목록')?'등급과 한계돌파는 현재 단계 이상만 지급할 수 있어요.':'새 버전에 접속한 유저만 등급과 한계돌파를 지급할 수 있어요.')
     const shelves = [['기본', gear.flatMap((g, i) => (g.crafted ? [] : [i]))], ...contents.map((c) => [c.name, c.ids])]
     const nav = el(box, 'div', 'honor-tabs admin-shelves')
     const pages = shelves.map(([name, ids], i) => {
@@ -590,6 +591,9 @@ window.Admin = (() => {
     toggles = []
     dials = []
     view = { growth:[], counts: [], old: [], kinds: [], tabs: [] }
+    // 다시 그려도 보던 자리를 지킨다.
+    const top = panel.scrollTop,
+      shelfTop = panel.querySelector('.gm-cards')?.scrollTop || 0
     panel.replaceChildren()
     const hero = el(panel, 'div', 'grove-banner admin-banner')
     const heading = el(hero, 'div', 'grove-heading')
@@ -673,15 +677,21 @@ window.Admin = (() => {
       view.save.onclick = save
     }
     refresh()
-    if(!body.querySelector('.gm-desk[open]'))view.list.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+    panel.scrollTop = top
+    const cards = panel.querySelector('.gm-cards')
+    if (cards) cards.scrollTop = shelfTop
   }
   function receive(next) {
     const first = !players
     players = next
+    // 유저를 고르지 않았을 때는 목록만 새로 고친다. 예전에는 기록이 올 때마다 화면을 새로 그려 맨 위로 올라갔다.
+    const before = chosen
     if (!players[chosen]) {
       chosen = Object.keys(players).length === 1 ? Object.keys(players)[0] : ''
-      clear()
-      if (panel.open) return build()
+      if (chosen !== before) {
+        clear()
+        if (panel.open) return build()
+      }
     }
     if (panel.open) first ? build() : refresh()
   }

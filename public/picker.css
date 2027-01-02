@@ -1,0 +1,364 @@
+/* 고르기 창과, 그 창을 여는 칸 */
+select:not([multiple]) {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 34px !important;
+  text-align: left;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='10' fill='%235b3f73'/%3E%3Cpath d='M5.5 8l4.5 4.5L14.5 8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 8px center !important;
+  background-size: 19px !important;
+}
+#picker {
+  position: fixed;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  width: min(100vw, 620px);
+  max-width: none;
+  max-height: min(84dvh, 780px);
+  margin: 0 auto;
+  padding: 0 !important;
+  overflow: hidden;
+  color: #3f2a3b;
+  border: 2px solid #d5aa69;
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  background: #faf1df;
+  box-shadow:
+    0 0 0 4px #322032,
+    0 -12px 50px #100c1c80;
+}
+#picker[open] {
+  display: flex;
+  flex-direction: column;
+  animation: pk-up 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#picker::backdrop {
+  background: #110d21a8;
+}
+#picker > :is(#chat, #hunt) {
+  display: none !important;
+}
+.pk-grip {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 46px;
+  height: 5px;
+  translate: -50%;
+  border-radius: 3px;
+  background: #ffffff70;
+}
+#picker .pk-head {
+  position: static;
+  flex: none;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 16px 13px;
+  text-align: left;
+  color: #fff1cd;
+  background:
+    radial-gradient(ellipse at 8% 0%, #61416e, transparent 65%),
+    linear-gradient(155deg, #392b50, #201b35);
+}
+.pk-head div {
+  flex: 1;
+  min-width: 0;
+}
+#picker h2 {
+  display: block;
+  width: auto;
+  justify-self: start;
+  margin: 0;
+  text-align: left;
+  font-size: 22px;
+  font-weight: 400;
+  color: #fff6e0;
+}
+#picker .pk-head small {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  color: #ffd980;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#picker button {
+  min-width: 0;
+  margin: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+#picker .pk-close {
+  flex: none;
+  width: 46px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  font-size: 25px;
+  color: #fff;
+  background: #ffffff1c;
+  border: 1px solid #b79bc4;
+  border-radius: 13px;
+}
+#picker .pk-find {
+  flex: none;
+  box-sizing: border-box;
+  width: auto;
+  min-height: 46px;
+  margin: 12px 14px 0;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+  color: #3f2a3b;
+  background: #fff;
+  border: 2px solid #c9a06a;
+  border-radius: 14px;
+}
+.pk-tabs {
+  flex: none;
+  display: flex;
+  gap: 7px;
+  padding: 12px 14px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#picker .pk-tabs button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 5px 13px 7px;
+  font-size: 16px;
+  color: #563b4c;
+  background: #fffaf0;
+  border: 2px solid #d5b88b;
+  border-radius: 21px;
+}
+#picker .pk-tabs small {
+  font-size: 14px;
+  color: inherit;
+}
+#picker .pk-tabs [aria-pressed='true'] {
+  color: #fff2cf;
+  background: #4b3563;
+  border-color: #4b3563;
+}
+.pk-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 14px calc(18px + env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pk-list h3 {
+  position: sticky;
+  z-index: 1;
+  top: -12px;
+  grid-column: 1/-1;
+  margin: 2px -14px 0;
+  padding: 8px 16px 6px;
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  color: #6b4226;
+  background: #faf1df;
+}
+#picker .pk-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 54px;
+  padding: 7px 12px;
+  text-align: left;
+  color: #3f2a3b;
+  background: #fffaf0;
+  border: 2px solid #dfc7a0;
+  border-radius: 15px;
+}
+#picker .pk-item:active {
+  background: #fbe7bd;
+}
+#picker .pk-item[aria-pressed='true'] {
+  background: linear-gradient(#fff3c9, #ffe6a3);
+  border-color: #c98a22;
+  box-shadow: 0 0 0 2px #c98a22;
+}
+#picker .pk-item:disabled {
+  color: #77686a;
+  background: #ece3d5;
+  border-style: dashed;
+  opacity: 1;
+}
+#picker button:focus-visible,
+#picker .pk-find:focus-visible {
+  outline: 3px solid #2489a8;
+  outline-offset: 2px;
+}
+.pk-art {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 13px;
+  background: radial-gradient(circle at 50% 30%, #fff, #f1dcb0);
+}
+#picker .pk-art > * {
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+#picker .pk-art > .part-art {
+  background-size: contain;
+}
+.pk-text {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+#picker .pk-item b {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+#picker .pk-item small {
+  font-size: 15px;
+  line-height: 1.25;
+  color: #6a4f5c;
+  word-break: keep-all;
+}
+#picker .pk-item strong {
+  flex: none;
+  font-size: 20px;
+  font-weight: 400;
+  color: #a2450f;
+}
+.pk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pk-tags i {
+  padding: 1px 8px 3px;
+  font-size: 14px;
+  font-style: normal;
+  color: #fff;
+  background: #6d6075;
+  border-radius: 9px;
+}
+.pk-tags [data-tone='착용'],
+.pk-tags [data-tone='가능'] {
+  background: #236a50;
+}
+.pk-tags [data-tone='희귀'] {
+  background: #22689c;
+}
+.pk-tags [data-tone='전설'] {
+  background: #ad2f5d;
+}
+.pk-tags [data-tone='레전드'] {
+  background: #a84d10;
+}
+.pk-tags [data-tone='초월'] {
+  background: #7340a8;
+}
+.pk-tags [data-tone='신화'] {
+  background: #a32626;
+}
+.pk-mark {
+  flex: none;
+  box-sizing: border-box;
+  width: 25px;
+  height: 25px;
+  border: 2px solid #b99a72;
+  border-radius: 50%;
+  background: #fff;
+}
+[aria-pressed='true'] > .pk-mark {
+  border-color: #a86c10;
+  background: #a86c10 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.4 3.4L15 6.6' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%;
+}
+.pk-short .pk-list {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+#picker.pk-short .pk-item {
+  justify-content: center;
+  padding-inline: 6px;
+  text-align: center;
+}
+.pk-short .pk-text {
+  flex: none;
+  max-width: 100%;
+}
+.pk-short .pk-mark {
+  display: none;
+}
+.pk-none {
+  margin: 30px 0;
+  text-align: center;
+  font-size: 17px;
+}
+@keyframes pk-up {
+  from {
+    opacity: 0.4;
+    transform: translateY(60px);
+  }
+}
+@media (min-width: 700px) {
+  #picker {
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+    border-bottom: 2px solid #d5aa69;
+    border-radius: 24px;
+  }
+  .pk-grip {
+    display: none;
+  }
+  .pk-head {
+    padding-top: 14px;
+  }
+  .pk-rich .pk-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #picker[open] {
+    animation: none;
+  }
+}
+
+/* 크롬으로 넘기는 동안의 화면 */
+.chrome-gate.going .chrome-mark {
+  animation: chrome-turn 1.1s linear infinite;
+}
+.chrome-gate:not(.stuck) .chrome-rest {
+  display: none;
+}
+.chrome-rest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+}
+@keyframes chrome-turn {
+  to {
+    rotate: 360deg;
+  }
+}

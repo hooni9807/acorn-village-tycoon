@@ -68,7 +68,9 @@ const scripts = [
   'friends',
   'visit',
   'cafe',
+  'picker',
   'armory',
+  'scroll',
   'lair',
   'store',
   'roads',
@@ -454,4 +456,5 @@ window.addEventListener('pagehide', () => flush())
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload()
 })
-init().catch(failed)
+// 크롬이 아니면 chrome.js의 안내만 보여 주고 게임을 시작하지 않는다.
+if (!window.needsChrome) init().catch(failed)

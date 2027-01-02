@@ -4,13 +4,13 @@ window.Records = (() => {
   const R = S.rest
   // 아이템목록의 순서. 저장된 번호가 밀리지 않도록 새 재료는 맨 뒤에만 더한다.
   const bag = [...Object.keys(trailItems), ...Object.keys(Raid.materials), ...Object.keys(Raid.parts), ...Object.keys(Raid.goods),
-    ...Raid.modes.flatMap(c=>c.keys.slice(1)),...Raid.mythDrops.map(r=>r.key),...Object.keys(Kitchen.extras),...Kitchen.recipes.map(r=>'meal'+r.id)]
+    ...Raid.modes.flatMap(c=>c.keys.slice(1)),...Raid.mythDrops.map(r=>r.key),...Object.keys(Kitchen.extras),...Kitchen.recipes.map(r=>'meal'+r.id),...Object.keys(Raid.scrolls)]
   function container(key){
     if(key.startsWith('meal'))return [Kitchen.state.cooked,key.slice(4)]
     if(Kitchen.extras[key])return [Kitchen.state.pantry,key]
     return [key in trailItems?S.forest.items:(S.raid.materials??={}),key]
   }
-  // 기존 장비 번호 뒤에 등급·성급, 무기 돌파, 모드 특별 아이템 순으로 덧붙인다.
+  // 기존 장비 번호 뒤에 등급·성급, 한계돌파, 모드 특별 아이템 순으로 덧붙인다.
   const width=Raid.gear.length, growthSize=3*width+Raid.modes.length
   const progression=item=>!item?0:item.grade===3?(item.myth?13:3)+Raid.stars(item):Raid.gradeOrder.indexOf(item.grade||0)
   function levels(){
@@ -29,19 +29,17 @@ window.Records = (() => {
     const i=at%width,item=raid.items[i]
     if(!item)return
     if(at>=2*width){
-      if(!Raid.gear[i].weapon||n>10)return
-      const more=n-Raid.limitLevel(item)
-      if(more>0){
-        if(item.spare)Raid.mergeWeapon(raid,i,Math.min(more,item.spare.count))
-        item.breakLevel=n
+      if(n<=10&&n>Raid.limitLevel(item)){
+        delete item.spare
+        Raid.setStage(item,n)
       }
       return
     }
     if(!Raid.source(i)||n<=progression(item)||n>23)return
     const grade=n>=4?3:Raid.gradeOrder[n]
-    if(item.spare&&(item.grade!==grade||(!item.myth&&n>=14)))Raid.mergeWeapon(raid,i,item.spare.count)
+    Raid.absorb(item)
     item.grade=grade
-    if(grade===3)item.copies=Math.max(item.copies||0,2**((n-4)%10))
+    if(grade===3)Raid.setStage(item,Math.max(Raid.limitLevel(item),(n-4)%10+1))
     if(n>=14)item.myth=true
   }
 

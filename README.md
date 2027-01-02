@@ -560,3 +560,18 @@ python tests/store.py
 [미국 환경보호청의 통합 해충 관리 원칙](https://www.epa.gov/safepestcontrol/integrated-pest-management-ipm-principles)을 참고해 관찰, 예방, 치료로 나눴어요. [미네소타대의 진딧물 안내](https://extension.umn.edu/yard-and-garden-insects/aphids)와 [영국 왕립원예학회의 흰가루병 안내](https://www.rhs.org.uk/disease/powdery-mildews)에서 증상과 대응 방식을 확인했습니다. [우드랜드 트러스트의 종자 재배 안내](https://www.woodlandtrust.org.uk/plant-trees/advice/grow-from-seed/)와 [메릴랜드대의 수목 영양 관리 안내](https://extension.umd.edu/resource/fertilizing-trees-and-shrubs/)를 참고했어요. 종자 이름과 성능, 날씨별 위험, 땅심 수치와 비용은 게임용 설정입니다.
 
 업적의 달성 조건과 진행률은 [구글 플레이 게임즈](https://developer.android.com/games/pgs/achievements)와 [스팀웍스](https://partner.steamgames.com/doc/features/achievements) 안내를 참고했어요. [칭호 표시 사례](https://ffxiv.consolegameswiki.com/wiki/Titles)에서 업적으로 얻은 칭호를 골라 표시하는 방식을 확인했습니다. 유튜브 직접 검색과 재생은 막혀 [미네소타대 자료](https://extension.umn.edu/managing-soil-and-nutrients/soil-testing-lawns-and-gardens)에 실린 [토양 검사 결과 해석](https://youtu.be/HYrkcfE62Pg)과 [우드랜드 트러스트](https://www.woodlandtrust.org.uk/plant-trees/advice/how-to-plant/)의 [나무 심기](https://www.youtube.com/watch?v=GpmvjSDqEFU)는 영상 소개와 링크만 확인했어요.
+
+## 인벤토리와 한계돌파, 주문서
+
+- 같은 장비를 여러 점 만들 수 있어요. 능력치는 만들 때마다 기본의 80%부터 120% 사이에서 새로 나오고, 누른 자리에서 바로 다시 만들거나 분해합니다. 이전에 만든 장비는 100%로 봅니다.
+- 장비 창고의 **인벤토리**(G 또는 I)는 장비, 소비, 기타로 나뉩니다. 장비를 누르면 입은 장비와 능력치를 나란히 견주고, **비교 기준**으로 다른 장비를 정할 수도 있어요. 같은 장비의 여벌은 가방에 96점까지 담습니다.
+- 초월의 별과 한계돌파는 하나로 합쳤어요. 무기, 방어구, 장신구가 모두 10단계까지 오르고, 초월 장비는 단계가 곧 별입니다. 예전 기록은 둘 가운데 높은 쪽을 잇습니다.
+- **주문서**는 장비마다 정해진 횟수만큼 바릅니다. 성공해도 실패해도 횟수가 한 번 줄고, 어둠의 주문서는 실패하면 절반의 확률로 장비가 부서집니다. 확률과 값은 `public/raid-core.js`의 `scrolls`에 있어요.
+
+## 크롬에서만 열기
+
+배포한 게임은 크롬에서만 시작합니다. 카카오톡 같은 앱 속 화면이나 다른 브라우저로 들어오면 휴대폰에서는 묻지 않고 바로 크롬으로 넘기고, 컴퓨터에서는 주소 복사와 설치 안내를 보여 줘요. 판별은 `public/chrome.js`가 맡고, 내 컴퓨터의 미리보기 주소에서는 쓰지 않습니다. 다른 브라우저에 저장하지 못한 기록이 남아 있으면 그 기록을 올릴 때까지만 그곳에서도 열립니다.
+
+## 고르기 창
+
+게임의 모든 `<select>`는 휴대폰 기본 목록 대신 `public/picker.js`의 고르기 창으로 열립니다. `<select>`는 평소처럼 만들면 되고, `Picker.dress(option, { art, name, sub, tags, big, group })`로 그림과 설명, 분류를 얹을 수 있어요.

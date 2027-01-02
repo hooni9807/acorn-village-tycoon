@@ -232,7 +232,7 @@
     c.ids.forEach((i,col)=>gear[i].ascArt='asc-'+col+'-'+j)
   })
   const source = i => modes[gear[i]?.group]
-  const stars = item => item?.grade===3 ? 1+Math.floor(Math.log2(item.copies || 1)) : 0
+  const stars = item => item?.grade===3 ? Math.max(1,Raid.limitLevel(item)) : 0
   const title = item => item?.grade ? (item.myth?"신화":grades[item.grade])+(item.grade===3?' ★'+stars(item):'') : ''
   function harvest(S,key,times=1,random=Math.random) {
     const c=modes.find(x=>x.key===key)
@@ -283,21 +283,27 @@
     const c=source(i), item=S.raid.items[i]
     if(!c || !gradeOrder.slice(1).includes(tier))return null
     const grade=item?.grade||0
-    const room=tier===3 ? 512-(item?.copies||0) : Number(gradeOrder.indexOf(grade)<gradeOrder.indexOf(tier))
+    // 이미 이 등급 이상이면 같은 장비를 한 점 더 만든다.
+    const more=!!item && gradeOrder.indexOf(grade)>=gradeOrder.indexOf(tier)
+    const room=Number(!more || Raid.roomy(S.raid,i))
     const key=c.keys[tier], amount=[0,4,2,1,3][tier],fee=[0,1500,6000,20000,3200][tier]
     const max=Math.max(0,Math.min(room,Math.floor(S.gold/fee),Math.floor((S.raid.materials?.[key]||0)/amount)))
-    return {key,amount,fee,max,room}
+    return {key,amount,fee,max,room,more}
   }
   function shape(S,i,tier,n=1,free=false) {
     const p=plan(S,i,tier)
     if(!p||!Number.isSafeInteger(n)||n<1||n>p.room)return false
     if(!(free && operator()) && (n>p.max||!spend(S,[[p.key,n*p.amount]],p.fee*n)))return false
-    const item=S.raid.items[i] ??= {level:0,miss:0}
-    // 승급 전에 같은 등급으로 만든 예비 무기를 먼저 합성해 돌파 단계를 승계한다.
-    if(item.spare && item.grade!==tier)Raid.mergeWeapon(S.raid,i,item.spare.count)
+    if(p.more){
+      for(let j=0;j<n;j++)Raid.put(S.raid,i,Raid.forgeNew(undefined,{grade:tier}))
+      return true
+    }
+    if(!S.raid.items[i])Raid.put(S.raid,i,Raid.forgeNew())
+    const item=S.raid.items[i]
+    Raid.absorb(item)
     item.grade=tier
-    // 합성을 마친 장비는 1성 환산 수량의 각 비트가 해당 성급 1개를 나타낸다.
-    if(tier===3)item.copies=(item.copies||0)+n
+    // 초월이 되면 그동안의 한계돌파 단계가 그대로 별이 된다.
+    if(tier===3)Raid.setStage(item,Math.max(1,Raid.limitLevel(item)))
     return true
   }
   // 두 세트씩 연결한다. 성급과 세트 기술은 초월 장비의 기록을 이어 쓴다.
@@ -328,7 +334,7 @@
     const p=mythPlan(S,i), item=S.raid.items[i]
     if(!p || item?.myth || stars(item)<(free && operator()?1:3))return false
     if(!(free && operator()) && (!p.ready || !spend(S,p.needs,p.fee)))return false
-    if(item.spare)Raid.mergeWeapon(S.raid,i,item.spare.count)
+    Raid.absorb(item)
     item.myth=true
     return true
   }
