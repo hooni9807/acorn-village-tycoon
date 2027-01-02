@@ -154,6 +154,7 @@ window.Lair = (() => {
     const b=button(root,'la-motion','',()=>{
       motion=still()?'on':'off'
       try { localStorage.setItem('acorn.world.motion',motion) } catch {}
+      ui.field?.classList.toggle('hr-still',still())
       if(playing && still())rush=true
       if(!still() && state()?.stage==='fight')window.WorldFX?.prepare(state().boss-worldStart)
       label()
@@ -201,7 +202,7 @@ window.Lair = (() => {
       g = gear[R.weapon] || gear[0], // 동굴에는 맨손으로도 들어갈 수 있다.
       s = Raid.stats(R)
     return {
-      uid: link?.uid || 'me', ...Actors.profile(), outfit: Outfit.snapshot(R), glints: GearLight.snapshot(R), level: window.Status.level(), honor: window.Awards.equipped(),
+      uid: link?.uid || 'me', ...Actors.profile(), outfit: Outfit.snapshot(R), glints: GearLight.snapshot(R), level: window.Status.level(), honor: window.Awards.publicHonor(),
       limit:Raid.limitLevel(R.items[R.weapon]),
       critMeal:Kitchen.boost('crit'),critPower:Kitchen.boost('critPower'),
       specialWard:Kitchen.boost('special'),evade:Kitchen.boost('evade'),
@@ -876,6 +877,7 @@ window.Lair = (() => {
       const rank=el(top,'span','dm-place')
       const title=el(top,'b','dm-name',(self?'나 · ':'')+(Actors.names[p.icon]||'용사')+(link?' '+(+k+1):''))
       title.title=title.textContent
+      if(HonorArt.read(p.honor))HonorArt.mark(el(li,'span','hr-meter-title',Awards.title(p.honor)),p.honor)
       const damage=el(top,'strong','dm-value')
       const share=el(top,'span','dm-share')
       const rail=el(li,'div','dm-track')
@@ -1018,6 +1020,7 @@ window.Lair = (() => {
     panel.replaceChildren()
     ui = { heroes: {}, id: st.id, crowded: Object.keys(st.team).length>=3 }
     const field = (ui.field = el(panel, 'div', 'la-field'))
+    field.classList.toggle('hr-still',still())
     ui.cam = el(field, 'div', 'la-cam')
     backdrop(ui.cam, st.boss)
     ui.pad = el(ui.cam, 'i', 'la-pad')

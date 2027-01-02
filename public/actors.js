@@ -85,7 +85,7 @@ const Actors = (() => {
   ]
   // 앞 두 자리는 무기, 뒤 열네 자리는 방어구와 장신구. 00은 빈 슬롯이다.
   const gearCode = () => Outfit.encode(S.raid,'weapon') + Outfit.snapshot(S.raid)
-  const lookKey = (p) => [p.icon,p.wear,p.kit || '',p.glints || ''].join(':')
+  const lookKey = (p) => [p.icon,p.wear,p.kit || '',p.glints || '',p.honor||0].join(':')
   function visitor(p) {
     const code = typeof p.kit === 'string' && /^[0-9]{16}$/.test(p.kit) ? p.kit : ''
     return {
@@ -107,10 +107,11 @@ const Actors = (() => {
   }
   function townKey() {
     const p = townLook()
-    return [p.icon,p.wear,p.outfit,p.townWeapon,p.townGrade,p.glints].join(':')
+    return [p.icon,p.wear,p.outfit,p.townWeapon,p.townGrade,p.glints,window.Awards?.publicHonor()||0].join(':')
   }
   function sprite(look, facing) {
     const { icon, wear, pet, outfit, townWeapon, townGrade, glints } = look?.kit ? visitor(look) : look ?? townLook()
+    const rankAura=HonorArt.art(look?look.honor:window.Awards?.publicHonor())
     const levels = GearLight.read(glints)
     const weapon = Outfit.weapon(townWeapon,levels.weapon,townGrade,levels.stars.weapon,levels.myth.weapon)
     const aura = SetWings.active(outfit,levels.stars,townWeapon ?? look?.gear,townGrade ?? (look?.ascended ? 3 : 0))
@@ -368,8 +369,8 @@ const Actors = (() => {
       ${tools.map(([key, d]) => `<g class="tool prop-${key}">${d + oval(62, 76, 6, 5, fur, 2.4)}</g>`).join('')}
       </g></g>`
     wrap.innerHTML = `<svg viewBox="0 0 100 100" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
-      ${oval(50, 91, 30, 5, '#39202d40')}${SetWings.art(aura)}
-      ${facing==="front"?"":side}${facing?"":back}${front}</svg>`
+      ${oval(50, 91, 30, 5, '#39202d40')}${rankAura?.base||''}${SetWings.art(aura)}
+      ${facing==="front"?"":side}${facing?"":back}${front}${rankAura?.front||''}</svg>`
     return wrap
   }
 
@@ -456,6 +457,7 @@ const Actors = (() => {
     if (title) {
       const badge = document.createElement('i')
       badge.className = 'tag-title' + (honor > 16 ? ' rare' : '') + (honor>24?' ls-honor':'')
+      HonorArt.mark(badge,honor)
       badge.textContent = title
       e.prepend(badge)
     }

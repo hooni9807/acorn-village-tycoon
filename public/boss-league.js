@@ -221,7 +221,7 @@ window.BossLeague = (D,worldStart) => {
     const previous=new Map([...ui.table.children].filter(e=>e.dataset.player).map(e=>[e.dataset.player,e]))
     const scroll=ui.body.scrollTop
     const leaders=rows.slice(0,100)
-    const stageKey=JSON.stringify([mode,metric,id,loading,failed,leaders.slice(0,3).map(r=>[r.uid,r.c.icon,r.c.wear,r.c.name,r.points,r.rank])])
+    const stageKey=JSON.stringify([mode,metric,id,loading,failed,leaders.slice(0,3).map(r=>[r.uid,r.c.icon,r.c.wear,r.c.badge,r.c.name,r.points,r.rank])])
     const changed=stageKey!==ui.stageKey
     ui.stageKey=stageKey
     if(changed)ui.stage.replaceChildren()
@@ -233,7 +233,7 @@ window.BossLeague = (D,worldStart) => {
       const slot=btn(ui.stage,'bl-step bl-seat-'+i,null,()=>{
         jump(ui.table.children[i])
       })
-      const icon=Actors.sprite({icon:c.icon,wear:c.wear},'front')
+      const icon=Actors.sprite({icon:c.icon,wear:c.wear,honor:c.badge},'front')
       icon.dataset.dir='down'
       slot.append(icon)
       const base=el(slot,'div','bl-plinth')
@@ -264,7 +264,7 @@ window.BossLeague = (D,worldStart) => {
       const medal=el(row,'span','bl-rank',rank+'위')
       medal.dataset.rank=rank
       const name=el(row,'b','',c.name+(uid===id?' · 나':''))
-      if(seasons.title(c.badge))el(name,'small','ls-name',seasons.title(c.badge))
+      if(seasons.title(c.badge))HonorArt.mark(el(name,'small','ls-name',seasons.title(c.badge)),c.badge)
       el(row,'strong','',metrics[metric]+' '+value(points,metric))
       const mini=el(row,'span','bl-stats')
       for(const k of ['mvps','damage','peak','clears','battles']){

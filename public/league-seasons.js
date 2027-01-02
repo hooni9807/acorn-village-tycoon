@@ -110,6 +110,34 @@ window.LeagueSeasons=(()=>{
       parent.scrollTop=scroll
     }
     el(parent,'h3','','순위별 전용 칭호와 보상')
+    const preview=el(parent,'div','hr-preview')
+    const stage=el(preview,'div','hr-stage')
+    const info=el(preview,'div','hr-info')
+    const pickers=el(info,'div','hr-pickers')
+    const tiersUI=[]
+    function previewRank(i){
+      const n=prize(kind,i).id
+      const data=HonorArt.read(n)
+      const actor=Actors.sprite({...Actors.profile(),honor:n},'front')
+      actor.dataset.dir='down'
+      stage.replaceChildren(actor)
+      preview.className='hr-preview '+data.cls
+      info.querySelector('.hr-badge')?.remove()
+      info.querySelector('.hr-caption')?.remove()
+      const caption=el(info,'small','hr-caption',data.name+' · '+data.rank+' 미리보기')
+      const label=el(info,'span','',title(n))
+      HonorArt.mark(label,n)
+      info.prepend(caption,label)
+      tiersUI.forEach((b,j)=>b.ariaPressed=String(j===i))
+    }
+    tiers.forEach((_,i)=>{
+      const n=prize(kind,i).id
+      const b=btn(pickers,'',i<3?(i+1)+'위':tiers[i]+'위권',()=>previewRank(i))
+      b.ariaLabel=title(n)+' 미리보기'
+      tiersUI.push(b)
+    })
+    const equipped=tiers.findIndex((_,i)=>prize(kind,i).id===stats.badge)
+    previewRank(equipped>=0?equipped:paid?.tier??0)
     const table=el(parent,'div','ls-tiers')
     tiers.forEach((limit,i)=>{
       const item=prize(kind,i)
@@ -117,12 +145,12 @@ window.LeagueSeasons=(()=>{
       row.dataset.medal=i
       el(row,'b','',(i<3?'':(tiers[i-1]+1)+'~')+limit+'위')
       const desc=el(row,'div')
-      el(desc,'strong','',title(item.id))
+      HonorArt.mark(el(desc,'strong','',title(item.id)),item.id)
       el(desc,'small','','골드 '+item.gold.toLocaleString('ko-KR')+' · 보호석 '+item.shards)
       el(row,'em','','✦ '+item.medals)
     })
     el(parent,'h3','','내 랭킹 칭호 · '+wallet.owned.length+' / 24')
-    el(parent,'div','ls-note','칭호는 영구 소장해요. 마을과 광장, 랭킹에 표시되고 기존 칭호의 능력치는 유지돼요.')
+    el(parent,'div','ls-note','칭호는 영구 소장해요. 마을과 광장에는 즉시, 보스 원정과 월드 보스에는 다음 입장부터 보여요. 기존 칭호 능력치는 유지돼요.')
     const gallery=el(parent,'div','ls-gallery')
     if(!wallet.owned.length)el(gallery,'small','','순위 보상을 받으면 여기에서 칭호를 달 수 있어요.')
     for(const n of wallet.owned){
@@ -130,10 +158,12 @@ window.LeagueSeasons=(()=>{
         stats.badge=stats.badge===n?0:n
         save()
         dispatchEvent(new Event('outfit'))
+        dispatchEvent(new Event('village-move'))
         publish()
         draw()
         redraw()
       })
+      HonorArt.mark(item,n)
       item.ariaPressed=String(stats.badge===n)
     }
     el(parent,'h3','','별빛 훈장 교환소')

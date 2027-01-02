@@ -113,6 +113,14 @@ function showTownGuests() {
       Actors.redress(actor,p)
       entry.look = look
     }
+    if(entry.honor!==p.honor){
+      entry.honor=p.honor
+      node.querySelector(':scope > .name-tag')?.remove()
+      if(HonorArt.read(p.honor)){
+        Actors.tag(node,p)
+        node.append(label)
+      }
+    }
     const name=titleFor(seatId,p)
     if(label.textContent!==name)label.textContent=name
     const pos = p.townPos ?? 4351
@@ -989,7 +997,7 @@ function drawRoom(root) {
     const face=mine?Actors.profile():p
     person.append(Actors.sprite({icon:face.icon,wear:face.wear},'front'))
     const honor = window.Awards?.title(p.honor)
-    if (honor) el(person, 'em', 'member-title', honor)
+    if (honor) HonorArt.mark(el(person, 'em', 'member-title', honor),p.honor)
     el(person, 'span', '', titleFor(key, p) + (mine ? ' · 나' : ''))
     el(
       person,

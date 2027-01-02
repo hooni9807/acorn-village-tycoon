@@ -1,0 +1,98 @@
+/* 칭호 번호의 기간과 순위 구간을 두 겹으로 조합한다. */
+.hr-dawn{--hr-tone:#ff8944;--hr-hot:#fff297;--hr-deep:#752632;--hr-spin:hr-sun;--hr-mark:'☀'}
+.hr-orbit{--hr-tone:#52dfff;--hr-hot:#cefaff;--hr-deep:#243478;--hr-spin:hr-stars;--hr-mark:'✧'}
+.hr-lunar{--hr-tone:#d692ff;--hr-hot:#ffe3fa;--hr-deep:#542171;--hr-spin:hr-moon;--hr-mark:'☾'}
+.hr-eternal{--hr-tone:#ffd058;--hr-hot:#fffce2;--hr-deep:#643422;--hr-spin:hr-time;--hr-mark:'◇'}
+.hr-p1{--hr-cycle:13s;--hr-wave:5.6s;--hr-ink:68%;--hr-glow:2px;--hr-tint:#bdb3e2}
+.hr-p2{--hr-cycle:12s;--hr-wave:5.2s;--hr-ink:75%;--hr-glow:3px;--hr-tint:#8df7d3}
+.hr-p3{--hr-cycle:11s;--hr-wave:4.7s;--hr-ink:80%;--hr-glow:4px;--hr-tint:#ffddfd}
+.hr-p4{--hr-cycle:10s;--hr-wave:4.2s;--hr-ink:86%;--hr-glow:6px;--hr-tint:#ffc497}
+.hr-p5{--hr-cycle:9s;--hr-wave:3.6s;--hr-ink:90%;--hr-glow:7px;--hr-tint:#d6f4ff}
+.hr-p6{--hr-cycle:8s;--hr-wave:3.1s;--hr-ink:94%;--hr-glow:9px;--hr-tint:#ffe27c}
+.hr-aura,.hr-badge{--hr-light:color-mix(in srgb,var(--hr-tone) var(--hr-ink),var(--hr-tint))}
+.actor .hr-aura{pointer-events:none;color:var(--hr-tone);color:var(--hr-light);stroke-linejoin:round;stroke-linecap:round}
+.hr-wheel,.hr-dial{transform-origin:0 0;transform-box:view-box}
+.hr-wheel{stroke:var(--hr-hot);stroke-width:.85}
+.hr-dial{opacity:.84}
+.hr-p1 .hr-wheel,.hr-p2 .hr-wheel{opacity:.88}
+.hr-p6 .hr-wheel{stroke-width:1.35}
+.hr-p6 .hr-motes{stroke:var(--hr-tone);stroke-width:.85}
+.hr-badge{color:var(--hr-hot);text-shadow:0 1px 2px #190d23,0 0 var(--hr-glow) var(--hr-light);font-style:normal}
+.name-tag .tag-title.ls-honor.hr-badge,.hr-info>.hr-badge,.hr-meter-title,#boss-league .ls-gallery .hr-badge{
+  position:relative;isolation:isolate;overflow:hidden;display:inline-flex;gap:.28em;align-items:center;
+  width:max-content;max-width:100%;border-radius:12px;padding:3px 8px 4px;border:1px solid var(--hr-light);
+  background:linear-gradient(115deg,var(--hr-deep),#16132b 53%,var(--hr-deep));color:var(--hr-hot);
+  box-shadow:inset 0 0 5px #fff2,0 1px 3px #110c28a8,0 0 var(--hr-glow) color-mix(in srgb,var(--hr-light) 58%,transparent);
+  font-weight:700;white-space:nowrap
+}
+.name-tag .tag-title.ls-honor.hr-badge:before,.hr-info>.hr-badge:before,.hr-meter-title:before,#boss-league .ls-gallery .hr-badge:before{
+  content:var(--hr-mark);color:var(--hr-light);font:900 1em/1 system-ui
+}
+.hr-badge.hr-p6{letter-spacing:.025em}
+.hr-badge:is(.hr-p4,.hr-p5,.hr-p6){border-color:var(--hr-tint)!important}
+.name-tag .hr-badge:after,.hr-info>.hr-badge:after,#boss-league .ls-gallery [aria-pressed=true].hr-badge:after{
+  content:'';position:absolute;inset:0;pointer-events:none;translate:-105% 0;
+  background:linear-gradient(112deg,transparent 25%,#fff0 38%,var(--hr-hot) 49%,#fff3 55%,transparent 70%);opacity:.44
+}
+.hr-meter-title{font-size:12px;line-height:1;margin-top:3px;box-shadow:none}
+#boss-league .ls-gallery .hr-badge[aria-pressed=true]{outline:2px solid var(--hr-hot);outline-offset:2px}
+.town-guest .name-tag{bottom:calc(96% + 24px)}
+.town-guest .name-tag b{display:none}
+:is(.town-guest,.walker,.la-team) .name-tag .tag-title.hr-badge{font-size:clamp(11px,1vw,14px);padding:2px 5px 3px}
+.la-team:is(.size-4,.size-5,.size-6) .name-tag .tag-title.hr-badge{font-size:11px}
+.la-team:is(.size-4,.size-5,.size-6) .la-hero:nth-child(even) .name-tag:has(.hr-badge){bottom:118%}
+.la-hero.down .hr-aura{opacity:.35}
+.hr-preview{
+  display:grid;grid-template-columns:minmax(96px,36%) 1fr;align-items:center;gap:6px;position:relative;
+  background:radial-gradient(ellipse at 19% 55%,var(--hr-deep),transparent 55%),#16142a;
+  border-radius:16px;overflow:hidden;min-height:162px;margin-bottom:10px;border:1px solid #dee1ff42
+}
+.hr-stage{display:grid;place-items:center;position:relative;min-width:0;padding:22px 0 14px}
+.hr-stage:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,var(--hr-tone),transparent 66%);opacity:.4}
+.hr-stage .actor{position:relative;width:min(79%,120px)}
+.hr-info{display:grid;justify-items:start;gap:8px;min-width:0;padding:10px 10px 10px 0}
+.hr-info small{font-size:14px;color:#ede2f9;word-break:keep-all}
+.hr-info>.hr-badge{font-size:18px;padding:6px 12px}
+.hr-pickers{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#boss-league .hr-pickers button{font-size:14px;padding:6px 1px;background:#ffffff0d;white-space:nowrap}
+#boss-league .hr-pickers button[aria-pressed=true]{color:var(--hr-hot);border-color:var(--hr-tone);background:var(--hr-deep)}
+@media(max-width:400px){
+ .hr-info>.hr-badge{font-size:15px}
+ #boss-league .hr-pickers button{font-size:12px}
+ .hr-info small{font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hr-wheel{animation:var(--hr-spin) var(--hr-cycle) linear infinite}
+ .hr-dial{animation:hr-return calc(var(--hr-cycle)*1.4) linear infinite}
+ .hr-motes{animation:hr-drift var(--hr-wave) ease-in-out infinite}
+ .hr-lunar .hr-motes{animation-direction:alternate-reverse}
+ .hr-orbit .hr-motes{animation-name:hr-comet}
+ .hr-eternal .hr-motes{animation-name:hr-pulse}
+ .name-tag .hr-badge:after,.hr-info>.hr-badge:after,#boss-league .ls-gallery [aria-pressed=true].hr-badge:after{animation:hr-shine var(--hr-wave) ease-in-out infinite}
+ .hr-badge:is(.hr-p5,.hr-p6){animation:hr-glint var(--hr-wave) ease-in-out infinite}
+ .la-crowded .hr-dial,.square .hr-dial,.bl-stage .hr-dial{animation:none}
+ .hr-still :is(.hr-wheel,.hr-dial,.hr-motes,.hr-badge),.hr-still .hr-badge:after,main.resting .hr-badge,main.resting .hr-badge:after{animation:none}
+}
+@keyframes hr-sun{0%,100%{transform:scale(.96)}25%,75%{transform:scale(1.06) rotate(-8deg)}50%{transform:rotate(6deg)}}
+@keyframes hr-stars{to{transform:rotate(360deg)}}
+@keyframes hr-moon{0%,100%{transform:translateY(2px) rotate(-12deg)}50%{transform:translateY(-4px) rotate(12deg)}}
+@keyframes hr-time{to{transform:rotate(-360deg)}}
+@keyframes hr-return{to{transform:rotate(360deg)}}
+@keyframes hr-drift{0%,100%{opacity:.3;transform:translateY(6px)}50%{opacity:1;transform:translateY(-10px)}}
+@keyframes hr-comet{0%,100%{opacity:.55;transform:translate(-4px,-6px)}50%{opacity:1;transform:translate(5px,5px)}}
+@keyframes hr-pulse{0%,100%{opacity:.25}30%,68%{opacity:1}50%{opacity:.65}}
+@keyframes hr-shine{0%,42%{translate:-105% 0}80%,100%{translate:105% 0}}
+@keyframes hr-glint{50%{text-shadow:0 1px 2px #2f122e,0 0 5px #fff,0 0 12px var(--hr-tone)}}
+
+/* 같은 순위에서도 기간에 따라 빛이 지나가는 방향과 모양을 나눈다. */
+.hr-dawn.hr-badge:after{background:linear-gradient(0deg,#ff8d47a1,transparent 80%),linear-gradient(108deg,transparent 34%,#fff5aa 51%,transparent 62%)}
+.hr-orbit.hr-badge:after{background:radial-gradient(ellipse at 62% 52%,white,transparent 11%),linear-gradient(160deg,transparent 32%,#a7faff 48%,transparent 55%)}
+.hr-lunar.hr-badge:after{background:radial-gradient(ellipse 25% 190% at 50% -42%,transparent 54%,#ffdcff 64%,transparent 78%)}
+.hr-eternal.hr-badge:after{background:linear-gradient(116deg,transparent 32%,#fff8d1 34%,transparent 39%,#ffd258 50%,transparent 61%,#fff8d1 66%,transparent 69%)}
+@media(prefers-reduced-motion:no-preference){
+ .hr-badge.hr-orbit:after{animation-direction:reverse}
+ .hr-badge.hr-lunar:after{animation-direction:alternate}
+ .hr-badge.hr-eternal:after{animation-timing-function:cubic-bezier(.2,.8,.5,1)}
+ .bl-table .ls-name.hr-badge{animation:none}
+}
+
