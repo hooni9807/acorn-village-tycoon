@@ -147,6 +147,11 @@ window.AdminWorkshop=(()=>{
       ['요리와 식재료',[...Kitchen.recipes.map(r=>[r.name,Kitchen.state.cooked,r.id]),...Object.entries(Kitchen.extras).map(([k,[n]])=>[n,Kitchen.state.pantry,k])]]
     ]
     const kinds=select('분류',groups.map(g=>g[0]),category,v=>{category=v;section=v===6?2:1;selected=0;stockSearch.value='';syncTabs();stockView()},stockPage)
+    for(const [i,option] of [...kinds.options].entries()){
+      const [title,list]=groups[i]
+      const icons=[()=>Paint.item(0),()=>GearArt.good('s60'),()=>Armory.itemArt(Raid.mythDrops[0].key),()=>Armory.itemArt(Raid.modes[0].keys[3]),()=>Armory.itemArt(Object.keys(Raid.materials)[0]),()=>Armory.itemArt(Object.keys(trailItems)[0]),()=>Kitchen.plate(Kitchen.recipes[4])]
+      Picker.dress(option,{art:icons[i],name:title,sub:list.slice(0,3).map(x=>x[0]).join(', ')+' 등',big:list.length+'종'})
+    }
     const stockSearch=search(stockPage,'이름으로 찾기',stockView)
     const stockGrid=el(stockPage,'div','','admin-items gm-cards')
     el(stockPage,'b','추가 수량')

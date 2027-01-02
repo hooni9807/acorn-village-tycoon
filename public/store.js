@@ -165,6 +165,7 @@ window.Store = (() => {
       const option = el(jump,'option','',c.set+' · '+count(k)+'/'+c.ids.length)
       option.value = k
       option.selected = k === set
+      Picker.dress(option, { art: () => (c.part ? GearArt.part(c.part[0]) : GearArt.item(57)), name: c.set, sub: c.name || '', big: count(k) + '/' + c.ids.length })
     })
     jump.onchange = () => { set = Number(jump.value); flash = ''; paint() }
     const rail = el(body, 'div', 'mk-rail')

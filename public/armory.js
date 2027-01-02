@@ -562,7 +562,13 @@ window.Armory = (() => {
     const choose = (items, at, label, change) => {
       const node = el(tools, 'select')
       node.ariaLabel = label
-      for (const [k, t] of items) el(node, 'option', '', t).value = k
+      for (const [k, t] of items) {
+        const option = el(node, 'option', '', t)
+        option.value = k
+        if (label !== '부위') continue
+        const mine = all.filter((e) => k === 'all' || gear[e.i].slot === k)
+        Picker.dress(option, { art: () => Raid.gearArt(mine[0]?.i ?? gear.findIndex((g) => g.crafted && (k === 'all' || g.slot === k))), big: mine.length + '점', sub: mine.length ? '' : '아직 없어요' })
+      }
       node.value = at
       node.onchange = () => {
         change(node.value)
@@ -699,6 +705,7 @@ window.Armory = (() => {
       const option = el(jump,'option','',set.set+'  ·  '+set.ids.filter(id=>R.items[id]).length+'/'+set.ids.length)
       option.value = i
       option.selected = i === group
+      Picker.dress(option, { art: () => (set.part ? GearArt.part(set.part[0]) : GearArt.item(57)), name: set.set, sub: set.name || '', big: set.ids.filter(id=>R.items[id]).length+'/'+set.ids.length })
     })
     jump.onchange = () => { group = Number(jump.value); flash = ''; paint() }
     const nav = el(body, 'div', 'ar-places')
@@ -847,6 +854,7 @@ window.Armory = (() => {
       const op=el(jump,'option','',mode.name+' · '+mode.set)
       op.value=j
       op.selected=j===group
+      Picker.dress(op, { art: () => itemArt(mode.keys[3]), name: mode.name, sub: mode.set + ' · 보유 재료 ' + Raid.gradeOrder.reduce((n, q) => n + stock(mode.keys[q]), 0) + '개' })
     })
     jump.onchange=()=>{group=Number(jump.value);flash='';paint()}
     button(top,'', Raid.grades[tier]+' 수집',()=>gather(c,i,tier))

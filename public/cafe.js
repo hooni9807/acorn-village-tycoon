@@ -237,7 +237,12 @@ window.Kitchen = (() => {
     search.value=query
     const filter=el(toolbar,'select')
     filter.ariaLabel='능력치별 보기'
-    for(const [k,v] of Object.entries({'':'모든 능력치',...labels}))el(filter,'option','',v).value=k
+    for(const [k,v] of Object.entries({'':'모든 능력치',...labels})){
+      const option=el(filter,'option','',v), foods=recipes.filter(food=>!k||food.stat===k)
+      option.value=k
+      if(foods.length)Picker.dress(option,{art:()=>plate(foods[0]),name:v,big:foods.length+'가지'})
+      else option.remove()
+    }
     filter.value=kind
     const tabs=el(book,'div','meal-tabs')
     const list=el(book,'section','meal-list')

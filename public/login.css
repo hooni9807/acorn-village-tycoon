@@ -336,22 +336,6 @@
   line-height: 1.4;
   word-break: keep-all;
 }
-.chrome-go {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 14px 16px 17px;
-  font-size: 23px;
-  color: #17351f;
-  text-decoration: none;
-  background: linear-gradient(#b6f08a, #7fce58);
-  border: 3px solid #2e5b2b;
-  border-radius: 17px;
-  box-shadow: 0 5px #2e5b2b;
-}
-.chrome-go:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px #2e5b2b;
-}
 .chrome-address {
   display: flex;
   gap: 7px;
