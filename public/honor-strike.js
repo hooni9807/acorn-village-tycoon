@@ -263,7 +263,7 @@ window.HonorStrike=(()=>{
     }finally{c.restore()}
   }
   // 미리보기는 같은 동작 표와 캔버스 연출을 한 번만 재생한다.
-  function preview(stage,honor){
+  function preview(stage,honor,mode='attack'){
     if(!stage.isConnected)return
     stage.replaceChildren()
     const surface=document.createElement('canvas')
@@ -284,15 +284,30 @@ window.HonorStrike=(()=>{
     const p={honor},e={m:1,dmg:1},pending=[]
     const add=(_,x,y,b)=>pending.push(b)
     const move=(node,frames,duration)=>node.animate(frames,{duration,easing:'linear'})
-    launch(p,e,{crest:hero},from,to,unit,420,400,move,add)
-    const start=pending[0].clock
-    finish(p,e,to,unit,add)
-    pending[1].clock=start+820
+    const start=performance.now()
+    if(mode==='attack'){
+      launch(p,e,{crest:hero},from,to,unit,420,400,move,add)
+      finish(p,e,to,unit,add)
+      pending[1].clock=start+820
+    }else{
+      hero.style.left='46%'
+      from.x=w*.46
+      const u={crest:hero}
+      HonorWard.play(honor,u,from,mode,unit,move,add)
+      if(mode==='guard')setTimeout(()=>{
+        if(surface.isConnected&&stage.clientWidth)HonorWard.play(honor,u,from,'block',unit,move,add)
+      },540)
+    }
     function tick(time){
       if(!surface.isConnected || !stage.clientWidth)return
       c.clearRect(0,0,w,h)
       c.save()
-      c.translate(to.x,to.y)
+      if(mode==='attack')c.translate(to.x,to.y)
+      else{
+        const remaining=(mode==='guard'?540:0)-(time-start)
+        c.globalAlpha=remaining>0&&remaining<290?1:0
+        c.translate(from.x+unit*(54+remaining*.53),from.y-unit*(15+remaining*.15))
+      }
       c.rotate(Math.PI/4)
       c.strokeStyle='#e2c3ff97'
       c.lineWidth=1.6
@@ -302,7 +317,10 @@ window.HonorStrike=(()=>{
       c.restore()
       for(const b of pending){
         b.t=time-b.clock
-        if(b.t>=0 && b.t<b.life)draw(c,b)
+        if(b.t>=0 && b.t<b.life){
+          if(b.defense)HonorWard.draw(c,b)
+          else draw(c,b)
+        }
       }
       if(time-start<1490)requestAnimationFrame(tick)
     }

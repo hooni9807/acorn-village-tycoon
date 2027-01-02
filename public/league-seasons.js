@@ -116,16 +116,22 @@ window.LeagueSeasons=(()=>{
     const pickers=el(info,'div','hr-pickers')
     const demoBox=el(preview,'div','hr-demo')
     demoBox.hidden=true
-    let selectedHonor
-    btn(info,'hr-try','공격 미리보기',()=>{
-      demoBox.hidden=false
-      HonorStrike.preview(demoBox,selectedHonor)
-    })
+    let selectedHonor,selectedDemo='attack'
+    const tries=el(info,'div','hr-tries')
+    for(const [mode,name] of [['attack','공격'],['hit','피격'],['guard','방어']]){
+      btn(tries,'hr-try',name,()=>{
+        selectedDemo=mode
+        for(const button of tries.children)button.setAttribute('aria-pressed',String(button.textContent===name))
+        demoBox.hidden=false
+        HonorStrike.preview(demoBox,selectedHonor,mode)
+      })
+      tries.lastElementChild.setAttribute('aria-label',name+' 미리보기')
+    }
     const tiersUI=[]
     function previewRank(i){
       const n=prize(kind,i).id
       selectedHonor=n
-      if(!demoBox.hidden)HonorStrike.preview(demoBox,n)
+      if(!demoBox.hidden)HonorStrike.preview(demoBox,n,selectedDemo)
       const data=HonorArt.read(n)
       const actor=Actors.sprite({...Actors.profile(),honor:n},'front')
       actor.dataset.dir='down'

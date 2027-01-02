@@ -107,3 +107,8 @@
 .hr-demo-hero{position:absolute;left:21%;top:53%;translate:-50% -50%;width:min(23%,96px);transform-origin:50% 88%;line-height:0}
 .hr-demo-hero .actor{width:100%}
 
+
+#boss-league .hr-tries{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#boss-league .hr-tries .hr-try{padding:7px 1px;min-width:0;white-space:nowrap;font-size:14px}
+#boss-league .hr-tries .hr-try[aria-pressed=true]{background:var(--hr-deep);box-shadow:inset 0 -3px var(--hr-tone);color:var(--hr-hot)}
+

@@ -1634,7 +1634,8 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     for (const b of bits) {
       if (b.t < 0) continue
       if(b.k==='honor'){
-        HonorStrike.draw(c,b)
+        if(b.defense)HonorWard.draw(c,b)
+        else HonorStrike.draw(c,b)
         continue
       }
       if (b.k === 'ultimate') {
@@ -2162,6 +2163,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         const at = heroAt(k)
         ring(at.x, at.y + 28 * unit(), 76, tint[e.type][0], 0.35, 620)
         if (e.fx === 'shield') {
+          if(!rush)HonorWard.play(st.team[k].honor,ui.heroes[k],at,'team',unit(),move,add)
           if (!WardFX.play(ui.heroes[k],at,'team',unit(),move,add,u.activeForm || ui.heroes[k].activeForm))
             add('dome', at.x, at.y, { size: 62 * unit(), life: 900 })
         }
@@ -2185,6 +2187,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
         label(at,'회피!','#caffec',25)
         continue
       }
+      if(!rush)HonorWard.play(st.team[k].honor,u,at,held?'block':'hit',c,move,add)
       const ward = WardFX.play(u,at,held?'block':'hit',c,move,add)
       if (held) {
         if (!ward) add('dome', at.x, at.y, { size: 58 * c, life: 460 })
@@ -2354,6 +2357,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     if (e.t === 'guard') {
       u.guard = true
       u.h.classList.add('guarding')
+      if(!rush)HonorWard.play(st.team[e.who].honor,u,at,'guard',unit(),move,add)
       if (!WardFX.play(u,at,'guard',unit(),move,add))
         add('dome', at.x, at.y, { size: 56 * unit(), life: 620 })
       clang()
