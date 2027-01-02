@@ -217,6 +217,8 @@ window.Scrolls = (() => {
   }
   panel.addEventListener('cancel', (e) => busy && e.preventDefault())
   panel.addEventListener('close', () => {
+    // 닫자마자 다시 연 창은 비우지 않는다.
+    if (panel.open) return
     log = []
     panel.replaceChildren()
   })
