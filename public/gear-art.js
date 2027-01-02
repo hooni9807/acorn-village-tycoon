@@ -171,7 +171,14 @@ window.GearArt = (() => {
   const illustrated = new Set(["leaf","pearl","sap","core","wheat","syrup","coral","ribbon","rune","star","frost","steam"])
   const part = (k) => illustrated.has(k) || Raid.trophies.some(([key]) => k === key) ? relic(k, 'part-art') : material(k)
   // 상점에서 파는 물약과 강화석
-  const good = (k) => relic(k, 'part-art market-art')
+  // 주문서는 색 띠와 글씨로 종류를 알린다.
+  function scroll(k) {
+    const { color, mark, rate } = Raid.scrolls[k], word = mark || rate + '%'
+    if (k === 'shammer') return tag('q' + k, () => wrap(p('M40 44L54 58L26 92Q16 96 10 88Q6 82 12 76Z', '#8a5636') + p('M34 22L58 6L92 40L76 64L64 52L52 56L40 44L46 34Z', color) + shine('M50 20L62 14', 5)), 'part-art market-art')
+    if (k === 'sward') return tag('q' + k, () => wrap(p('M50 6L86 20V50Q84 80 50 96Q16 80 14 50V20Z', color) + p('M50 22L72 31V50Q70 69 50 80Q30 69 28 50V31Z', '#fff3cf', 3) + p('M38 50L48 61L64 40', 'none', 7, 'stroke="#2c6f60"')), 'part-art market-art')
+    return tag('q' + k, () => wrap(p('M20 18H80V82H20Z', '#fff1cb') + p('M20 58H80V78H20Z', color, 3) + p('M12 10H88Q96 18 88 27H12Q4 18 12 10Z', '#eac98d') + p('M12 76H88Q96 84 88 93H12Q4 84 12 76Z', '#eac98d') + o(12, 18, 5, 8, color, 3) + o(88, 18, 5, 8, color, 3) + `<text x="50" y="52" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="${word.length > 3 ? 21 : 25}" fill="${ink}">${word}</text>`), 'part-art market-art')
+  }
+  const good = (k) => (Raid.scrolls[k] ? scroll(k) : relic(k, 'part-art market-art'))
   const sign = (k) => {
     const e = document.createElement('i')
     e.className = 'type-sign type-' + k

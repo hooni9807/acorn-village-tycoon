@@ -9,6 +9,8 @@
       item.level=Raid.maxLevel
     }
   }
+  // 같은 장비를 여러 점 담는 가방
+  R.bag = (Array.isArray(R.bag) ? R.bag : []).filter((c) => c && gear[c.g])
   delete R.run
   delete R.last
   for (const p of R.progress) {
@@ -133,7 +135,7 @@
     const cash = panel.querySelector('.raid-cash')
     if (cash) cash.textContent = gold(S.gold)
     for (const { b, price } of funds) b.disabled = S.gold < price
-    for(const b of panel.querySelectorAll('[data-limit-weapon]'))b.disabled=!Raid.duplicatePlan(S,Number(b.dataset.limitWeapon))?.ready
+    for(const b of panel.querySelectorAll('[data-limit-gear]'))b.disabled=!Raid.limitPlan(S,Number(b.dataset.limitGear))?.ready
     lastGold = S.gold
   }
   addEventListener('dungeon-reward', () => {
@@ -312,8 +314,8 @@
           'green',
           !equipped,
         )
-        if(g.weapon)btn(options,'중복 제작 · 돌파',()=>{panel.close();window.Armory.limitHome(i)})
-        if(equipped) btn(options, '강화하기', () => {
+        btn(options,'한계돌파',()=>{panel.close();window.Armory.limitHome(i)})
+        btn(options, '강화하기', () => {
           forge = i
           visit(2)
         })
@@ -361,10 +363,11 @@
     shelfLeft = 0
   const wearing = (i) => Raid.worn(R, gear[i].slot) === i
   function smith() {
-    const owned = Raid.wearing(R).filter(i=>R.items[i] && Raid.forgeable(i))
+    // 입은 장비를 앞에 놓고, 가진 장비는 모두 강화한다.
+    const owned = Object.keys(R.items).map(Number).filter(i=>gear[i] && Raid.forgeable(i)).sort((a,b)=>wearing(b)-wearing(a)||a-b)
     if (!owned.length) {
-      add(body, 'p', '', '장비를 착용하면 이곳에서 강화할 수 있어요.')
-      btn(body,'장비 창고에서 착용하기',()=>{panel.close();window.Armory.show('bag')},'major')
+      add(body, 'p', '', '장비를 마련하면 이곳에서 강화할 수 있어요.')
+      btn(body,'장비 만들러 가기',()=>{panel.close();window.Armory.show('craft')},'major')
       btn(body, '장비점으로', () => visit(1), 'major')
       return
     }
@@ -378,7 +381,7 @@
       paint(true)
     }
     const tools = add(body,'div','market-heading')
-    add(tools,'b','','착용 장비 · '+owned.length+'개')
+    add(tools,'b','','가진 장비 · '+owned.length+'개')
     const jump = add(tools,'select','market-select')
     jump.ariaLabel = '장비 바로 선택'
     list.forEach(i=>{
@@ -431,7 +434,7 @@
       add(climb,'b','','MAX')
       add(card,'div','growth',window.Armory.numbers(i).join(' · '))
       add(body,'p','raid-guide forge-said','+99 최대 강화 달성 · 더 이상 골드나 강화석이 소모되지 않아요.')
-      if(gear[i].weapon)window.Armory.limitPanel(body,i,commit)
+      window.Armory.limitPanel(body,i,commit)
       return
     }
     const nextLight = add(climb, 'b', '', '+' + (item.level + 1))
@@ -449,7 +452,6 @@
     })
     if (!o.drop || !R.shards) protect = false
     const breakdown = [o.success, o.stay + (protect ? o.drop : 0), protect ? 0 : o.drop]
-    if(gear[i].weapon)window.Armory.limitPanel(body,i,commit)
     const chance = add(body,'section','forge-panel')
     const rates = add(chance, 'div', 'forge-chance')
     add(rates, 'strong', '', '강화 성공률 ' + o.success + '%')
@@ -545,6 +547,11 @@
       panel.close()
       window.Store.show(1)
     }, 'to-vault')
+    btn(body, '이 장비에 주문서 바르기', () => {
+      panel.close()
+      window.Scrolls.open(i)
+    }, 'to-vault')
+    window.Armory.limitPanel(body,i,commit)
   }
   // 제작소의 선반. 수호단 전용 장비와 놀이 재료로 만드는 세트를 한곳에서 고른다.
   const shelves = () => [{ set: '수호단', ids: Raid.relics }, {set:'기본 무기',ids:[0,1,2,3]}, ...Raid.contents]
@@ -554,6 +561,12 @@
     design = id
     flash = ''
     paint(true)
+  }
+  // 같은 장비를 한 점 더 만든다. 능력치가 새로 나온다.
+  function remake(i) {
+    if (!Raid.acquire(S, i, 'craft')) return commit(Raid.roomy(R, i) ? '재료나 골드가 모자라요' : '가방이 가득 찼어요')
+    window.Armory.birth(i, () => remake(i))
+    commit(gear[i].name + ' 하나 더 제작 완료!')
   }
   function finish(i) {
     commit(gear[i].name + (Raid.worn(R, gear[i].slot) === i ? ' 제작 완료! 바로 착용했어요.' : ' 제작 완료! 창고에 넣었어요.'))
@@ -620,7 +633,7 @@
     const summary = add(hero, 'div', 'relic-copy')
     add(summary, 'small', '', g.crafted ? now.set + ' 세트  ·  ' + Raid.slots[g.slot] : now.set+'  ·  '+Raid.slots[g.slot])
     add(summary, 'h3', '', item ? equipment(i) : g.name)
-    add(summary, 'span', 'base-stat', window.Armory.numbers(i, item?.level || 0).join(' · '))
+    add(summary, 'span', 'base-stat', (item ? window.Armory.numbers(i) : window.Armory.range(i)).join(' · '))
     if (g.weapon || !g.crafted) add(summary, 'strong', '', g.skill)
     add(summary, 'small', '', g.crafted && !g.weapon ? g.story : g.tip)
     notice()
@@ -656,7 +669,6 @@
     }
     if (item) {
       rows.remove()
-      if(g.weapon)window.Armory.limitPanel(body,i,commit)
       const controls = add(body, 'div', 'relic-controls')
       btn(
         controls,
@@ -667,10 +679,16 @@
         'green',
         !equipped,
       )
-      if(equipped) btn(controls, '강화소로', () => {
+      btn(controls, '강화소로', () => {
         forge = i
         visit(2)
       })
+      const fee = Raid.craftCost(i)
+      cashButton(body, '하나 더 제작  ·  ' + gold(fee), () => remake(i), fee, Raid.canCraft(S, i) && Raid.roomy(R, i), 'major')
+      add(body, 'small', 'craft-help', '능력치는 ' + window.Armory.range(i).join(' · ') + ' 사이에서 새로 나와요.')
+      if (!Raid.canCraft(S, i)) window.Finder.chips(body, { title: g.name, verb: '제작하러', want: g.recipe, back: ['relic', i] })
+      window.Armory.reveal(body, i, commit)
+      window.Armory.limitPanel(body,i,commit)
     } else {
       const fee = Raid.craftCost(i)
       const full = Raid.canCraft(S, i)
@@ -678,7 +696,9 @@
         body,
         (Raid.worn(R, g.slot) < 0 || !g.crafted ? '제작하고 착용  ·  ' : '바로 제작  ·  ') + gold(fee),
         () => {
-          if (Raid.acquire(S, i, 'craft')) finish(i)
+          if (!Raid.acquire(S, i, 'craft')) return
+          window.Armory.birth(i, () => remake(i))
+          finish(i)
         },
         fee,
         full,

@@ -24,6 +24,7 @@ window.Store = (() => {
     ['강화', () => GearArt.good('stone')],
     ['장비', () => GearArt.good('swords')],
     ['세트', () => GearArt.item(57)],
+    ['주문서', () => GearArt.good('s60')],
   ]
   const shelf = {
     potion: { name: '산딸기 물약', tip: '체력 절반을 채워요', note: '모든 전투', art: () => GearArt.good('potion'), have: () => R.potions },
@@ -33,11 +34,16 @@ window.Store = (() => {
     shard: { name: '보호석', tip: '강화에 실패해도 단계가 안 내려가요', note: '+3부터 필요해요', art: () => GearArt.good('shard'), have: () => R.shards },
   }
   for (const k in Raid.goods) shelf[k] = { ...Raid.goods[k], art: () => GearArt.good(k), have: () => R.materials?.[k] || 0, ...shelf[k] }
+  for (const k in Raid.scrolls) {
+    const s = Raid.scrolls[k]
+    shelf[k] = { name: s.name, tip: s.tip, note: '성공 ' + s.rate + '%', art: () => GearArt.good(k), have: () => R.materials?.[k] || 0 }
+  }
   const lines = [
     '전투 전에 물약은 넉넉히 챙겼나요?',
     '강화석을 쓰면 성공률이 최대 20%p 올라요.',
     '구매한 장비는 바로 입혀 드려요.',
     '같은 세트를 함께 입으면 힘이 솟아요!',
+    '주문서는 장비마다 바를 수 있는 횟수가 있어요.',
   ]
   let page = 0,
     set = 0,
@@ -141,6 +147,11 @@ window.Store = (() => {
       link(body, GearArt.good('vault'), '장비 창고 열기', '입을 장비를 고르고 능력치를 봐요', leave(() => window.Armory.show()))
     },
     sets,
+    (body) => {
+      link(body, GearArt.good('s60'), '주문서 바르러 가기', '장비를 골라 주문서를 발라요', leave(() => window.Scrolls.open()))
+      wares(body, Object.keys(Raid.scrolls))
+      el(body, 'p', 'mk-note', '성공해도 실패해도 바를 수 있는 횟수가 한 번 줄어요. 보스를 이기면 주문서가 나오기도 해요.')
+    },
   ]
 
   // ── 세트 효과 ─────────────────────────────
@@ -250,7 +261,7 @@ window.Store = (() => {
     const body = el(panel, 'div', 'mk-body')
     if(page!==3){
       const heading = el(body,'div','market-heading')
-      el(heading,'b','',['전투 물약','강화 재료','기본 장비'][page])
+      el(heading,'b','',['전투 물약','강화 재료','기본 장비','','주문서'][page])
       el(heading,'small','',page===2?'구매 시 바로 착용':'10개 묶음은 10% 할인')
     }
     rooms[page](body)

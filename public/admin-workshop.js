@@ -53,8 +53,8 @@ window.AdminWorkshop=(()=>{
       tab.prepend([Raid.gearArt(7),Armory.itemArt('gem'),Kitchen.plate(Kitchen.recipes[4])][i])
       tab.onclick=()=>{
         section=i
-        if(i===2)category=5
-        if(i===1 && category===5)category=0
+        if(i===2)category=6
+        if(i===1 && category===6)category=0
         selected=0
         stockSearch.value=''
         syncTabs()
@@ -103,51 +103,50 @@ window.AdminWorkshop=(()=>{
       area.replaceChildren()
       if(!ids.length)return
       const i=index,item=R.items[i],g=Raid.gear[i],mode=Raid.source(i)
-      el(area,'small',item?[Raid.title(item)||'기본',g.name,'+'+item.level,g.weapon?'돌파 '+Raid.limitLevel(item)+' / 10':''].join(' '):'미보유 · '+g.name)
+      el(area,'small',item?[Raid.title(item)||'기본',g.name,'+'+item.level,'한계돌파 '+Raid.limitLevel(item)+' / 10'].join(' '):'미보유 · '+g.name)
       const row=el(area,'div','','gm-grid')
       action(row,'기본 제작',()=>Raid.give(R,i),!item)
       action(row,'강화 +99',()=>Raid.setLevel(R,i,99),!!item&&item.level<99)
-      if(g.weapon){
-        const plan=Raid.duplicatePlan(S,i)
-        action(row,'예비 무기 +1',()=>Raid.duplicate(S,i,true),!!plan?.room)
-        action(row,'10단계 돌파',()=>{
-          for(let j=0;j<10 && Raid.duplicate(S,i,true);j++){}
-          return Raid.mergeWeapon(R,i,item.spare?.count)
-        },!!item&&Raid.limitLevel(item)<10)
+      action(row,'하나 더 제작',()=>Raid.roomy(R,i)&&(Raid.put(R,i,Raid.forgeNew()),true),!!item)
+      action(row,'한계돌파 +1',()=>Raid.limitBreak(S,i,'free'),!!item&&Raid.limitLevel(item)<10)
+      action(row,'한계돌파 10단계',()=>!!Raid.setStage(item,10),!!item&&Raid.limitLevel(item)<10)
+      // 등급이 낮으면 초월로 올린 뒤 단계를 맞춘다.
+      const reach=(id,n)=>{
+        if(R.items[id]?.grade!==3&&!Raid.shape(S,id,3,1,true))return false
+        if(n>Raid.limitLevel(R.items[id]))Raid.setStage(R.items[id],n)
+        return true
       }
-      const max=id=>{
-        const room=Raid.plan(S,id,3).room
-        return room>0 && Raid.shape(S,id,3,room,true)
-      }
+      const max=id=>Raid.stars(R.items[id])<10&&reach(id,10)
       if(mode){
         for(const j of Raid.gradeOrder.slice(1))
           action(row,Raid.grades[j]+' 제작',()=>Raid.shape(S,i,j,1,true),Raid.plan(S,i,j).room>0)
         const grow=el(area,'div','','gm-grid')
         const now=Raid.stars(item)
         let goal=Math.max(1,now)
-        const stars=select('제작할 성급',Array.from({length:10},(_,j)=>(j+1)+'성'),goal-1,v=>goal=v+1,grow)
+        const stars=select('초월 한계돌파 단계',Array.from({length:10},(_,j)=>(j+1)+'단계'),goal-1,v=>goal=v+1,grow)
         for(const op of stars.options)op.disabled=+op.value+1<now
-        action(grow,'성급 적용',()=>{const n=2**(goal-1)-(item?.copies||0);return n>0&&Raid.shape(S,i,3,n,true)},now<10,true)
-        action(row,'초월 10성',()=>max(i),Raid.stars(item)<10)
-        action(row,'신화 제작',()=>{const n=2**(goal-1)-(item?.copies||0);if(n>0)Raid.shape(S,i,3,n,true);return Raid.myth(S,i,true)},!item?.myth,true)
-        action(row,'세트 10성',()=>mode.ids.filter(max).length)
+        action(grow,'초월 단계 적용',()=>reach(i,goal),now<10,true)
+        action(row,'초월 10단계',()=>max(i),Raid.stars(item)<10)
+        action(row,'신화 제작',()=>reach(i,goal)&&Raid.myth(S,i,true),!item?.myth,true)
+        action(row,'세트 모두 10단계',()=>mode.ids.filter(max).length)
         action(row,mode.seal,()=>Raid.seal(S,mode,true),!R.seals?.[mode.key])
       }
       const bulk=el(area,'div','','gm-grid')
-      action(bulk,'36종 모두 초월 10성',()=>Raid.modes.flatMap(m=>m.ids).filter(max).length)
+      action(bulk,'36종 모두 초월 10단계',()=>Raid.modes.flatMap(m=>m.ids).filter(max).length)
       action(bulk,'특별 아이템 12종',()=>Raid.modes.filter(m=>Raid.seal(S,m,true)).length)
     }
     const bag=R.materials??={}
     const goods=keys=>keys.map(k=>[Armory.itemName(k),bag,k])
     const groups=[
       ['재화와 물약',[['골드',S,'gold'],['도토리',S,'nuts'],['보호석',R,'shards'],['회복 물약',R,'potions'],...goods(Object.keys(Raid.goods))]],
+      ['주문서',goods(Object.keys(Raid.scrolls))],
       ['월드 보스 · 신화 소재',goods(Raid.mythDrops.map(r=>r.key))],
       ['모드별 등급 소재',goods(Raid.modes.flatMap(m=>Raid.gradeOrder.map(j=>m.keys[j])))],
       ['보스 원정과 토벌',goods([...Object.keys(Raid.materials),...Raid.trophies.map(t=>t[0])])],
       ['숲 · 재배 · 낚시',Object.entries(trailItems).map(([k,n])=>[n,S.forest.items,k])],
       ['요리와 식재료',[...Kitchen.recipes.map(r=>[r.name,Kitchen.state.cooked,r.id]),...Object.entries(Kitchen.extras).map(([k,[n]])=>[n,Kitchen.state.pantry,k])]]
     ]
-    const kinds=select('분류',groups.map(g=>g[0]),category,v=>{category=v;section=v===5?2:1;selected=0;stockSearch.value='';syncTabs();stockView()},stockPage)
+    const kinds=select('분류',groups.map(g=>g[0]),category,v=>{category=v;section=v===6?2:1;selected=0;stockSearch.value='';syncTabs();stockView()},stockPage)
     const stockSearch=search(stockPage,'이름으로 찾기',stockView)
     const stockGrid=el(stockPage,'div','','admin-items gm-cards')
     el(stockPage,'b','추가 수량')
