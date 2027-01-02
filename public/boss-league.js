@@ -125,6 +125,44 @@ window.BossLeague = (D,worldStart) => {
       el(cell,'b','',value(scores[k],k))
     }
   }
+  const normalize=name=>name.normalize('NFC').toLowerCase().replace(/\s+/g,'')
+  function filterRows(){
+    const term=normalize(ui.search.value)
+    let count=0
+    for(const item of ui.table.children){
+      if(!item.dataset.name)continue
+      item.hidden=!!term&&!item.dataset.name.includes(term)
+      if(!item.hidden)count++
+    }
+    const empty=!!term && !count && !ui.table.querySelector('.bl-empty')
+    ui.noMatch.hidden=!empty
+    ui.count.textContent=term?count+'명 검색됨':modes[mode]+' · '+metrics[metric]+' 순위'
+  }
+  function jump(item){
+    if(!item)return
+    ui.search.value=''
+    filterRows()
+    item.open=true
+    item.firstChild.focus({preventScroll:true})
+    item.scrollIntoView({block:'start'})
+  }
+  function compare(item,line,mine,self){
+    const box=el(item,'div','bl-compare')
+    const title=el(box,'div','bl-compare-title')
+    el(title,'b','',self?'내 모드별 기록':'내 기록과 비교')
+    el(title,'span','',self?'보스 원정':'대원')
+    el(title,'span','',self?'월드 보스':'나')
+    if(!self)el(title,'span','','대원 − 나')
+    for(const [key,label] of Object.entries(metrics)){
+      const row=el(box,'div',key===metric?'bl-highlight':'')
+      const a=self?mine.raid[key]:line[key],b=self?mine.world[key]:mine[mode][key]
+      el(row,'b','',label)
+      el(row,'span','',num(a))
+      el(row,'span','',num(b))
+      if(!self)el(row,'span',a>b?'bl-higher':a<b?'bl-lower':'',a===b?'동일':(a>b?'+':'−')+num(Math.abs(a-b)))
+    }
+    if(self)box.classList.add('bl-by-mode')
+  }
   function draw(){
     if(!panel.open)return
     status()
@@ -145,18 +183,20 @@ window.BossLeague = (D,worldStart) => {
     el(heading,'b','','내 기록 · '+mine.name)
     el(heading,'strong','',metrics[metric]+' '+ownRank)
     details(ui.mine,mine[mode])
-    const opened=new Set([...ui.table.children].filter(e=>e.open).map(e=>e.dataset.player))
+    const previous=new Map([...ui.table.children].filter(e=>e.dataset.player).map(e=>[e.dataset.player,e]))
     const scroll=ui.body.scrollTop
-    ui.stage.replaceChildren()
-    ui.table.replaceChildren()
     const leaders=rows.slice(0,100)
+    const stageKey=JSON.stringify([mode,metric,id,loading,failed,leaders.slice(0,3).map(r=>[r.uid,r.c.icon,r.c.wear,r.c.name,r.points,r.rank])])
+    const changed=stageKey!==ui.stageKey
+    ui.stageKey=stageKey
+    if(changed)ui.stage.replaceChildren()
+    ui.jump.hidden=loading||failed||demo||!leaders.some(r=>r.uid===id)
+    ui.search.disabled=loading||failed||demo||!leaders.length
+    if(ui.table.firstChild?.classList.contains('bl-empty'))ui.table.replaceChildren()
     ui.stage.hidden=!leaders.length||loading||failed||demo
-    if(!ui.stage.hidden)leaders.slice(0,3).forEach(({c,points,rank,uid},i)=>{
+    if(changed&&!ui.stage.hidden)leaders.slice(0,3).forEach(({c,points,rank,uid},i)=>{
       const slot=btn(ui.stage,'bl-step bl-seat-'+i,null,()=>{
-        const item=ui.table.children[i]
-        item.open=true
-        item.scrollIntoView({block:'nearest'})
-        item.firstChild.focus({preventScroll:true})
+        jump(ui.table.children[i])
       })
       const icon=Actors.sprite({icon:c.icon,wear:c.wear},'front')
       icon.dataset.dir='down'
@@ -167,22 +207,44 @@ window.BossLeague = (D,worldStart) => {
       el(base,'strong','',value(points,metric))
     })
     if(!leaders.length||loading||failed||demo){
+      ui.table.replaceChildren()
       el(ui.table,'div','bl-empty',loading?'순위를 불러오고 있어요.':failed||demo?'온라인 순위는 연결 후 확인할 수 있어요.':modes[mode]+' · '+metrics[metric]+' 기록이 아직 없어요.')
-    }else for(const {uid,c,line,points,rank} of leaders){
-      const item=el(ui.table,'details',uid===id?'bl-self':'')
+    }else leaders.forEach(({uid,c,line,points,rank},index)=>{
+      const old=previous.get(uid)
+      previous.delete(uid)
+      const signature=JSON.stringify([mode,metric,c.name,line,rank,leaders[0].points,mine[mode],uid===id?mine:null])
+      if(old?.blSignature===signature){
+        if(ui.table.children[index]!==old)ui.table.insertBefore(old,ui.table.children[index])
+        return
+      }
+      const item=document.createElement('details')
+      item.className=uid===id?'bl-self':''
       item.dataset.player=uid
-      item.open=opened.has(uid)
+      item.dataset.name=normalize(c.name)
+      item.blSignature=signature
+      item.open=!!old?.open
+      old?.remove()
+      ui.table.insertBefore(item,ui.table.children[index]||null)
       const row=el(item,'summary')
       const medal=el(row,'span','bl-rank',rank+'위')
       medal.dataset.rank=rank
       el(row,'b','',c.name+(uid===id?' · 나':''))
-      el(row,'strong','',value(points,metric))
+      el(row,'strong','',metrics[metric]+' '+value(points,metric))
+      const mini=el(row,'span','bl-stats')
+      for(const k of ['mvps','damage','peak','clears','battles']){
+        if(k===metric)continue
+        const stat=el(mini,'span')
+        el(stat,'small','',metrics[k])
+        el(stat,'b','',value(line[k],k))
+      }
       const bar=el(row,'i')
       bar.style.width=100*points/leaders[0].points+'%'
-      const expand=()=>{if(item.open && item.childElementCount===1)details(item,line)}
+      const expand=()=>{if(item.open && item.childElementCount===1)compare(item,line,mine,uid===id)}
       item.ontoggle=expand
       expand()
-    }
+    })
+    for(const old of previous.values())old.remove()
+    filterRows()
     ui.body.scrollTop=scroll
   }
   function open(scope){
@@ -226,9 +288,20 @@ window.BossLeague = (D,worldStart) => {
       publish()
       draw()
     }
-    el(body,'div','bl-hint','대원을 누르면 전체 기록을 볼 수 있어요')
+    const tools=el(body,'div','bl-find')
+    const search=el(tools,'input')
+    search.type='search'
+    search.placeholder='상위 100명에서 이름 검색'
+    search.ariaLabel=search.placeholder
+    search.oninput=filterRows
+    const jumpButton=btn(tools,'bl-jump','내 순위 ↓',()=>jump(ui.table.querySelector('.bl-self')))
+    const hint=el(body,'div','bl-hint')
+    const count=el(hint,'b')
+    count.role='status'
+    el(hint,'span','','대원을 눌러 비교')
     const table=el(body,'div','bl-table')
-    ui={body,stage,mine,table,status:statusText,retry}
+    const noMatch=el(body,'div','bl-empty','일치하는 대원이 없어요.')
+    ui={body,stage,mine,table,status:statusText,retry,search,jump:jumpButton,count,noMatch}
     panel.showModal()
     publish()
     watch()
