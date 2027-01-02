@@ -8,6 +8,7 @@ window.Lair = (() => {
   // 월드 보스는 일반 원정 진도와 별개로 기록한다.
   const worldStart = 11
   D.world ??= Array(6).fill(0)
+  const league=window.BossLeague(D,worldStart)
   let worldPick = worldStart + Math.max(0, D.world.findIndex(n => !n))
   if (D.world.every(Boolean)) worldPick = worldStart + 5
   function prize(i) {
@@ -65,7 +66,7 @@ window.Lair = (() => {
     worldPick = boss
     const select = i => { boss = i; warning = ''; paint() }
     refresh('world', () => {
-      header('월드 보스', (link ? '원정대 ' + link.live.length + '명' : '솔로 · 협동 원정') + '  /  최고 난이도')
+      header('월드 보스', (link ? '원정대 ' + link.live.length + '명' : '솔로 · 협동 원정') + '  /  최고 난이도','world')
       const root = el(panel,'div','la-page wb-page')
       root.style.setProperty('--aura',BossArt.aura[boss])
       const pages = el(root,'nav','wb-pages')
@@ -319,6 +320,7 @@ window.Lair = (() => {
         bag.stone=(bag.stone||0)+bonus.stones
       }
     }
+    if(!st.cave)league.record(st,seat(),damageRank(st.team,seat())===1)
     D.paid = [...D.paid, got].slice(-24)
     save()
     render()
@@ -474,11 +476,12 @@ window.Lair = (() => {
     if (page && same) page.scrollTop = top
     refocus()
   }
-  function header(title, note) {
+  function header(title, note, mode) {
     const head = el(panel, 'div', 'la-head')
     const words = el(head, 'div')
     el(words, 'h2', '', title).id = 'lair-label'
     el(words, 'small', '', note)
+    if(mode)league.launch(head,mode)
     button(head, 'grove-close', '닫기', () => panel.close())
   }
   const badge = (type) => {
@@ -504,7 +507,7 @@ window.Lair = (() => {
       open = unlocked(boss),
       stats = Raid.stats(S.raid)
     refresh('lobby', () => {
-      header(guild ? '협동 토벌' : '보스 원정', link ? '친구 ' + link.live.length + '명과 함께' : '혼자서도, 친구와도 도전해요')
+      header(guild ? '협동 토벌' : '보스 원정', link ? '친구 ' + link.live.length + '명과 함께' : '혼자서도, 친구와도 도전해요','raid')
       const page = el(panel, 'div', 'la-page')
       const scene = el(page, 'section', 'la-show')
       page.classList.add('la-gallery')
@@ -717,7 +720,7 @@ window.Lair = (() => {
       won = st.end === 'win',
       got = D.paid.find((p) => p.id === st.id)
     refresh('over:' + st.id, () => {
-      header(won ? (st.boss >= worldStart ? '월드 보스 격파!' : st.boss >= first ? '토벌 성공!' : '원정 성공!') : '다음을 기약해요', b.name + ' · ' + st.round + '턴')
+      header(won ? (st.boss >= worldStart ? '월드 보스 격파!' : st.boss >= first ? '토벌 성공!' : '원정 성공!') : '다음을 기약해요', b.name + ' · ' + st.round + '턴',st.cave?null:st.boss>=worldStart?'world':'raid')
       const page = el(panel, 'div', 'la-page')
       const scene = el(page, 'section', 'la-show ' + (won ? 'win' : 'lose') + (st.solo ? ' solo' : ''))
       backdrop(scene, st.boss)

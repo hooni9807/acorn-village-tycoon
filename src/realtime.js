@@ -717,3 +717,21 @@ export async function connect(notify, network) {
     },
   }
 }
+
+// 공개 원정 기록만 별도로 구독한다. 창을 닫으면 순위 구독을 해제한다.
+export function bossLeague() {
+  const uid=auth.currentUser?.uid
+  if(!uid)throw Error('LOGIN_REQUIRED')
+  const path=ref(db,'bossRanks/'+uid)
+  return {
+    uid,
+    publish: async card=>{
+      if(auth.currentUser?.uid!==uid)throw Error('ACCOUNT_CHANGED')
+      await set(path,card)
+    },
+    watch(scope,metric,receive,fail){
+      const top=query(ref(db,'bossRanks'),orderByChild(scope+'/'+metric),limitToLast(100))
+      return onValue(top,snap=>receive(snap.val()||{}),fail)
+    },
+  }
+}

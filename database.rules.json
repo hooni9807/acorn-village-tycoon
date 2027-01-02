@@ -1,5 +1,60 @@
 {
   "rules": {
+    "bossRanks": {
+      ".indexOn": [
+        "raid/mvps",
+        "raid/damage",
+        "raid/peak",
+        "raid/clears",
+        "raid/battles",
+        "world/mvps",
+        "world/damage",
+        "world/peak",
+        "world/clears",
+        "world/battles",
+        "all/mvps",
+        "all/damage",
+        "all/peak",
+        "all/clears",
+        "all/battles"
+      ],
+      ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && query.limitToLast != null && query.limitToLast <= 100 && (query.orderByChild === 'raid/mvps' || query.orderByChild === 'raid/damage' || query.orderByChild === 'raid/peak' || query.orderByChild === 'raid/clears' || query.orderByChild === 'raid/battles' || query.orderByChild === 'world/mvps' || query.orderByChild === 'world/damage' || query.orderByChild === 'world/peak' || query.orderByChild === 'world/clears' || query.orderByChild === 'world/battles' || query.orderByChild === 'all/mvps' || query.orderByChild === 'all/damage' || query.orderByChild === 'all/peak' || query.orderByChild === 'all/clears' || query.orderByChild === 'all/battles')",
+      "$uid": {
+        ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['name','icon','wear','raid','world','all']) && newData.child('all/mvps').val() === newData.child('raid/mvps').val() + newData.child('world/mvps').val() && newData.child('all/damage').val() === newData.child('raid/damage').val() + newData.child('world/damage').val() && newData.child('all/peak').val() === (newData.child('raid/peak').val() > newData.child('world/peak').val() ? newData.child('raid/peak').val() : newData.child('world/peak').val()) && newData.child('all/clears').val() === newData.child('raid/clears').val() + newData.child('world/clears').val() && newData.child('all/battles').val() === newData.child('raid/battles').val() + newData.child('world/battles').val()",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+        },
+        "icon": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]$/)"
+        },
+        "wear": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-5][0-3][0-3]$/)"
+        },
+        "$scope": {
+          ".validate": "$scope.matches(/^(raid|world|all)$/) && newData.hasChildren(['mvps','damage','peak','clears','battles']) && newData.child('mvps').val() <= newData.child('battles').val() && newData.child('peak').val() <= newData.child('damage').val() && newData.child('damage').val() <= newData.child('battles').val() * 1000000",
+          "mvps": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000 && newData.val() % 1 === 0 && (!data.exists() || newData.val() >= data.val())"
+          },
+          "damage": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000000000 && newData.val() % 1 === 0 && (!data.exists() || newData.val() >= data.val())"
+          },
+          "peak": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 === 0 && (!data.exists() || newData.val() >= data.val())"
+          },
+          "clears": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000 && newData.val() % 1 === 0 && (!data.exists() || newData.val() >= data.val())"
+          },
+          "battles": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000 && newData.val() % 1 === 0 && (!data.exists() || newData.val() >= data.val())"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "acornRooms": {
       ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com'",
       "$room": {

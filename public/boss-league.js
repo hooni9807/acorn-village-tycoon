@@ -1,0 +1,250 @@
+// 정산이 끝난 원정만 모은다. 기존 저장에는 모드별 클리어 횟수만 남아 있다.
+window.BossLeague = (D,worldStart) => {
+  const panel=document.getElementById('boss-league')
+  const demo=window.villageAccount.preview
+  const sum=values=>values.reduce((a,b)=>a+(Number(b)||0),0)
+  const initial=clears=>({mvps:0,damage:0,peak:0,battles:0,clears})
+  const stats=D.league ??= {
+    raid:initial(sum(D.wins)+sum(D.guard)+sum(S.raid.progress.map(p=>p.wins))),
+    world:initial(sum(D.world)),
+    alias:Actors.ideas(1)[0]+' '+String(1000+Math.floor(Math.random()*9000))
+  }
+  const modes={all:'전체',raid:'보스 원정',world:'월드 보스'}
+  const metrics={mvps:'MVP',damage:'누적 피해',peak:'최대 피해',clears:'클리어',battles:'참전'}
+  const num=n=>n.toLocaleString('ko-KR')
+  const value=(n,k)=>num(n)+(['damage','peak'].includes(k)?'':'회')
+  const card=()=>{
+    const {raid,world}=stats
+    const all={}
+    for(const k of Object.keys(metrics))all[k]=k==='peak'?Math.max(raid[k],world[k]):raid[k]+world[k]
+    const name=stats.useName && window.Friends.me()?.name
+    return {name:name?Actors.nick(name):stats.alias,...Actors.profile(),raid:{...raid},world:{...world},all}
+  }
+  let api,off,mode='all',metric='clears',request=0,remote={},loading=false,failed=false
+  let last='',saving=false,queued=false,problem=false,ui
+  const connect=async()=>api??=(await import('./realtime.js')).bossLeague()
+  function status(){
+    if(!panel.open || !ui)return
+    ui.status.textContent=demo?'체험 모드 · 내 기록만 표시':failed?'연결 실패 · 내 기록만 표시':problem?'기록 동기화 대기 중':loading?'순위 불러오는 중…':saving?'기록 저장 중…':'실시간 · 상위 100명'
+    ui.retry.hidden=!(failed||problem)
+  }
+  async function publish(){
+    if(demo)return
+    if(saving){queued=true;return}
+    const snapshot=card()
+    if(!snapshot.all.battles && !snapshot.all.clears)return
+    const key=JSON.stringify(snapshot)
+    if(last===key&&!problem)return
+    saving=true
+    status()
+    try{
+      await (await connect()).publish(snapshot)
+      last=key
+      problem=false
+    }catch{problem=true}
+    finally{
+      saving=false
+      status()
+      if(queued){queued=false;publish()}
+    }
+  }
+  function record(st,k,mvp){
+    const p=st.team[k],line=st.boss>=worldStart?stats.world:stats.raid
+    line.battles++
+    if(mvp)line.mvps++
+    if(st.end==='win')line.clears++
+    line.damage+=p.dealt||0
+    line.peak=Math.max(line.peak,p.peak||0)
+    // 마을 저장과 보상 지급은 네트워크 응답을 기다리지 않는다.
+    queueMicrotask(publish)
+  }
+  const el=(parent,tag,cls='',text)=>{
+    const n=document.createElement(tag)
+    n.className=cls
+    if(text!=null)n.textContent=text
+    parent.append(n)
+    return n
+  }
+  const btn=(parent,cls,text,action)=>{
+    const b=el(parent,'button',cls,text)
+    b.type='button'
+    b.onclick=action
+    return b
+  }
+  const cup='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 10H4Q4 25 18 25M34 10H44Q44 25 30 25" fill="none" stroke="#ffc554" stroke-width="4"/><path fill="#ffe699" stroke="#8b4c27" stroke-width="2" d="M11 5H37Q37 26 27 29V35L35 38V43H13V38L21 35V29Q11 26 11 5Z"/><path d="M24 9L26 15L33 15L28 19L30 25L24 21L18 25L20 19L15 15L22 15Z" fill="#b65b26"/><path d="M14 7H34M16 40H32" stroke="#fff9d5" stroke-width="3"/></svg>'
+  function launch(parent,scope){
+    const trigger=btn(parent,'bl-launch',null,()=>open(scope))
+    trigger.innerHTML=cup+'<span>랭킹</span>'
+    trigger.ariaLabel=modes[scope]+' 랭킹'
+    trigger.setAttribute('aria-haspopup','dialog')
+  }
+  function tabs(parent,labels,read,select){
+    for(const [k,label] of Object.entries(labels)){
+      const b=btn(parent,'',label,()=>{
+        if(read()===k)return
+        select(k)
+        for(const item of parent.children)item.ariaPressed=String(item===b)
+        watch()
+      })
+      b.ariaPressed=String(read()===k)
+    }
+  }
+  async function watch(){
+    const token=++request
+    off?.()
+    off=null
+    remote={}
+    loading=!demo
+    failed=false
+    ui.body.scrollTop=0
+    draw()
+    if(demo)return
+    const fail=()=>{
+      if(token!==request)return
+      loading=false
+      failed=true
+      remote={}
+      draw()
+    }
+    try{
+      const source=await connect()
+      if(token!==request || !panel.open)return
+      off=source.watch(mode,metric,rows=>{
+        if(token!==request)return
+        loading=false
+        remote=rows
+        draw()
+      },fail)
+    }catch{fail()}
+  }
+  function details(parent,scores){
+    const grid=el(parent,'div','bl-details')
+    for(const [k,t] of Object.entries(metrics)){
+      const cell=el(grid,'div',k===metric?'chosen':'')
+      el(cell,'small','',t)
+      el(cell,'b','',value(scores[k],k))
+    }
+  }
+  function draw(){
+    if(!panel.open)return
+    status()
+    const id=api?.uid||'self'
+    const mine=card()
+    const rows=Object.entries({...remote,[id]:mine}).map(([uid,c])=>({
+      uid,c,line:c[mode],points:c[mode][metric]
+    })).filter(r=>r.points>0).sort((a,b)=>b.points-a.points||a.uid.localeCompare(b.uid))
+    let rank=0
+    rows.forEach((r,i)=>{
+      if(!i || r.points!==rows[i-1].points)rank=i+1
+      r.rank=rank
+    })
+    const own=rows.find(r=>r.uid===id)
+    const ownRank=!own?'기록 없음':demo||loading||failed||problem?'—':own.rank>100?'100위 밖':own.rank+'위'
+    ui.mine.replaceChildren()
+    const heading=el(ui.mine,'div','bl-mine-title')
+    el(heading,'b','','내 기록 · '+mine.name)
+    el(heading,'strong','',metrics[metric]+' '+ownRank)
+    details(ui.mine,mine[mode])
+    const opened=new Set([...ui.table.children].filter(e=>e.open).map(e=>e.dataset.player))
+    const scroll=ui.body.scrollTop
+    ui.stage.replaceChildren()
+    ui.table.replaceChildren()
+    const leaders=rows.slice(0,100)
+    ui.stage.hidden=!leaders.length||loading||failed||demo
+    if(!ui.stage.hidden)leaders.slice(0,3).forEach(({c,points,rank,uid},i)=>{
+      const slot=btn(ui.stage,'bl-step bl-seat-'+i,null,()=>{
+        const item=ui.table.children[i]
+        item.open=true
+        item.scrollIntoView({block:'nearest'})
+        item.firstChild.focus({preventScroll:true})
+      })
+      const icon=Actors.sprite({icon:c.icon,wear:c.wear},'front')
+      icon.dataset.dir='down'
+      slot.append(icon)
+      const base=el(slot,'div','bl-plinth')
+      el(base,'small','',rank+'위'+(uid===id?' · 나':''))
+      el(base,'b','',c.name)
+      el(base,'strong','',value(points,metric))
+    })
+    if(!leaders.length||loading||failed||demo){
+      el(ui.table,'div','bl-empty',loading?'순위를 불러오고 있어요.':failed||demo?'온라인 순위는 연결 후 확인할 수 있어요.':modes[mode]+' · '+metrics[metric]+' 기록이 아직 없어요.')
+    }else for(const {uid,c,line,points,rank} of leaders){
+      const item=el(ui.table,'details',uid===id?'bl-self':'')
+      item.dataset.player=uid
+      item.open=opened.has(uid)
+      const row=el(item,'summary')
+      const medal=el(row,'span','bl-rank',rank+'위')
+      medal.dataset.rank=rank
+      el(row,'b','',c.name+(uid===id?' · 나':''))
+      el(row,'strong','',value(points,metric))
+      const bar=el(row,'i')
+      bar.style.width=100*points/leaders[0].points+'%'
+      const expand=()=>{if(item.open && item.childElementCount===1)details(item,line)}
+      item.ontoggle=expand
+      expand()
+    }
+    ui.body.scrollTop=scroll
+  }
+  function open(scope){
+    if(panel.open)return
+    mode=scope
+    panel.replaceChildren()
+    const head=el(panel,'header','bl-head')
+    el(head,'span','bl-trophy').innerHTML=cup
+    const title=el(head,'div')
+    el(title,'h2','','보스 명예의 전당').id='league-title'
+    const statusText=el(title,'small')
+    const retry=btn(head,'bl-retry','재연결',()=>{publish();watch()})
+    btn(head,'bl-close','×',()=>panel.close()).ariaLabel='랭킹 닫기'
+    const nav=el(panel,'div','bl-modes')
+    tabs(nav,modes,()=>mode,k=>mode=k)
+    const controls=el(panel,'div','bl-metrics')
+    tabs(controls,metrics,()=>metric,k=>metric=k)
+    const body=el(panel,'div','bl-body')
+    const stage=el(body,'div','bl-stage')
+    const mine=el(body,'section','bl-mine')
+    const guide=el(body,'details','bl-guide')
+    el(guide,'summary','','집계 기준 · 공개 이름 설정')
+    el(guide,'p','','원정에는 수호자 토벌이 포함돼요. 동굴은 제외하고 솔로와 협동을 함께 집계해요. 동점은 공동 순위예요.')
+    el(guide,'p','','클리어는 기존 기록을 포함해요. 나머지는 업데이트 후 종료된 전투부터 집계해요. MVP는 승패와 관계없이 직접 피해 1위, 최대 피해는 한 기술의 실피해 합계예요.')
+    el(guide,'p','','로그인한 유저에게 랭킹 별명, 캐릭터와 전투 기록이 공개돼요.')
+    const label=el(guide,'label')
+    const check=el(label,'input')
+    check.type='checkbox'
+    check.checked=!!stats.useName
+    label.append('랭킹에 친구 닉네임 사용')
+    const warning=el(guide,'small')
+    check.onchange=()=>{
+      warning.textContent=''
+      if(check.checked && !window.Friends.me()?.name){
+        check.checked=false
+        warning.textContent='친구 프로필 연결 후 사용할 수 있어요.'
+        return
+      }
+      stats.useName=check.checked
+      save()
+      publish()
+      draw()
+    }
+    el(body,'div','bl-hint','대원을 누르면 전체 기록을 볼 수 있어요')
+    const table=el(body,'div','bl-table')
+    ui={body,stage,mine,table,status:statusText,retry}
+    panel.showModal()
+    publish()
+    watch()
+  }
+  panel.addEventListener('close',()=>{
+    if(panel.open)return
+    request++
+    off?.()
+    off=null
+    remote={}
+    ui=null
+    panel.replaceChildren()
+  })
+  document.getElementById('lair').addEventListener('close',()=>panel.close())
+  window.addEventListener('online',()=>{publish();if(panel.open)watch()})
+  window.addEventListener('outfit',()=>{if(panel.open)publish()})
+  setTimeout(publish,3500)
+  return {record,launch}
+}
