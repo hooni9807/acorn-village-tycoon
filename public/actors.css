@@ -873,3 +873,14 @@ main.town .town-guest { display: block; }
   40% { opacity:1; }
   to { opacity:0; transform:translateY(-11px); }
 }
+
+/* 모달 뒤의 마을과 차례표 초상화는 정지하고 전투 본체의 동작은 유지한다. */
+body:has(#lair[open], #party[open]) main.town .actor *,
+body:has(#lair[open]) #party .actor *,
+#lair .la-face .actor *, #party .party-list .actor * {
+  animation-play-state: paused !important;
+}
+/* 장비 전체의 발광은 유지하고 작은 불꽃에 중첩되는 필터만 덜어낸다. */
+:is(.la-crowded, .square, .town-guest, .vi-scene) .lit-object .my-sparks {
+  filter: none;
+}

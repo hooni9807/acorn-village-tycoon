@@ -259,9 +259,10 @@ window.Minimap = (() => {
   }
 
   // 닫을 때 지도 DOM을 비우므로 페이지 이름과 페이지 안의 위치만 기억한다.
+  let guide=null
   let lastMap = { tab: 'whole', top: 0 }
   function remember() {
-    if (!panel.open || !pager?.isConnected) return
+    if (!panel.open || !pager?.isConnected || guide) return
     const page = pager.children[sheet]
     if (!page) return
     const scroller = sheet ? page : page.querySelector('.mm-scroll')
@@ -286,6 +287,7 @@ window.Minimap = (() => {
 
   // ── 이동 ─────────────────────────────────
   function travel(key) {
+    if(guide && window.Finder?.pickOnMap(key))return
     const place = find(key)
     // 잠긴 곳은 지도를 연 채로 여는 조건을 알려 준다.
     if (place && Way.shut(place.b)) return place.b.click()
@@ -475,11 +477,13 @@ window.Minimap = (() => {
     pager.scrollTo({ left: i * wide, behavior: quick ? 'instant' : 'smooth' })
   }
   // 마을이나 장소의 이름을 주면 그 마을을 펼치고 장소를 반짝인다.
-  function show(key) {
+  function show(key,route) {
+    guide=route || (panel.open ? guide : S.hunt && {k:S.hunt.k,job:S.hunt,origin:S.hunt.origin||origin()})
     const glow = panel.open && !key ? sheet : 1 + villages.findIndex(([k]) => k === key || (key && keysOf(k).includes(key)))
     build()
     flag(glow)
     if (!panel.open) panel.showModal()
+    window.Finder?.mapGuide(panel,guide)
     paint()
     turn(glow, true)
     remember()
@@ -496,6 +500,8 @@ window.Minimap = (() => {
   })
   panel.addEventListener('close', () => {
     if (panel.open) return
+    guide=null
+    window.Finder?.mapGuide(panel,null)
     board = null
     panel.replaceChildren()
   })

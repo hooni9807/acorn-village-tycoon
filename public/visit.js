@@ -262,19 +262,28 @@ window.Visit = (() => {
     signature = ''
     last = 0
     cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(step)
+    frame=0
+    wake()
+  }
+  function wake(){
+    if(!frame && trip && stage?.isConnected)frame=requestAnimationFrame(step)
   }
   // 걸음과 카메라. 다른 숲지기도 받은 도착점까지 같은 빠르기로 걷는다.
+  addEventListener('resize',wake)
   function step(t) {
+    frame=0
+    let moving=false
     if (!trip || !stage?.isConnected) return
     const dt = Math.min(0.05, (t - (last || t)) / 1000)
     last = t
+    const vw=view.clientWidth,vh=view.clientHeight
     for (const w of walkers.values()) {
       const dx = w.tx - w.x,
         dy = w.ty - w.y,
         far = Math.hypot(dx, dy)
       const go = still() ? far : 330 * dt * (far > 700 ? 2 : 1)
       if (far > 0.5) {
+        if(far>go)moving=true
         const k = Math.min(1, go / far)
         w.x += dx * k
         w.y += dy * k
@@ -288,19 +297,21 @@ window.Visit = (() => {
         w.then = null
         f()
       }
-      w.node.style.transform = `translate(${w.x}px,${w.y}px) translate(-50%,-100%)`
-      w.node.style.zIndex = Math.round(w.y)
+      if(w.px!==w.x||w.py!==w.y){
+        w.px=w.x;w.py=w.y
+        w.node.style.transform = 'translate('+w.x+'px,'+w.y+'px) translate(-50%,-100%)'
+        w.node.style.zIndex = Math.round(w.y)
+      }
     }
     const self = walkers.get(state.uid)
     if (self) {
-      const vw = view.clientWidth,
-        vh = view.clientHeight,
-        k = Math.max(vw / W, vh / H, Math.min(0.95, Math.max(0.64, vw / 900)))
+      const k = Math.max(vw / W, vh / H, Math.min(0.95, Math.max(0.64, vw / 900)))
       const x = Math.max(vw - W * k, Math.min(0, vw / 2 - self.x * k)),
         y = Math.max(vh - H * k, Math.min(0, vh * 0.55 - (self.y - 50) * k))
       stage.style.transform = `translate(${x}px,${y}px) scale(${k})`
     }
-    frame = requestAnimationFrame(step)
+    if(moving)wake()
+    else last=0
   }
   let beat = 0
   function share(change = {}) {
@@ -315,6 +326,7 @@ window.Visit = (() => {
     self.tx = Math.round(Math.max(50, Math.min(W - 50, x)))
     self.ty = Math.round(Math.max(330, Math.min(H - 8, y)))
     self.then = then || null
+    wake()
     share({ x: self.tx, y: self.ty, act: 'walk' })
   }
   function pose(w, act) {
@@ -341,6 +353,7 @@ window.Visit = (() => {
         el(node, 'small', '', '')
         w = { node, actor, x: p.x, y: p.y, tx: p.x, ty: p.y, step: p.step, look: Actors.lookKey(p) }
         walkers.set(id, w)
+        wake()
       }
       if (w.look !== Actors.lookKey(p)) {
         w.look = Actors.lookKey(p)
@@ -353,6 +366,7 @@ window.Visit = (() => {
       w.node.lastChild.textContent = self ? '나' : (id === trip.id ? '★ ' : '') + p.name
       if (!self && w.step !== p.step) {
         w.step = p.step
+        wake()
         w.tx = p.x
         w.ty = p.y
         const { act } = p

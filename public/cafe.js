@@ -214,7 +214,7 @@ window.Kitchen = (() => {
     for(const [k,n] of Object.entries(r.needs)){
       const have=held(k)
       const b=button(need,have>=n?'met':'',null,()=>{
-        window.Finder.fetch(k,{title:r.name,verb:'요리하러',want:{[k]:Math.max(n,held(k)+1)},back:['meal',r.id]})
+        window.Finder.fetch(k,{title:r.name,verb:'요리하러',want:{...r.needs},back:['meal',r.id]})
       })
       if(extras[k])b.append(plate(recipes[k==='wildcap'?6:7]))
       else b.append(k==='nuts'?Paint.item(1):Art.icon(k))

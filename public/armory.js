@@ -293,9 +293,7 @@ window.Armory = (() => {
       for(const [key,count] of Object.entries(p.needs)){
         const have=Raid.stock(S,key)
         const chip=button(needs,have>=count?'enough':'missing',null,()=>{
-          const relic=Raid.mythDrops.find(r=>r.key===key)
-          if(relic){panel.close();window.Lair.openWorld(relic.id);return}
-          window.Finder.fetch(key,{title:gear[i].name+' 돌파',verb:'제작하러',want:{[key]:Math.max(have+1,count)},back:['limit',i]})
+          window.Finder.fetch(key,{title:gear[i].name+' 돌파',verb:'제작하러',want:{...p.needs},back:['limit',i]})
         })
         chip.append(itemArt(key))
         el(chip,'span','',itemName(key)+' '+comma(have)+'/'+count)
@@ -596,7 +594,7 @@ window.Armory = (() => {
   function gather(c,i,j){
     const plan=Raid.plan(S,i,j)
     window.Finder.fetch(plan.key,{title:Raid.grades[j]+' '+gear[i].name,verb:'제작하러',
-      want:{[plan.key]:Math.max(plan.amount,Raid.stock(S,plan.key)+1)},back:['asc',i,j]})
+      want:{[plan.key]:plan.amount},back:['asc',i,j]})
   }
   function openAsc(i,j=3) {
     group=gear[i].group
@@ -744,9 +742,7 @@ window.Armory = (() => {
         const row=el(myth,'div','asc-buttons')
         for(const [key,n] of needs){
           const b=button(row,'',itemName(key)+' '+stock(key)+'/'+n,()=>{
-            if(key!==r.key)return gather(c,i,3)
-            panel.close()
-            window.Lair.openWorld(r.id)
+            window.Finder.fetch(key,{title:'신화 · '+g.name,verb:'제작하러',want:Object.fromEntries(needs),back:['asc',i,3]})
           })
           b.prepend(itemArt(key))
         }

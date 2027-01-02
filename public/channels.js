@@ -77,16 +77,23 @@ function townPosition() {
   const [x,y] = Actors.place()
   return Math.round(Math.max(9,Math.min(91,x))) * 100 + Math.round(Math.max(25,Math.min(74,y)))
 }
+const battlePanel=document.getElementById('lair')
+let townStamp=''
 function showTownGuests() {
   const village = document.querySelector('#my-actor').parentElement
   const group = room && connected && all[room]?.tag === channelTag ? players(room) : []
   const guests = group.filter(([,p]) => p.uid !== uid && p.place === 'town')
+  if(!guests.length && !townGuests.size)return
+  const own=Actors.place()
+  const stamp=JSON.stringify([innerWidth,own,guests.map(([k,p])=>[k,p.uid,p.townPos,Actors.lookKey(p),titleFor(k,p)])])
+  if(stamp===townStamp)return
+  townStamp=stamp
   for (const [id,entry] of townGuests) {
     if (guests.some(([,p])=>p.uid===id)) continue
     entry.node.remove()
     townGuests.delete(id)
   }
-  const taken = [Actors.place()]
+  const taken = [own]
   const gap = Math.min(20,Math.max(8,86/innerWidth*100))
   for (const [seatId,p] of guests) {
     let entry = townGuests.get(p.uid)
@@ -106,7 +113,8 @@ function showTownGuests() {
       Actors.redress(actor,p)
       entry.look = look
     }
-    label.textContent = titleFor(seatId,p)
+    const name=titleFor(seatId,p)
+    if(label.textContent!==name)label.textContent=name
     const pos = p.townPos ?? 4351
     const tx = Math.max(9,Math.min(91,Math.floor(pos/100)))
     const ty = Math.max(25,Math.min(74,pos%100))
@@ -123,8 +131,8 @@ function showTownGuests() {
     taken.push([x,y])
     if (entry.x!==undefined && (x!==entry.x || y!==entry.y))
       Actors.walk(actor,(x-entry.x)*innerWidth,(y-entry.y)*innerHeight,510)
-    node.style.left=x+'%'
-    node.style.top=y+'%'
+    if(x!==entry.x)node.style.left=x+'%'
+    if(y!==entry.y)node.style.top=y+'%'
     entry.x=x
     entry.y=y
   }
@@ -399,7 +407,7 @@ setInterval(() => {
 setInterval(() => {
   if (room) {
     presence()
-    showTownGuests()
+    if(!battlePanel.open && !pane.open)showTownGuests()
   }
 }, 600)
 addEventListener('outfit', () => {
@@ -514,8 +522,10 @@ function syncWorld() {
   const n = Math.min(totalGems(), need())
   const cleared = !!(solo || all[room])?.cleared
   const paid = receipt(S, solo ? 'solo' : room, channelTag)
-  card.querySelector('h3').textContent = '수정 던전 · ' + n + ' / ' + need()
-  card.querySelector('progress').value = n
+  const heading=card.querySelector('h3'),progress=card.querySelector('progress')
+  const text='수정 던전 · '+n+' / '+need()
+  if(heading.textContent!==text)heading.textContent=text
+  if(progress.value!==n)progress.value=n
   const message = cleared
     ? paid
       ? '탐험 성공! 내 보상을 받았어요.'
@@ -530,12 +540,14 @@ function syncWorld() {
   const caption = card.querySelector('p')
   if (caption.textContent !== message) caption.textContent = message
   const reward = card.querySelector('.mine-reward')
-  reward.hidden = cleared && !paid
-  reward.querySelector('span').textContent = (paid ? '획득  ' : '1인당  ') + rewardText
+  if(reward.hidden !== (cleared && !paid))reward.hidden = cleared && !paid
+  const prize=reward.querySelector('span')
+  const line=(paid ? '획득  ' : '1인당  ') + rewardText
+  if(prize.textContent!==line)prize.textContent=line
   const extra = card.querySelector('.mine-extra')
   const label = paid?.length ? '추가 획득 · ' + paid.join(' / ') : ''
   if (extra.textContent !== label) extra.textContent = label
-  extra.hidden = !label
+  if(extra.hidden!==!label)extra.hidden = !label
   card.classList.toggle('won', cleared)
 }
 // 방에 들어오면 대화를 시작하고, 드나드는 사람을 대화창에 알린다.
@@ -974,7 +986,8 @@ function drawRoom(root) {
       : kinds.includes(p.place)
         ? '같이 놀기'
         : '농장에 놀러 가기'
-    person.append(mine ? Actors.sprite() : Actors.sprite(p))
+    const face=mine?Actors.profile():p
+    person.append(Actors.sprite({icon:face.icon,wear:face.wear},'front'))
     const honor = window.Awards?.title(p.honor)
     if (honor) el(person, 'em', 'member-title', honor)
     el(person, 'span', '', titleFor(key, p) + (mine ? ' · 나' : ''))
@@ -1027,7 +1040,8 @@ function partyTools(root) {
   button(tools, '채널 나가기', leave, 'exit')
 }
 function paint() {
-  showTownGuests()
+  if(battlePanel.open)return
+  if(!pane.open)showTownGuests()
   const count = room ? players(room).length : 0
   const title = solo ? '혼자 도전' : room ? '채널 ' + room.slice(1) : '채널'
   if (label.textContent !== title) label.textContent = title
@@ -1136,7 +1150,9 @@ if (requested) {
   else show()
 }
 setInterval(() => {
+  if(document.hidden || battlePanel.open)return
   if (pane.open) fair.tick(Date.now() + offset)
   if (room || pane.open) paint()
 }, 250)
+battlePanel.addEventListener('close',paint)
 paint()

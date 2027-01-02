@@ -187,12 +187,14 @@ window.Lair = (() => {
   const has = (word) => (/\d$/.test(word) ? +'013678'.includes(word.at(-1)) : (word.charCodeAt(word.length - 1) - 0xac00) % 28 ? 1 : 0)
   const subject = (word) => word + (has(word) ? '이' : '가')
   // 전투에 들고 가는 카드. 싸우는 동안에는 이때의 능력치를 쓴다.
-  function battleSprite(p) {
+  // 작은 차례 표시는 얼굴만 사용하고, 실제 전투는 오른쪽을 향하는 장착 모습만 만든다.
+  const portrait=p=>Actors.sprite({icon:p?.icon,wear:p?.wear},'front')
+  function battleSprite(p,facing) {
     // 이전 버전에서 시작한 원정의 내 캐릭터도 현재 장비를 보여 준다.
     if (p && !p.outfit && p.uid === (link?.uid || 'me')) {
-      return Actors.sprite({ ...p, outfit: Outfit.snapshot(S.raid), glints: GearLight.snapshot(S.raid) })
+      return Actors.sprite({ ...p, outfit: Outfit.snapshot(S.raid), glints: GearLight.snapshot(S.raid) },facing)
     }
-    return Actors.sprite(p)
+    return Actors.sprite(p,facing)
   }
   function card() {
     const R = S.raid,
@@ -368,7 +370,9 @@ window.Lair = (() => {
     if (data !== packed || !before) {
       packed = data
       receive(!before)
-    } else if (panel.open) update()
+    } else if (panel.open && (!before || before.seat!==info.seat ||
+      before.live.join()!==info.live.join() || shared?.stage==='gather' &&
+      info.live.some(k=>before.people?.[k]?.icon!==info.people?.[k]?.icon || before.people?.[k]?.wear!==info.people?.[k]?.wear))) update()
   }
   function receive(late) {
     if (!rule) return
@@ -805,7 +809,7 @@ window.Lair = (() => {
     menu = ''
     const b = bosses[st.boss]
     panel.replaceChildren()
-    ui = { heroes: {}, id: st.id }
+    ui = { heroes: {}, id: st.id, crowded: Object.keys(st.team).length>=3 }
     const field = (ui.field = el(panel, 'div', 'la-field'))
     ui.cam = el(field, 'div', 'la-cam')
     backdrop(ui.cam, st.boss)
@@ -822,7 +826,7 @@ window.Lair = (() => {
     for (const [k, p] of Object.entries(st.team)) {
       const h = el(team, 'div', 'la-hero' + (k === seat() ? ' me' : ''))
       const body = el(h, 'div', 'la-body')
-      const actor = battleSprite(p)
+      const actor = battleSprite(p,'side')
       actor.dataset.dir = 'right'
       body.append(actor)
       const arm = el(body, 'span', 'la-arm arm-' + p.kind)
@@ -840,6 +844,8 @@ window.Lair = (() => {
     }
     ui.canvas = el(ui.cam, 'canvas')
     ui.canvas.ariaHidden = 'true'
+    ui.ctx=ui.canvas.getContext('2d')
+    ui.cam.classList.toggle('la-crowded',ui.crowded)
     // 보스 정보
     const box = (ui.box = el(field, 'div', 'la-foebox'))
     const top = el(box, 'div')
@@ -899,7 +905,7 @@ window.Lair = (() => {
       const left = el(li, 'em')
       ui.tokens[id] = { li, left, text }
     }
-    for (const [k, p] of Object.entries(st.team)) put(k, battleSprite(p), (k === seat() ? '내' : who(k, st)) + ' 차례')
+    for (const [k, p] of Object.entries(st.team)) put(k, portrait(p), (k === seat() ? '내' : who(k, st)) + ' 차례')
     put('b', BossArt.sprite(st.boss), '보스 차례')
   }
   // 차례가 누구에게 있는지 얼굴 줄, 캐릭터, 명령 칸에 함께 나타낸다.
@@ -940,7 +946,7 @@ window.Lair = (() => {
     const cue = el(ui.field, 'div', 'la-cue ' + (foe ? 'foe' : me ? 'me' : 'pal'))
     cue.ariaHidden = 'true'
     const face = el(cue, 'span', 'la-face')
-    face.append(foe ? BossArt.sprite(st.boss) : battleSprite(st.team[id]))
+    face.append(foe ? BossArt.sprite(st.boss) : portrait(st.team[id]))
     const words = el(cue, 'span')
     el(words, 'b', '', me ? '내 차례!' : foe ? '보스 차례' : (id === seat() ? '내' : who(id, st)) + ' 차례')
     if (me || foe) el(words, 'small', '', me ? '어떻게 움직일까요?' : '우리를 노리고 있어요')
@@ -1005,7 +1011,7 @@ window.Lair = (() => {
       show()
     })
     b.id = 'turn-call'
-    b.append(battleSprite(st.team[seat()]))
+    b.append(portrait(st.team[seat()]))
     const t = el(b, 'span')
     el(t, 'b', '', '보스전, 내 차례예요!')
     el(t, 'small', '', '눌러서 전투로 돌아가기')
@@ -1015,6 +1021,8 @@ window.Lair = (() => {
 
   // 체력과 상태를 지금 값으로 맞춘다.
   function setFoe(hp, st) {
+    if(ui.shown===hp && ui.shownMax===st.max)return
+    ui.shownMax=st.max
     const part = hp / st.max
     if (ui.health) ui.health.textContent = comma(hp) + ' / ' + comma(st.max)
     ui.shown = hp
@@ -1025,6 +1033,7 @@ window.Lair = (() => {
   }
   function setHero(k, hp) {
     const u = ui.heroes[k]
+    if(u.hp===hp)return
     u.hp = hp
     u.num.textContent = hp
     el(u.num, 'span', '', ' / ' + u.max)
@@ -1056,7 +1065,7 @@ window.Lair = (() => {
     else u.h.style.removeProperty('--form-light')
   }
   function sync(st) {
-    ui.round.textContent = st.round + '턴째'
+    if(ui.round.textContent!==st.round+'턴째')ui.round.textContent = st.round + '턴째'
     setFoe(st.hp, st)
     for (const [k, p] of Object.entries(st.team)) {
       setHero(k, p.hp)
@@ -1126,7 +1135,7 @@ window.Lair = (() => {
     if (wait && turn) {
       const box = el(ui.command, 'div', 'la-queue')
       const face = el(box, 'span', 'la-face')
-      face.append(battleSprite(st.team[turn]))
+      face.append(portrait(st.team[turn]))
       const t = el(box, 'span')
       el(t, 'b', '', turn === k ? '골랐어요!' : who(turn, st) + ' 차례예요')
       const ahead = Object.keys(st.team).filter((x) => st.team[x].hp > 0 && +x >= +turn && +x < +k).length
@@ -1320,7 +1329,9 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
   const heroAt = (k) => spot(ui.heroes[k].h, 0.5, 0.48)
   const unit = () => Math.min(1.5, Math.max(0.72, ui.field.clientHeight / 430))
   function add(k,x,y,more) {
-    if (rush || !panel.open || bits.length >= 700) return
+    // 공격 본체와 피해 숫자는 남기고, 화면이 붐빌 때 장식 입자만 제한한다.
+    if (rush || !panel.open) return
+    if(bits.length >= (ui.crowded?200:360) && !['world','weapon','ward','ultimate','expedition','text','ring'].includes(k))return
     if (!frame) {
       before = performance.now()
       frame = requestAnimationFrame(draw)
@@ -1377,12 +1388,13 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     band.remove()
   }
   function draw(at) {
-    const c = ui.canvas?.getContext('2d')
+    const c = ui.ctx
     frame = 0
     if (!c || !panel.open || !bits.length) return
     const w = ui.canvas.clientWidth,
       h = ui.canvas.clientHeight,
-      dpr = Math.min(1.6, devicePixelRatio || 1)
+      dpr = Math.min(ui.crowded?1.25:1.6, devicePixelRatio || 1,
+        Math.sqrt((ui.crowded?520000:850000)/Math.max(1,w*h)))
     if (ui.canvas.width !== Math.round(w * dpr) || ui.canvas.height !== Math.round(h * dpr)) {
       ui.canvas.width = Math.round(w * dpr)
       ui.canvas.height = Math.round(h * dpr)
@@ -2248,6 +2260,8 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     if (panel.open) return
     drawn = ''
     bits = []
+    cancelAnimationFrame(frame)
+    frame=0
     panel.replaceChildren()
     if (!alone) return
     if (D.run?.solo && D.run.stage === 'over') D.run = null

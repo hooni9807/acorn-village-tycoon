@@ -148,6 +148,15 @@ window.Finder = (() => {
       list=list.map(([key,how])=>[key,how+' · '+Raid.grades[j]+' 추가 추첨',Raid.rates[j]+'%'])
     }
     list = list.map(([key, how, tag]) => ({ key, how, tag, ...places[key] }))
+    // 월드 보스는 원정 입구에서 해당 보스로 바로 연결한다.
+    const relic=Raid.mythDrops.find(r=>r.key===k || r.sets.some(c=>c.keys[3]===k))
+    if(relic){
+      const rare=relic.key===k
+      const chance=(S.lair?.mythMiss?.[k]||0)>=4?100:30
+      list.push({key:'world'+relic.id,mapKey:'lair',name:relic.boss,tag:rare?chance+'%':'확정',
+        how:'월드 보스 승리 · '+relic.boss+' 격파',art:()=>Raid.relicArt(relic),
+        go:()=>{clear();window.Lair.openWorld(relic.id)}})
+    }
     // 그날의 상점에 나온 재료만 안내한다.
     if (window.Journal.today() === k) list.push({ key: 'stall', how: '이동 상인이 오늘 팔아요', tag: '오늘만', ...places.stall })
     if (tradable[k] && !places.bazaar.shut() && window.Realm.stalls().offers.includes(tradable[k])) list.push({ key: 'bazaar', how: '떠돌이 상인이 오늘 팔아요', tag: '오늘만', ...places.bazaar })
@@ -209,12 +218,11 @@ window.Finder = (() => {
   }
   const visit = (key) => travel(places[key])
   // 모자란 재료를 얻으러 떠난다. 갈 수 있는 곳이 하나도 없으면 여는 조건을 알려 준다.
-  function fetch(k, job, place = best(k)) {
+  function depart(k, job, place, origin) {
     if (place.shut?.()) return place.refuse()
     // 떠날 때 가진 양을 적어 두었다가, 하나도 모으지 않고 돌아오면 찾기도 거둔다.
     const start = S.hunt?.title === job.title && Number.isFinite(S.hunt.start) ? S.hunt.start : gathered(job.want)
     // 재료를 바꾸거나 다른 획득처로 이동해도 최초 출발 지도를 유지한다.
-    const origin = (job === S.hunt && job.origin) || window.Minimap.origin()
     S.hunt = { ...job, want: { ...job.want }, k, at: place.key, start, origin }
     save()
     open = true
@@ -249,54 +257,146 @@ window.Finder = (() => {
     return box
   }
 
-  // ── 얻는 곳 고르기 ─────────────────────────
-  const panel = $('#finder')
-  function ask(k, job) {
-    const n = job.want[k],
-      own = held(k)
-    panel.replaceChildren()
-    const head = el(panel, 'div', 'fd-head')
-    const face = el(head, 'span', 'fd-face')
-    face.append(art(k))
-    const words = el(head, 'div')
-    el(words, 'small', '', job.title)
-    el(words, 'strong', '', name(k)).id = 'finder-label'
-    const line = el(words, 'div', 'fd-meter')
-    const bar = el(line, 'progress')
-    bar.max = n
-    bar.value = Math.min(n, own)
-    bar.ariaLabel = name(k) + ' 모은 양'
-    el(line, 'b', '', comma(own) + ' / ' + comma(n))
-    button(head, 'grove-close', '닫기', () => panel.close())
-    const body = el(panel, 'div', 'fd-body')
-    const list = sources(k),
-      top = best(k)
-    el(body, 'p', 'fd-lead', list.length > 1 ? object(name(k)) + ' 얻는 곳이 ' + list.length + '곳 있어요' : '여기에서 얻을 수 있어요')
-    for (const place of list) {
-      const shut = !!place.shut?.()
-      const row = button(body, 'fd-place' + (shut ? ' closed' : place.key === top.key ? ' best' : ''), null, () => {
-        if (shut) return place.refuse()
-        panel.close()
-        fetch(k, job, place)
-      })
-      row.dataset.place = place.key
-      const pic = el(row, 'span', 'fd-pic')
-      pic.append(place.art())
-      const text = el(row, 'span', 'fd-text')
-      const title = el(text, 'b', '', place.name)
-      if (place.tag) el(title, 'i', 'fd-tag', place.tag)
-      el(text, 'small', '', shut ? '잠김 · ' + place.needs() : place.how)
-      el(row, 'span', 'fd-go', shut ? '조건' : '가기')
-    }
-    if (!panel.open) panel.showModal()
-    panel.scrollTop = 0
-    ;(body.querySelector('.best') || body.querySelector('.fd-place')).focus({ preventScroll: true })
+  // 지도에서 같은 건물을 쓰는 세부 장소는 도착 버튼으로 구분한다.
+  const entrances={pond:'trail',pit:'trail',moss:'trail',garden:'trail',ranch:'trail',kitchen:'trail',
+    cave:'dungeon',crystal:'mine',bazaar:'market',orders:'town',stall:'town',oven:'farm',channel:'friends'}
+  const entrance=place=>place.mapKey || entrances[place.key] || (/^lair\d+$/.test(place.key)?'lair':place.key)
+  function fetch(k,job){
+    if(!job || !known(k))return
+    const origin=(job===S.hunt && job.origin)||Minimap.origin()
+    Minimap.show('whole',{k,job,origin})
   }
-  panel.addEventListener('click', (e) => {
-    if (e.target !== panel) return
-    const { left, top, right, bottom } = panel.getBoundingClientRect()
-    if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) panel.close()
-  })
+  const ask=fetch
+  let tracking=null
+  function mapGuide(panel,route){
+    tracking=null
+    panel.classList.toggle('mm-guided',!!route)
+    if(!route)return
+    const {job,origin}=route
+    const keys=Object.keys(job.want).filter(known)
+    const sheet=el(null,'section','supply-chart')
+    panel.querySelector('.mm-tabs').after(sheet)
+    const head=el(sheet,'div','supply-head')
+    el(head,'b','',job.title)
+    const summary=el(head,'small')
+    button(sheet,'supply-close','닫기',()=>panel.close())
+    const belt=el(sheet,'div','supply-belt')
+    const chips=keys.map(k=>{
+      const pick=button(belt,'supply-choice',null,()=>{
+        route.k=k
+        drawGuide(true)
+        Minimap.turn(0,true)
+        center()
+      })
+      pick.append(art(k))
+      const copy=el(pick,'span')
+      el(copy,'b','',name(k))
+      const count=el(copy,'span')
+      const meter=el(pick,'progress')
+      meter.max=job.want[k]
+      meter.ariaLabel=name(k)+' 수집량'
+      return {k,pick,count,meter}
+    })
+    const dock=el(panel,'section','supply-dock')
+    const detail=el(dock,'div','supply-detail')
+    detail.role='status'
+    const options=el(dock,'div','supply-options')
+    const pins=[...panel.querySelectorAll('[data-spot],[data-go]')].map(node=>({
+      node,key:node.dataset.spot||node.dataset.go,label:node.ariaLabel||node.textContent,caption:node.querySelector('.mm-name'),original:node.querySelector('.mm-name')?.textContent
+    }))
+    function center(){
+      const target=panel.querySelector('.mm-spot.supply-best')||panel.querySelector('.mm-spot.supply-target')
+      const scroll=panel.querySelector('.mm-scroll')
+      if(target&&scroll)scroll.scrollTop=target.offsetTop-scroll.clientHeight/2
+    }
+    let previous='',sourceKey='',choices=[]
+    function go(place){
+      if(place.shut?.())return place.refuse()
+      panel.close()
+      depart(route.k,job,place,origin)
+    }
+    function drawGuide(force=false){
+      const k=route.k,needed=job.want[k],left=Math.max(0,needed-held(k))
+      const sig=[k,...keys.map(held),window.Journal.today()].join(':')
+      if(!force && previous===sig)return
+      previous=sig
+      const rest=lacking(job.want)
+      summary.textContent='보유 / 필요 · '+(keys.length-rest.length)+'/'+keys.length+'종 완료'
+      for(const {k:id,pick,count,meter} of chips){
+        const have=held(id),need=job.want[id]
+        pick.ariaPressed=String(id===k)
+        pick.classList.toggle('enough',have>=need)
+        pick.ariaLabel=name(id)+' 보유 '+comma(have)+' / 필요 '+comma(need)
+        count.textContent=comma(have)+' / '+comma(need)+(have>=need?' ✓':'')
+        meter.value=Math.min(have,need)
+        if(force && id===k)belt.scrollLeft=pick.offsetLeft-(belt.clientWidth-pick.offsetWidth)/2
+      }
+      detail.replaceChildren()
+      el(detail,'strong','',name(k)+' · '+(left?comma(left)+(k==='coin'?'골드':'개')+' 부족':'준비 완료'))
+      const nextKey=[k,...rest,window.Journal.today()].join(':')
+      if(!force && sourceKey===nextKey){
+        el(detail,'small','',choices.length?'획득처 '+choices.length+'곳':'획득처 없음')
+        return
+      }
+      sourceKey=nextKey
+      const locations=keys.map(id=>({id,list:sources(id)}))
+      choices=locations.find(row=>row.id===k)?.list||[]
+      const bestPlace=choices.find(p=>!p.shut?.())
+      for(const {node,key,label,caption,original} of pins){
+        const matches=choices.filter(p=>entrance(p)===key)
+        const active=matches.length>0
+        const other=locations.filter(({id,list})=>id!==k&&rest.includes(id)&&list.some(p=>entrance(p)===key))
+        node.querySelector('.supply-pin')?.remove()
+        node.classList.toggle('supply-target',active)
+        node.classList.toggle('supply-best',!!bestPlace&&matches.includes(bestPlace))
+        node.classList.toggle('supply-secondary',!active&&!!other.length)
+        node.ariaLabel=label
+        if(caption)caption.textContent=matches.length&&matches.every(p=>p.mapKey==='lair')?'월드 보스':original
+        if(!active&&!other.length)continue
+        const pin=el(node,'span','supply-pin')
+        pin.ariaHidden='true'
+        pin.append(art(active?k:other[0].id))
+        const text=active?matches.map(p=>p.name).join(' · '):name(other[0].id)
+        node.ariaLabel=label+' · '+text+' · '+(active?name(k):'다른 필요 재료')
+        if(active && node.dataset.spot)el(pin,'b','',matches.every(p=>p.shut?.())?'잠김':matches.includes(bestPlace)?'추천':'획득')
+      }
+      el(detail,'small','',choices.length?'획득처 '+choices.length+'곳':'획득처 없음')
+      options.replaceChildren()
+      for(const place of choices){
+        const locked=place.shut?.()
+        const row=button(options,'supply-place'+(locked?' locked':place===bestPlace?' best':''),null,()=>go(place))
+        row.dataset.place=place.key
+        const info=el(row,'span')
+        el(info,'b','',(locked?'잠김 · ':place===bestPlace?'추천 · ':'')+place.name+(place.tag?'  '+place.tag:''))
+        el(info,'small','',locked?place.needs():place.how)
+        el(row,'em','',locked?'조건 ›':'가기 ›')
+      }
+    }
+    function select(key){
+      const hits=choices.filter(p=>entrance(p)===key)
+      if(hits.length){
+        if(hits.length===1)go(hits[0])
+        else {
+          const first=options.querySelector('[data-place="'+hits[0].key+'"]')
+          first?.focus({preventScroll:true})
+          options.scrollLeft=first.offsetLeft
+        }
+        return true
+      }
+      const next=lacking(job.want).find(id=>sources(id).some(p=>entrance(p)===key))
+      if(!next)return false
+      route.k=next
+      drawGuide(true)
+      return true
+    }
+    tracking={sheet,drawGuide,select}
+    drawGuide(true)
+    requestAnimationFrame(()=>{if(sheet.isConnected && panel.open)center()})
+  }
+  function pickOnMap(key){
+    if(tracking?.sheet.isConnected)return tracking.select(key)
+    return false
+  }
 
   // ── 따라다니는 진행 표시 ───────────────────
   const root = el(null, 'div')
@@ -427,7 +527,7 @@ window.Finder = (() => {
     way.innerHTML = back.innerHTML
     way.ariaLabel = back.ariaLabel
     const said = el(top, 'div')
-    el(said, 'small', '', !rest.length ? h.title + ' · 준비 완료' : fresh && place ? place.name + '에 도착했어요' : h.title + ' 재료 찾는 중')
+    el(said, 'small', '', !rest.length ? h.title + ' · 준비 완료' : (fresh && place ? place.name : h.title) + ' · 보유 ' + comma(own) + ' / 필요 ' + comma(need))
     el(said, 'strong', '', !rest.length ? '재료를 모두 모았어요!' : full ? object(name(h.k)) + ' 다 모았어요!' : name(h.k) + ' ' + comma(need - own) + (h.k === 'coin' ? '골드' : '개') + ' 더')
     const list = Object.keys(h.want)
     if (list.length > 1) {
@@ -448,8 +548,8 @@ window.Finder = (() => {
     else {
       button(acts, 'fd-source', roof + ' 열기', home)
       if (full) button(acts, 'green', '다음 · ' + name(rest[0]), () => fetch(rest[0], h))
-      else if (sources(h.k).length > 1) button(acts, 'green', '다른 곳 보기', () => ask(h.k, h))
-      else button(acts, 'green', '다시 가기', () => fetch(h.k, h))
+      else if (sources(h.k).length > 1) button(acts, 'green', '획득 지도', () => ask(h.k, h))
+      else button(acts, 'green', '획득 지도', () => fetch(h.k, h))
     }
     const foot = el(card, 'div', 'fd-foot')
     button(foot, 'fd-stop', '접어 두기', () => {
@@ -537,6 +637,7 @@ window.Finder = (() => {
     Object.keys({ ...basic, ...Raid.parts }).map((k) => `body[data-hunt='${k}'] [data-get~='${k}']:enabled`).join(',') + '{animation:fd-glow 1.3s ease-in-out infinite;outline:3px solid #ffb52e;outline-offset:2px}'
 
   function tick() {
+    if(tracking?.sheet.isConnected && tracking.sheet.closest('dialog')?.open)tracking.drawGuide()
     const h = S.hunt
     if (!h) return
     // 불러온 기록이 바뀌었거나 이미 만든 장비라면 찾기를 끝낸다.
@@ -564,5 +665,5 @@ window.Finder = (() => {
   }
   tick()
 
-  return { flag, places, sources, visit, backToMap, fetch, ask, chip, chips, lacking, held, name, art, best, tick, stop, home, kinds: () => Object.keys({ ...basic, ...Raid.parts }) }
+  return { mapGuide, pickOnMap, flag, places, sources, visit, backToMap, fetch, ask, chip, chips, lacking, held, name, art, best, tick, stop, home, kinds: () => Object.keys({ ...basic, ...Raid.parts }) }
 })()

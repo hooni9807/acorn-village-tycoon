@@ -109,7 +109,7 @@ const Actors = (() => {
     const p = townLook()
     return [p.icon,p.wear,p.outfit,p.townWeapon,p.townGrade,p.glints].join(':')
   }
-  function sprite(look) {
+  function sprite(look, facing) {
     const { icon, wear, pet, outfit, townWeapon, townGrade, glints } = look?.kit ? visitor(look) : look ?? townLook()
     const levels = GearLight.read(glints)
     const weapon = Outfit.weapon(townWeapon,levels.weapon,townGrade,levels.stars.weapon,levels.myth.weapon)
@@ -357,9 +357,7 @@ const Actors = (() => {
     if (weapon) wrap.classList.add('town-armed')
     if (!look) wrap.dataset.townSelf = townKey()
     wrap.ariaHidden = 'true'
-    wrap.innerHTML = `<svg viewBox="0 0 100 100" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
-      ${oval(50, 91, 30, 5, '#39202d40')}${SetWings.art(aura)}
-      ${side}${back}<g class="view-front">${weapon?.stowed || ''}${kit?.front.cape || ''}
+    const front = facing === "side" ? "" : `<g class="view-front">${weapon?.stowed || ''}${kit?.front.cape || ''}
       <g class="tail">${tails[i]}</g>
       ${heel(39, 'far', dark) + heel(61, 'near', dark)}
       <g class="torso">${coat + pair(oval(42, 73, 2, 2, cream)) + (kit?.front.body || '') + paw(29, 'far') + paw(71, 'near')}
@@ -368,7 +366,10 @@ const Actors = (() => {
       <g class="eyes">${eyes}</g>${mouth + hats[hat] + charms[charm]}${kit?.front.head || ''}</g>
       ${kit?.front.chain || ''}${kit?.front.pin || ''}${weapon?.front || ''}
       ${tools.map(([key, d]) => `<g class="tool prop-${key}">${d + oval(62, 76, 6, 5, fur, 2.4)}</g>`).join('')}
-      </g></g></svg>`
+      </g></g>`
+    wrap.innerHTML = `<svg viewBox="0 0 100 100" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+      ${oval(50, 91, 30, 5, '#39202d40')}${SetWings.art(aura)}
+      ${facing==="front"?"":side}${facing?"":back}${front}</svg>`
     return wrap
   }
 

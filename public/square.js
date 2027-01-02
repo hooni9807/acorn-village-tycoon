@@ -33,10 +33,11 @@ export function createSquare(move, mine) {
   function sync(players, uid, mode, local, canMine) {
     const dungeon = mode === 'dungeon'
     area.classList.toggle('cave', dungeon)
-    area.firstChild.textContent = dungeon ? '수정을 눌러 채굴해요' : '바닥을 눌러 이동해요'
+    const tip = dungeon ? '수정을 눌러 채굴해요' : '바닥을 눌러 이동해요'
+    if(area.firstChild.textContent!==tip)area.firstChild.textContent=tip
     for (const rock of rocks) {
-      rock.hidden = !dungeon
-      rock.disabled = !canMine
+      if(rock.hidden===dungeon)rock.hidden=!dungeon
+      if(rock.disabled!==!canMine)rock.disabled=!canMine
     }
     for (const [id, entry] of actors) {
       if (!players.some(([, p]) => p.uid === id)) {
@@ -71,8 +72,9 @@ export function createSquare(move, mine) {
         Actors.tag(node, rank)
         node.append(name)
       }
-      node.lastChild.textContent =
+      const caption =
         (me ? '나' : Actors.names[p.icon] + ' ' + (+seat + 1)) + (dungeon ? ' · ' + m.gems : '')
+      if(node.lastChild.textContent!==caption)node.lastChild.textContent=caption
       if (entry.step === m.step) continue
       const walking = entry.step != null && (entry.x !== m.x || entry.y !== m.y)
       node.style.left = m.x + '%'
