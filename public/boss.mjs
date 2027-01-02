@@ -449,6 +449,16 @@ function arena(st) {
     return p.hp - before
   }
   // 본인의 행동만 한 턴으로 센다. 발동/재발동은 새 상태를 부여하므로 제외한다.
+  // 연출상의 타수와 관계없이 상한 및 잔여 체력 적용 뒤의 피해를 한 번만 기록한다.
+  function credit(p,e) {
+    if (!(e.dmg > 0)) return
+    p.dealt = (p.dealt || 0) + e.dmg
+    if (e.crit) p.criticalHits = (p.criticalHits || 0) + 1
+    if (e.dmg > (p.peak || 0)) {
+      e.oldPeak = p.peak || 0
+      p.peak = e.dmg
+    }
+  }
   function mine(k) {
     const p=team[k], before=p.form
     actHero(k)
@@ -535,11 +545,11 @@ function arena(st) {
     if (st.soft) n *= 1.25
     if (p.perk === 'bless' && pick.m === 1) n *= 1.3
     const real = wound(Math.max(1, n), (mv.ceiling||1)*(1+(p.limit||0)/100))
-    p.dealt = (p.dealt || 0) + real
     Object.assign(e, { dmg: real, left: st.hp })
     if (eff !== 1) e.eff = eff
     if (eff > 1) p.weak = (p.weak || 0) + 1
     if (crit) e.crit = 1
+    credit(p,e)
     if (fx === 'soften') st.soft = 3
     if (fx === 'slow') st.slow = 3
     if (fx === 'burn') st.burn = 4
@@ -558,10 +568,11 @@ function arena(st) {
     const cap=Math.round(st.cap*(.65+.15*f.stars)*(f.complete?1.15:1)*(1+(p.limit||0)/100))
     const dmg=Math.min(st.hp,cap,Math.max(1,Math.round(raw)))
     st.hp-=dmg
-    p.dealt=(p.dealt||0)+dmg
     if(eff>1)p.weak=(p.weak||0)+1
-    log.push({who:k,t:'counter',name,type,dmg,eff,left:st.hp,
-      form:[f.ultimate,f.stars,+f.complete,f.turns]})
+    const counterHit={who:k,t:'counter',name,type,dmg,eff,left:st.hp,
+      form:[f.ultimate,f.stars,+f.complete,f.turns]}
+    credit(p,counterHit)
+    log.push(counterHit)
   }
   function theirs(step) {
     const a = plot(st, step)
@@ -779,7 +790,7 @@ export function reduce(prev, action, { seat, uid, size, live, now }) {
 }
 function join(values, uid) {
   const p = card({ ...values, uid })
-  return { ...p, up: p.perk === 'ready' ? 1 : 0, hp: p.max }
+  return { ...p, peak: 0, criticalHits: 0, up: p.perk === 'ready' ? 1 : 0, hp: p.max }
 }
 // 방에 저장하는 모양. 규칙이 읽을 숫자만 밖으로 꺼내고 나머지는 글자로 묶는다.
 export const pack = (st) => ({ boss: st.boss, stage: st.stage, round: st.round, hp: st.hp, max: st.max, data: JSON.stringify(st) })

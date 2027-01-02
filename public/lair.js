@@ -672,21 +672,7 @@ window.Lair = (() => {
         }
         if (!loot.childElementCount) loot.remove()
       }
-      // 누가 얼마나 싸웠는지
-      const rank = el(st.solo ? document.createElement('i') : info, 'ol', 'la-rank')
-      const total = Math.max(1, ...Object.values(st.team).map((p) => p.dealt || 0))
-      for (const [k, p] of Object.entries(st.team).sort((x, y) => (y[1].dealt || 0) - (x[1].dealt || 0))) {
-        const li = el(rank, 'li')
-        li.append(battleSprite(p))
-        const t = el(li, 'span')
-        el(t, 'b', '', who(k, st))
-        const bar = el(t, 'progress')
-        bar.max = total
-        bar.value = p.dealt || 0
-        bar.ariaLabel = who(k, st) + '의 피해'
-        el(li, 'em', '', comma(p.dealt || 0))
-        if (p.weak) el(li, 'small', '', '약점 ' + p.weak + '번')
-      }
+      damageMeter(info,st)
       if(won && st.boss>=worldStart)mythReward(info,st.boss-worldStart)
       const acts = el(info, 'div', 'la-acts')
       if (st.solo) {
@@ -765,6 +751,109 @@ window.Lair = (() => {
 
   // ── 전투 화면 ────────────────────────────
   const ails = { venom: ['독', '#9a5fd0'], burn: ['화상', '#ff7a3d'], para: ['저림', '#e0b400'], sleep: ['잠듦', '#7d8bd8'], conf: ['혼란', '#c264d6'], bomb: ['꿈 폭탄', '#f0588f'] }
+  // 전투 결과와 실시간 순위가 같은 수치와 정렬 규칙을 사용한다.
+  function damageMeter(parent,st,tools){
+    const live=!!tools
+    const root=el(parent,'section','dm-panel '+(live?'dm-live':'dm-final'))
+    root.ariaLabel='딜미터기'
+    const head=el(root,'header','dm-head')
+    const heading=el(head,'div')
+    el(heading,'b','',live?'딜미터기':'최종 피해 순위')
+    el(heading,'span','dm-status',live?'실시간':'결과')
+    const totalText=el(head,'strong')
+    const columns=el(root,'div','dm-columns')
+    el(columns,'span','','순위 · 대원')
+    el(columns,'span','','누적 피해')
+    el(columns,'span','','기여도')
+    const list=el(root,'ol','dm-list')
+    const mine=Object.keys(st.team).find(k=>st.team[k].uid===(link?.uid||'me')) ?? (!link?'0':null)
+    const rows=Object.entries(st.team).map(([k,p])=>{
+      const self=k===mine
+      const li=el(list,'li','dm-row'+(self?' dm-me':''))
+      const top=el(li,'div','dm-top')
+      const rank=el(top,'span','dm-place')
+      const title=el(top,'b','dm-name',(self?'나 · ':'')+(Actors.names[p.icon]||'용사')+(link?' '+(+k+1):''))
+      title.title=title.textContent
+      const damage=el(top,'strong','dm-value')
+      const share=el(top,'span','dm-share')
+      const rail=el(li,'div','dm-track')
+      const fill=el(rail,'i')
+      const extra=el(li,'div','dm-extra')
+      const peak=el(extra,'span')
+      const crit=el(extra,'span','dm-crit')
+      const weak=el(extra,'span')
+      return {k,li,rank,damage,share,fill,peak,crit,weak}
+    })
+    const note=el(root,'footer','dm-note','기여도는 파티 직접 피해 기준 · 반격 포함 · 화상 제외')
+    let trigger,brief
+    if(live){
+      root.id='la-damage-meter'
+      root.hidden=true
+      trigger=button(tools,'dm-toggle','',()=>{
+        root.hidden=!root.hidden
+        trigger.ariaExpanded=String(!root.hidden)
+        if(!root.hidden)ui.report.open=false
+      })
+      trigger.setAttribute('aria-controls',root.id)
+      trigger.ariaExpanded='false'
+      const tag=el(trigger,'span')
+      el(tag,'i','dm-icon').ariaHidden='true'
+      el(tag,'b','','딜미터')
+      brief=el(trigger,'small')
+      ui.report.addEventListener('toggle',e=>{
+        if(e.target.open){root.hidden=true;trigger.ariaExpanded='false'}
+      })
+    }
+    const write=(node,value)=>{if(node.textContent!==value)node.textContent=value}
+    const scores={}
+    function render(){
+      const total=rows.reduce((n,r)=>n+scores[r.k].sum,0)
+      write(totalText,'합계 '+comma(total))
+      rows.sort((a,b)=>scores[b.k].sum-scores[a.k].sum||Number(a.k)-Number(b.k))
+      let place=0
+      rows.forEach((row,i)=>{
+        const d=scores[row.k]
+        if(!i || d.sum!==scores[rows[i-1].k].sum)place=i+1
+        const pct=total?100*d.sum/total:0
+        const ratio=pct.toFixed(1)+'%'
+        const pos=d.sum?place+'위':'—'
+        if(list.children[i]!==row.li)list.insertBefore(row.li,list.children[i])
+        row.li.classList.toggle('dm-first',place===1&&d.sum>0)
+        write(row.rank,d.sum?String(place):'–')
+        write(row.damage,comma(d.sum))
+        write(row.share,ratio)
+        write(row.peak,'최대 피해 '+comma(d.max))
+        write(row.crit,'치명타 '+d.crit+'회')
+        write(row.weak,'약점 '+d.weak+'회')
+        row.fill.style.transform='scaleX('+pct/100+')'
+        if(live && (mine===row.k || mine==null && !i)){
+          write(brief,(mine==null?'선두':pos)+' · '+ratio)
+          trigger.ariaLabel='딜미터기 · '+brief.textContent
+        }
+      })
+    }
+    function adjust(e,dir){
+      const d=scores[e.who]
+      if(!d || !(e.dmg>0))return
+      d.sum=Math.max(0,d.sum+dir*e.dmg)
+      if(e.crit)d.crit=Math.max(0,d.crit+dir)
+      if(e.eff>1)d.weak=Math.max(0,d.weak+dir)
+      if(dir>0)d.max=Math.max(d.max,e.dmg)
+      else if(e.oldPeak!=null)d.max=e.oldPeak
+    }
+    function reset(state,pending=[]){
+      for(const {k} of rows){
+        const p=state.team[k]
+        scores[k]={sum:p.dealt||0,max:p.peak||0,crit:p.criticalHits||0,weak:p.weak||0}
+      }
+      // 공유 상태는 장면의 끝값이다. 재생 전에는 아직 보여주지 않은 타격만 되감는다.
+      for(let i=pending.length-1;i>=0;i--)adjust(pending[i],-1)
+      render()
+    }
+    if(Object.values(st.team).some(p=>p.peak==null))note.textContent+=' · 이전 버전 전투는 최대 피해와 치명타가 일부 누락될 수 있어요.'
+    reset(st)
+    return {reset,hit(e){if(e.dmg>0 && scores[e.who]){adjust(e,1);render()}}}
+  }
   function battle(st) {
     const key = turnKey(st)
     if (drawn !== 'fight:' + st.id) {
@@ -888,6 +977,7 @@ window.Lair = (() => {
     if(st.boss>=worldStart)motionButton(tools)
     ui.skip = button(tools, 'la-skip', '건너뛰기', () => (rush = true))
     ui.skip.hidden = true
+    ui.meter=damageMeter(field,st,tools)
     // 팀 상태와 명령
     const deck = (ui.deck = el(panel, 'div', 'la-deck'))
     if (several(st)) line(deck, st)
@@ -1728,6 +1818,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
   function recordHit(e,st,at,hits=1){
     if(e.dmg==null || !ui.report || ui.id!==st.id || ui.seenHits?.has(e))return
     ui.seenHits?.add(e)
+    if(playing && !rush && e.who!=='b')ui.meter.hit(e)
     const self=e.who===seat()
     const amount=comma(e.dmg)
     const actor=e.who==='b'?'화상':self?'나':st.team[e.who]?who(e.who,st):'동료'
@@ -2225,6 +2316,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     pace = Math.min(1.8, 1 + Math.max(0, log.length - 4) * 0.09)
     const mine = ui
     ui.seenHits=new WeakSet()
+    ui.meter.reset(st,log)
     ui.mine=Math.max(0,(st.team[seat()]?.dealt||0)-log.reduce((n,e)=>n+(e.who===seat()?(e.dmg||0):0),0))
     ui.total.textContent='누적 '+comma(ui.mine)
     try {
@@ -2317,6 +2409,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       playing = false
       if (ui === mine) {
         for(const e of log)recordHit(e,st)
+        ui.meter.reset(st)
         ui.mine=st.team[seat()]?.dealt||0
         ui.total.textContent='누적 '+comma(ui.mine)
         for (const u of Object.values(ui.heroes)) {
