@@ -55,26 +55,37 @@ with sync_playwright() as pw:
         else:
             assert gate.is_visible() and page.locator('#google').count() == 0, name
             assert page.locator('.chrome-address input').input_value() == HOME + '?from=talk'
-            auto = [u for u in went if not u.startswith('http')]
-            assert page.locator('.chrome-go').count() == bool(jump), name
+            outside = lambda: [u for u in went if not u.startswith('http')]
             if jump:
-                href = page.locator('.chrome-go').get_attribute('href')
-                assert href.startswith(jump + '//acorn-village-tycoon-9807.web.app/?from=talk'), href
-                assert auto == [href], (name, went)
+                assert outside() and outside()[0].startswith(jump + '//acorn-village-tycoon-9807.web.app/?from=talk'), (name, went)
+                before = len(outside())
                 page.reload()
-                page.wait_for_timeout(200)
-                assert len([u for u in went if not u.startswith('http')]) == 1, '자동 이동은 한 번만'
+                page.wait_for_timeout(300)
+                assert len(outside()) > before, '들어올 때마다 넘긴다'
+                page.wait_for_selector('.chrome-gate.stuck')
+                if 'KAKAO' in ua:
+                    assert outside()[-1].startswith('kakaotalk://web/openExternal?url=https%3A'), went
+                before = len(outside())
+                page.evaluate("document.querySelector('#welcome').click()")
+                page.wait_for_timeout(100)
+                assert outside()[before:] and outside()[-1].startswith(jump), '아무 곳이나 눌러도 넘긴다'
+            else:
+                assert not outside()
             # 저장하지 못한 기록이 있으면 먼저 올릴 수 있다.
             page.evaluate("localStorage.setItem('village:pending:x','{}')")
             page.reload()
+            page.wait_for_selector('.chrome-gate.stuck')
             # 시험용 브라우저는 다른 앱으로 이동을 시도한 뒤 마우스를 받지 않아, 그때만 직접 누른다.
             page.locator('.chrome-here').evaluate('b => b.click()') if jump else page.locator('.chrome-here').click()
             page.wait_for_function("document.querySelector('#google')?.disabled === false")
             page.evaluate("localStorage.clear()")
             page.reload()
+            if jump:
+                page.screenshot(path=sys.argv[1] + '/going.png') if len(sys.argv) > 1 else None
+            page.wait_for_selector('.chrome-gate.stuck')
             assert gate.is_visible(), name
             box = gate.bounding_box()
-            for part in page.locator('.chrome-gate > *').all():
+            for part in page.locator('.chrome-gate > *, .chrome-rest > *').all():
                 inner = part.bounding_box()
                 assert inner['x'] >= box['x'] and inner['x'] + inner['width'] <= box['x'] + box['width'], name
             assert box['x'] >= 0 and box['x'] + box['width'] <= page.viewport_size['width']

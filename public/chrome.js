@@ -60,14 +60,16 @@
   }
   function show() {
     const actions = document.querySelector('.login-actions')
-    const card = el(document.createElement('div'), 'section', 'chrome-gate')
+    const card = el(document.createElement('div'), 'section', 'chrome-gate ' + (jump ? 'going' : 'stuck'))
     card.setAttribute('aria-labelledby', 'chrome-title')
     const mark = el(card, 'span', 'chrome-mark')
     mark.setAttribute('aria-hidden', 'true')
-    el(card, 'h2', '', '크롬에서 만나요!').id = 'chrome-title'
-    el(card, 'p', '', jump ? '도토리 마을은 크롬에서 열려요. 자동으로 넘어가지 않으면 아래 단추를 눌러 주세요.' : '도토리 마을은 크롬에서 열려요. 주소를 복사해 크롬 주소창에 붙여 넣어 주세요.')
-    if (jump) link(card, 'chrome-go', '크롬으로 열기', jump)
-    const row = el(card, 'div', 'chrome-address')
+    const title = el(card, 'h2', '', jump ? '크롬으로 이동하고 있어요' : '크롬에서만 열려요')
+    title.id = 'chrome-title'
+    const text = el(card, 'p', '', jump ? '잠시만 기다려 주세요.' : '이 브라우저에서는 게임을 할 수 없어요. 주소를 복사해 크롬 주소창에 붙여 넣어 주세요.')
+    text.setAttribute('role', 'status')
+    const rest = el(card, 'div', 'chrome-rest')
+    const row = el(rest, 'div', 'chrome-address')
     const field = el(row, 'input')
     field.readOnly = true
     field.value = address
@@ -75,10 +77,10 @@
     const button = el(row, 'button', '', '주소 복사')
     button.type = 'button'
     button.onclick = () => copy(button, field)
-    link(card, 'chrome-get', '크롬이 없다면 설치하기', get)
+    link(rest, 'chrome-get', '크롬이 없다면 설치하기', get)
     if (left) {
-      el(card, 'small', '', '이 브라우저에 아직 저장하지 못한 기록이 있어요.')
-      const here = el(card, 'button', 'chrome-here', '여기서 기록부터 저장하기')
+      el(rest, 'small', '', '이 브라우저에 아직 저장하지 못한 기록이 있어요.')
+      const here = el(rest, 'button', 'chrome-here', '기록 저장하고 크롬으로 가기')
       here.type = 'button'
       here.onclick = () => {
         store('sessionStorage', (s) => s.setItem('chrome:here', '1'))
@@ -86,12 +88,29 @@
       }
     }
     actions.replaceWith(card)
-    // 뒤로 돌아왔을 때 다시 튕기지 않도록 자동 이동은 한 번만 한다.
-    if (jump && !left && !store('sessionStorage', (s) => s.getItem('chrome:sent'))) {
-      store('sessionStorage', (s) => s.setItem('chrome:sent', '1'))
-      // 그림을 받는 도중에 이동하면 안내 화면이 덜 그려진다.
-      addEventListener('load', () => setTimeout(() => (location.href = jump), 60))
+    if (jump) travel(card, title, text)
+  }
+  // 묻지 않고 바로 크롬으로 넘긴다. 들어올 때마다 넘긴다.
+  function travel(card, title, text) {
+    let gone = false
+    const go = (to = jump) => (location.href = to)
+    const start = () => {
+      if (gone) return
+      gone = true
+      go()
+      // 카카오톡이 첫 이동을 막으면 카카오톡이 주는 바깥 브라우저 열기를 쓴다.
+      setTimeout(() => !document.hidden && /KAKAO/i.test(ua) && go('kakaotalk://web/openExternal?url=' + encodeURIComponent(address)), 1500)
+      setTimeout(() => {
+        card.className = 'chrome-gate stuck'
+        title.textContent = '화면을 한 번 눌러 주세요'
+        text.textContent = '아무 곳이나 누르면 크롬으로 이동해요.'
+      }, 2600)
     }
+    // 그림이 늦게 오더라도 오래 기다리지 않는다.
+    addEventListener('load', () => setTimeout(start, 60))
+    setTimeout(start, 900)
+    // 누르지 않으면 이동을 막는 브라우저도 있어, 화면 어디를 눌러도 넘어간다.
+    document.addEventListener('click', (e) => !e.target.closest('a, button, input') && go())
   }
   document.addEventListener('DOMContentLoaded', show)
 })()

@@ -68,7 +68,7 @@
   Raid.gearArt = itemArt
   const successLabel = (item) => item.level>=Raid.maxLevel ? '최대 강화 +99' : '강화 성공률 ' + Raid.odds(item).success + '%'
   function equipment(i) {
-    return i < 0 ? '미착용' : [Raid.title(R.items[i]),gear[i].name,'+'+R.items[i].level,Raid.limitLevel(R.items[i])?'돌파 '+Raid.limitLevel(R.items[i]):''].filter(Boolean).join(' ')
+    return i < 0 ? '미착용' : [Raid.title(R.items[i]),gear[i].name,'+'+R.items[i].level,Raid.limitLevel(R.items[i])&&!Raid.stars(R.items[i])?'돌파 '+Raid.limitLevel(R.items[i]):''].filter(Boolean).join(' ')
   }
   const launch = btn($('.quests'), '토벌', open, 'raid-launch')
   launch.prepend(itemArt(0))
@@ -388,6 +388,9 @@
       const opt = add(jump,'option','',equipment(i)+(wearing(i)?' · 착용':''))
       opt.value=i
       opt.selected=i===forge
+      const item=R.items[i], tier=window.Armory.ranks[window.Armory.rank(i,item)], n=Raid.limitLevel(item)
+      Picker.dress(opt,{art:()=>itemArt(i),name:gear[i].name,group:Raid.slots[gear[i].slot],big:'+'+(item.level||0),
+        tags:[...(wearing(i)?[['착용','착용']]:[]),[tier,tier],...(n?[['★'+n,'']]:[])],sub:window.Armory.numbers(i).join(' · ')})
     })
     jump.onchange=()=>choose(Number(jump.value))
     const nav = add(body, 'div', 'forge-racks')
@@ -591,6 +594,7 @@
         const option = add(group,'option','', gear[id].name + (R.items[id] ? ' · 보유' : craftable(id) ? ' · 제작 가능' : ''))
         option.value = id
         option.selected = i === id
+        Picker.dress(option, { art: () => itemArt(id), name: gear[id].name, tags: R.items[id] ? [['보유', '']] : craftable(id) ? [['제작 가능', '가능']] : [], sub: Raid.slots[gear[id].slot] + ' · ' + (R.items[id] ? window.Armory.numbers(id) : window.Armory.range(id)).join(' · ') })
       }
     }
     jump.onchange = () => pickDesign(Number(jump.value))

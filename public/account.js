@@ -68,6 +68,7 @@ const scripts = [
   'friends',
   'visit',
   'cafe',
+  'picker',
   'armory',
   'scroll',
   'lair',
