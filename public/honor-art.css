@@ -114,3 +114,35 @@
 
 
 .la-menu button .hr-retaliate{color:var(--sigil);font-size:clamp(11px,3vw,14px);line-height:1.15}
+
+/* 칭호 반격 컷신은 전투 영역과 미리보기 영역 안에서 같은 비율로 배치한다. */
+.hc-shot{
+  position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;isolation:isolate;
+  container-type:size;color:var(--hc-light);
+  background:radial-gradient(ellipse at 26% 50%,var(--hc-pop),var(--hc-bright) 21%,var(--hc-ink) 54%,#0d091a 94%);
+  box-shadow:inset 0 2px var(--hc-pop),inset 0 -2px var(--hc-pop)
+}
+.hc-shot .hc-trails{position:absolute;inset:-20%;width:140%;height:140%;opacity:.48}
+.hc-shot .hc-seal,.hc-shot .hc-lead{
+  position:absolute;left:26%;top:50%;translate:-50% -50%;aspect-ratio:1;
+  width:min(55cqw,101cqh);height:auto;overflow:visible
+}
+.hc-shot .hc-seal g{transform-origin:0 0;transform-box:view-box}
+.hc-shot .hc-seal .hc-icon,.hc-shot .hc-seal .hc-stars,.hc-shot .hc-seal .hc-orbit{transform-origin:50% 50%}
+.hc-shot .hc-lead{width:min(34cqw,63cqh);transform-origin:50% 75%}
+.hc-shot .hc-lead .actor{width:100%;height:100%;display:block}
+.hc-shot .hc-caption{
+  position:absolute;left:49%;width:50%;top:50%;translate:0 -50%;text-align:center;
+  display:grid;justify-items:center;gap:min(2cqw,4cqh);text-shadow:0 2px 3px #130720;
+  background:linear-gradient(90deg,transparent,#0b041644 25%,#0b041655 80%,transparent)
+}
+.hc-shot .hc-caption small,.hc-shot .hc-caption span{
+  font-size:min(3.5cqw,9cqh);color:var(--hc-light);max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.hc-shot .hc-caption small{padding:3px 8px;border-block:1px solid var(--hc-pop);background:#12091e99}
+.hc-shot .hc-caption strong{
+  white-space:nowrap;font-size:min(7.2cqw,17cqh);letter-spacing:-.055em;line-height:1.2;
+  color:#fff9ed;transform:skew(-7deg);text-shadow:0 2px var(--hc-bright),0 4px #19081e,0 0 15px var(--hc-pop)
+}
+.hc-shot .hc-sweep{position:absolute;inset:0 auto 0 0;width:15%;transform:skew(-22deg);background:linear-gradient(90deg,transparent,#fff5,transparent)}
+

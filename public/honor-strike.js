@@ -263,7 +263,7 @@ window.HonorStrike=(()=>{
     }finally{c.restore()}
   }
   // 미리보기는 같은 동작 표와 캔버스 연출을 한 번만 재생한다.
-  function preview(stage,honor,mode='attack'){
+  async function preview(stage,honor,mode='attack'){
     if(!stage.isConnected)return
     stage.replaceChildren()
     const surface=document.createElement('canvas')
@@ -284,6 +284,18 @@ window.HonorStrike=(()=>{
     const p={honor},e={m:1,dmg:1},pending=[]
     const add=(_,x,y,b)=>pending.push(b)
     const move=(node,frames,duration)=>node.animate(frames,{duration,easing:'linear'})
+    if(mode==='counter'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const skip=()=>!surface.isConnected||!stage.clientWidth
+      try{
+        const rule=await import('./boss.mjs')
+        if(skip())return
+        await HonorCinema.show({field:stage,e:{honor,name:rule.honorCounter(honor).name},
+          p:Actors.profile(),name:Awards.title(honor),skip,
+          move:(node,frames,duration,easing,opts)=>node.animate(frames,{duration,easing,...opts}),
+          rest:ms=>new Promise(resolve=>setTimeout(resolve,ms))})
+      }catch(err){console.warn('칭호 반격 미리보기 생략',err)}
+      if(skip())return
+    }
     const start=performance.now()
     if(mode==='attack'){
       launch(p,e,{crest:hero},from,to,unit,420,400,move,add)

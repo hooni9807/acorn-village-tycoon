@@ -2351,6 +2351,11 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       name = who(e.who, st),
       at = heroAt(e.who)
     if(e.t==='counter'&&e.honor){
+      const skip=()=>rush||!panel.open||!u.h.isConnected
+      try{
+        await HonorCinema.show({field:ui.field,e,p:st.team[e.who],name,move,rest,clang,skip})
+      }catch(err){console.warn('칭호 반격 컷신 생략',err)}
+      if(skip())return
       const to=foeAt(),art=HonorArt.read(e.honor)
       speak(name+' · '+art.rank+' 반격! '+e.name,'good')
       label(at,e.name,HonorCounter.tone(e.honor),23)
