@@ -34,6 +34,7 @@ window.UltimateFX = (() => {
     u.actor.dataset.pose='skill'
     try {
       AstralFX.pose(rank,pose)
+      HonorStrike.launch(p,e,u,from,to,unit,delay,flight,move,add)
       emit('charge',delay)
       await rest(delay)
       if(skip())return
@@ -100,6 +101,7 @@ window.UltimateFX = (() => {
     u.actor.dataset.pose='skill'
     try {
       AstralFX.pose(rank,pose)
+      HonorStrike.launch(p,e,u,from,to,unit,delay,flight,move,add)
       emit('charge',delay)
       await rest(delay)
       if(skip())return
@@ -184,6 +186,7 @@ window.UltimateFX = (() => {
       move(u.shield,[{scale:'1'},{scale:'1.38',rotate:turn+'deg',offset:.23},
         {scale:'.48',opacity:0,offset:.49},{scale:'1',opacity:1}],delay+span)
       AstralFX.pose(rank,pose)
+      HonorStrike.launch(p,e,u,from,to,unit,delay,flight,move,add)
       emit('charge',delay)
       await rest(delay)
       if(skip())return

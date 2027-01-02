@@ -1035,7 +1035,8 @@ window.Lair = (() => {
     const team = (ui.team = el(ui.cam, 'div', 'la-team size-' + Object.keys(st.team).length))
     for (const [k, p] of Object.entries(st.team)) {
       const h = el(team, 'div', 'la-hero' + (k === seat() ? ' me' : ''))
-      const body = el(h, 'div', 'la-body')
+      const crest = HonorArt.read(p.honor) ? el(h,'div','hr-motion') : null
+      const body = el(crest || h, 'div', 'la-body')
       const actor = battleSprite(p,'side')
       actor.dataset.dir = 'right'
       body.append(actor)
@@ -1050,7 +1051,7 @@ window.Lair = (() => {
       Actors.tag(h, p)
       const mark = several(st) && el(h, 'span', 'la-flag')
       if (mark) mark.ariaHidden = 'true'
-      ui.heroes[k] = { h, body, actor, arm, shield, tags, mark, kind: p.kind, ward: WardFX.profile(p) }
+      ui.heroes[k] = { h, body, crest, actor, arm, shield, tags, mark, kind: p.kind, ward: WardFX.profile(p) }
     }
     ui.canvas = el(ui.cam, 'canvas')
     ui.canvas.ariaHidden = 'true'
@@ -1549,7 +1550,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
   function add(k,x,y,more) {
     // 공격 본체와 피해 숫자는 남기고, 화면이 붐빌 때 장식 입자만 제한한다.
     if (rush || !panel.open) return
-    if(bits.length >= (ui.crowded?200:360) && !['world','weapon','ward','ultimate','expedition','text','ring'].includes(k))return
+    if(bits.length >= (ui.crowded?200:360) && !['honor','world','weapon','ward','ultimate','expedition','text','ring'].includes(k))return
     if (!frame) {
       before = performance.now()
       frame = requestAnimationFrame(draw)
@@ -1623,7 +1624,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     c.clearRect(0, 0, w, h)
     let live = 0
     for (const b of bits) {
-      if (b.k === 'world' || b.k === 'expedition' || b.k === 'weapon' || b.k === 'ward' || b.k === 'ultimate') {
+      if (b.k === 'honor' || b.k === 'world' || b.k === 'expedition' || b.k === 'weapon' || b.k === 'ward' || b.k === 'ultimate') {
         b.t = Math.max(0,at-b.clock)*pace - (b.lag || 0)
       } else b.t += dt
       if (!rush && b.t < b.life) bits[live++] = b
@@ -1632,6 +1633,10 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     if (live) frame = requestAnimationFrame(draw)
     for (const b of bits) {
       if (b.t < 0) continue
+      if(b.k==='honor'){
+        HonorStrike.draw(c,b)
+        continue
+      }
       if (b.k === 'ultimate') {
         UltimateFX.draw(c,b)
         continue
@@ -1992,7 +1997,10 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       add('star', at.x, at.y, { size: (22 + 14 * hard) * unit(), life: 170, a: rand(0, 3) })
       quake(3 + 6 * hard)
       thud(hard)
-      if(last)recordHit(e,st,at,hits)
+      if(last){
+        if(!rush)HonorStrike.finish(st.team[e.who],e,at,unit(),add)
+        recordHit(e,st,at,hits)
+      }
       if (n && hits>1) label({x:at.x-26*unit(),y:at.y+54*unit()}, '-' + comma(n), e.crit ? '#ff8f5a' : e.eff > 1 ? '#ffe04f' : '#fff', 24 + 11 * hard)
       foeBar(last ? e.left : Math.max(0, start - sum), st)
       await rest(last ? 90 : 120)
@@ -2026,7 +2034,10 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
     }
     const custom = (e.form || WeaponFX.has(p.gear)) && !rush
     const support = e.dmg == null && !e.miss
-    if (!custom && support) return buff(e, st)
+    if (!custom && support) {
+      if(!rush)HonorStrike.launch(p,e,u,heroAt(k),foeAt(),c,170,260,move,add)
+      return buff(e, st)
+    }
     const at = foeAt(),
       kind = p.kind,
       big = e.m === 1 ? 1.45 : 1
@@ -2062,6 +2073,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       if (support || rush || !panel.open) return
     } else if (melee[kind] && e.m !== 2) {
       const near = { x: at.x - 58 * c, y: at.y + 34 * c }
+      if(!rush)HonorStrike.launch(p,e,u,heroAt(k),at,c,130,230,move,add)
       move(u.body, [{ transform: 'none' }, { transform: 'scale(1.12,.84)' }, { transform: 'none' }], 200)
       await rest(130)
       await lunge(k, near, 230, kind === 'hammer' || kind === 'axe' ? 90 * c : 24 * c)
@@ -2093,6 +2105,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
       await retreat(k)
     } else {
       const from = heroAt(k)
+      if(!rush)HonorStrike.launch(p,e,u,{...from},at,c,270,230,move,add)
       from.x += 26 * c
       from.y -= 20 * c
       u.actor.dataset.pose = 'attack'
@@ -2526,6 +2539,7 @@ el(t, 'small', fit > 1 ? 'good' : fit < 1 ? 'bad' : '', mv.pow ? (fit > 1 ? '약
           u.guard = false
           u.h.classList.remove('guarding')
           u.actor.dataset.pose = ''
+          u.crestMotion?.cancel()
           u.run?.cancel()
         }
         ui.skip.hidden = true

@@ -114,9 +114,18 @@ window.LeagueSeasons=(()=>{
     const stage=el(preview,'div','hr-stage')
     const info=el(preview,'div','hr-info')
     const pickers=el(info,'div','hr-pickers')
+    const demoBox=el(preview,'div','hr-demo')
+    demoBox.hidden=true
+    let selectedHonor
+    btn(info,'hr-try','공격 미리보기',()=>{
+      demoBox.hidden=false
+      HonorStrike.preview(demoBox,selectedHonor)
+    })
     const tiersUI=[]
     function previewRank(i){
       const n=prize(kind,i).id
+      selectedHonor=n
+      if(!demoBox.hidden)HonorStrike.preview(demoBox,n)
       const data=HonorArt.read(n)
       const actor=Actors.sprite({...Actors.profile(),honor:n},'front')
       actor.dataset.dir='down'

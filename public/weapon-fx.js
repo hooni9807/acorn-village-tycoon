@@ -180,6 +180,7 @@ window.WeaponFX = (() => {
     }
     if (skip()) return
     charge()
+    HonorStrike.launch(p,e,u,close?{x:attack.x-reach*unit,y:attack.y+24*unit}:start,attack,unit,delay,flight,move,add)
     await rest(delay)
     if (skip()) return
     const here = heroAt(k)

@@ -96,3 +96,14 @@
  .bl-table .ls-name.hr-badge{animation:none}
 }
 
+
+/* 캐릭터와 장비를 함께 움직이고 이름표와 상태 표시는 그대로 둔다. */
+.la-hero>.hr-motion{position:absolute;inset:0;transform-origin:50% 88%;pointer-events:none}
+
+
+#boss-league .hr-try{width:100%;color:var(--hr-hot);background:#ffffff10;border:1px solid var(--hr-tone);font-size:15px}
+.hr-demo{position:relative;grid-column:1/-1;height:clamp(132px,24vh,184px);border-top:1px solid #fff2;overflow:hidden;background:radial-gradient(ellipse at 70% 55%,#50304455,transparent 54%),#160e26}
+.hr-demo canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.hr-demo-hero{position:absolute;left:21%;top:53%;translate:-50% -50%;width:min(23%,96px);transform-origin:50% 88%;line-height:0}
+.hr-demo-hero .actor{width:100%}
+
